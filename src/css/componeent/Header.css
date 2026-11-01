@@ -1,0 +1,55 @@
+.header {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 16px 40px;
+}
+
+.header-menu {
+    display: flex;
+    gap: 8px;
+    list-style: none;
+}
+
+.header-menu-item {
+    position: relative;          /* 드롭다운 위치의 기준 */
+}
+
+.header-menu-item button,
+.header-menu-item > a {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 999px;        /* 알약 모양 */
+    background: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.header-menu-item button.active {
+    background: #ffe0ea;         /* 열린 메뉴 분홍 배경 */
+    font-weight: 700;
+}
+
+.header-dropdown {
+    position: absolute;          /* 다른 요소를 밀지 않고 위에 겹쳐 뜸 */
+    top: 100%;
+    left: 0;
+    min-width: 200px;
+    padding: 8px;
+    list-style: none;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    z-index: 100;                /* 본문보다 위에 표시 */
+}
+
+.header-dropdown a {
+    display: block;
+    padding: 12px 16px;
+    border-radius: 10px;
+}
+
+.header-dropdown a:hover {
+    background: #fff0f5;         /* 항목에 마우스를 올리면 연분홍 */
+    font-weight: 700;
+}
