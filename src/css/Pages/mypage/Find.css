@@ -21,33 +21,34 @@
     border-radius: 36px;
 }
 
-/* ===== 페이지 탭 (사이트 공통 탭 모양) ===== */
+/* ===== 페이지 탭 (Sign 탭과 같은 모양: 카드 너비를 꽉 채우는 연분홍 바탕 탭) ===== */
 .Find-tabs{
-    align-self: center;
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    background: #fff;
-    border-radius: 24px;
+    display: flex;
+    padding: 6px;
+    background-color: #fff5f8;
+    border-radius: 28px;
 }
 
 .Find-tabs >a{
-    padding: 10px 22px;
-    border-radius: 20px;
-    font-size: 15px;
+    flex: 1;
+    min-height: 48px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    border-radius: 24px;
+    font-size: 16px;
     color: #5a5a60;
-    background: none;
-    border: none;
 }
 
 .Find-tabs >a.active{
-    background: #ff4d8d;
+    background-color: #ff4d8d;
     color: #fff;
+    font-size: 19px;
     font-weight: 700;
 }
 
 .Find-card >h1{
-    padding: 12px 0 0;
+    margin-top: 8px;
     font-family: 'Jua', sans-serif;
     font-size: 32px;
     font-weight: 400;
@@ -77,13 +78,14 @@
 
 .Find-field >input{
     width: 100%;
-    min-height: 50px;
-    padding: 14px 17px;
+    min-height: 48px;
+    padding: 0 16px;
     background-color: #fff5f8;
     border: 1px solid #ffb6d1;
         border-radius: 16px;
     font-family: inherit;
     font-size: 15px;
+    color: #2d2d32;
     outline: none;
 }
 
@@ -142,4 +144,26 @@
 
 .Find-links >a{
     color: #5a5a60;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Find{
+        padding: 20px 16px 48px;
+    }
+
+    .Find-tabs >a.active{
+        font-size: 17px;
+    }
+
+    .Find-card{
+        width: 100%;
+        margin-top: 0;
+        padding: 28px 20px;
+        border-radius: 28px;
+    }
+
+    .Find-card >h1{
+        font-size: 26px;
+    }
 }

@@ -1,0 +1,524 @@
+.Ai{
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    color: #2d2d32;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 페이지 탭 (사이트 공통 탭 모양) ===== */
+.Ai-tabs{
+    display: inline-flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    padding: 4px;
+    background-color: #fff;
+    border-radius: 26px;
+}
+
+.Ai-tabs >a{
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 26px;
+    border-radius: 22px;
+    font-size: 16px;
+    color: #2d2d32;
+}
+
+.Ai-tabs >a.active{
+    background-color: #ff4d8d;
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+/* ===== 대화창 탭 (대화기록 | 대화 | 입양가이드) ===== */
+.Ai-main{
+    display: grid;
+        grid-template-columns: 260px minmax(0, 1fr) 300px;
+        align-items: start;
+    gap: 24px;
+}
+
+.Ai-main >aside{
+    display: flex;
+        flex-direction: column;
+    gap: 14px;
+}
+
+/* ===== 대화기록 ===== */
+.Ai-history{
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    background-color: #fff;
+    border-radius: 24px;
+}
+
+.Ai-history-head{
+    display: flex;
+        justify-content: space-between;
+        align-items: center;
+}
+
+.Ai-history-head >h2{
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.Ai-history-head >button{
+    min-height: 36px;
+    padding: 0 12px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 18px;
+    font-family: inherit;
+    font-weight: 700;
+        font-size: 13px;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+.Ai-history-item{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    padding: 12px 12px 12px 14px;
+    background-color: #fff;
+    border-radius: 16px;
+}
+
+/* 지금 보고 있는 대화 */
+.Ai-history-item.active{
+    background-color: #fff5f8;
+}
+
+.Ai-history-item >div{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 2px;
+}
+
+.Ai-history-item strong{
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.Ai-history-item span{
+    font-size: 12px;
+    color: #707075;
+}
+
+.Ai-history-item >button{
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background: transparent;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+/* ===== 대화 ===== */
+.Ai-chat{
+    min-height: 900px;
+    display: flex;
+        flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    background-color: #fff;
+    border-radius: 32px;
+}
+
+.Ai-chat-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 10px;
+}
+
+.Ai-chat-head >h1{
+    margin: 0;
+    font-family: 'Jua', sans-serif;
+    font-weight: 400;
+        font-size: 30px;
+}
+
+/* 내 반려동물 정보 배지 (초록) */
+.Ai-chat-pet{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 6px;
+    background-color: #dff5e9;
+    border-radius: 20px;
+    font-weight: 700;
+        font-size: 13px;
+    color: #1e5a3c;
+}
+
+.Ai-chat-pet >span{
+    width: 28px;
+    height: 28px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border-radius: 50%;
+}
+
+/* 메시지 목록 (남은 높이를 채워서 입력창이 카드 아래에 붙음) */
+.Ai-chat-messages{
+    flex: 1;
+    display: flex;
+        flex-direction: column;
+    gap: 14px;
+}
+
+/* 내 메시지 (오른쪽, 분홍) */
+.Ai-chat-user{
+    align-self: flex-end;
+    max-width: 70%;
+    padding: 14px 18px;
+    background-color: #ffe0ec;
+    border-radius: 22px 22px 6px 22px;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* AI 답변 (왼쪽, 연분홍) + 병원 바로가기 카드 */
+.Ai-chat-ai{
+    align-self: flex-start;
+    max-width: 78%;
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+}
+
+.Ai-chat-ai >p{
+    padding: 16px 18px;
+    background-color: #fff5f8;
+    border-radius: 22px 22px 22px 6px;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.Ai-chat-hospital{
+    display: flex;
+        align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background-color: #fff;
+    border: 2px solid #ffb6d1;
+        border-radius: 20px;
+    color: #2d2d32;
+}
+
+.Ai-chat-hospital >span{
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 14px;
+}
+
+.Ai-chat-hospital >div{
+    flex: 1;
+    display: flex;
+        flex-direction: column;
+    gap: 2px;
+}
+
+.Ai-chat-hospital strong{
+    font-size: 15px;
+}
+
+.Ai-chat-hospital p{
+    font-size: 13px;
+    color: #707075;
+}
+
+.Ai-chat-hospital >em{
+    font-style: normal;
+    font-weight: 700;
+        font-size: 14px;
+    color: #c2185b;
+}
+
+/* 안내 문구 (회색 박스) */
+.Ai-chat-notice{
+    margin: 0;
+    padding: 12px 16px;
+    background-color: #f2f2f4;
+    border-radius: 16px;
+    font-size: 13px;
+    color: #5a5a60;
+}
+
+/* 입력창 + 보내기 버튼 */
+.Ai-chat-input{
+    display: flex;
+        align-items: center;
+    gap: 10px;
+}
+
+.Ai-chat-input >input{
+    flex: 1;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 20px;
+    background-color: #fff5f8;
+    border: 1px solid #ffb6d1;
+        border-radius: 28px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    outline: none;
+}
+
+.Ai-chat-input >input::placeholder{
+    color: #757575;
+}
+
+.Ai-chat-input >input:focus{
+    border-color: #ff4d8d;
+}
+
+.Ai-chat-input >button{
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ff4d8d;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+/* ===== 입양가이드 ===== */
+.Ai-guide,
+.Ai-checklist{
+    display: flex;
+        flex-direction: column;
+    padding: 22px;
+    background-color: #fff;
+    border-radius: 24px;
+}
+
+.Ai-guide{
+    gap: 12px;
+}
+
+.Ai-guide >h2,
+.Ai-checklist >h2{
+    font-family: 'Jua', sans-serif;
+    font-weight: 400;
+        font-size: 24px;
+}
+
+.Ai-guide >ol{
+    display: flex;
+        flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.Ai-guide li{
+    display: flex;
+        align-items: flex-start;
+    gap: 12px;
+}
+
+/* 단계 번호 동그라미 */
+.Ai-guide li >span{
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 50%;
+    font-weight: 700;
+        font-size: 13px;
+    color: #c2185b;
+}
+
+/* 단계 이름(굵게) + 아래 설명(회색) */
+.Ai-guide li >p{
+    font-size: 14px;
+    line-height: 1.6;
+    color: #707075;
+}
+
+.Ai-guide li strong{
+    display: block;
+    color: #2d2d32;
+}
+
+.Ai-guide-note{
+    font-size: 12px;
+    color: #707075;
+}
+
+/* ===== 입양 전 체크리스트 ===== */
+.Ai-checklist{
+    gap: 10px;
+}
+
+.Ai-checklist >label{
+    position: relative;
+    min-height: 40px;
+    display: flex;
+        align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* 실제 체크박스는 숨기고 옆의 상자로 표시 */
+.Ai-checklist input{
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.Ai-checklist-box{
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: 2px solid #ff4d8d;
+        border-radius: 6px;
+}
+
+.Ai-checklist input:checked + .Ai-checklist-box{
+    background-color: #ff4d8d;
+}
+
+.Ai-checklist input:focus-visible + .Ai-checklist-box{
+    outline: 2px solid #c2185b;
+    outline-offset: 2px;
+}
+
+/* ===== 대화기록 탭 / 입양 전 탭 (시안 없음 — 대화창 탭의 상자를 크게 보여줌) ===== */
+.Ai-history-page{
+    max-width: 672px;
+}
+
+.Ai-adopt{
+    display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    gap: 24px;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Ai{
+        padding: 20px 16px 48px;
+    }
+
+    .Ai-tabs{
+        max-width: 100%;
+        margin-bottom: 16px;
+        overflow-x: auto;
+    }
+
+    .Ai-tabs >a{
+        padding: 0 18px;
+        white-space: nowrap;
+    }
+
+    .Ai-tabs >a.active{
+        font-size: 17px;
+    }
+
+    .Ai-main{
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    /* 대화창을 맨 위로 */
+    .Ai-chat{
+        order: -1;
+        min-height: 0;
+        gap: 14px;
+        padding: 20px 16px;
+        border-radius: 24px;
+    }
+
+    .Ai-chat-head >h1{
+        font-size: 24px;
+    }
+
+    .Ai-chat-messages{
+        min-height: 360px;
+    }
+
+    .Ai-chat-user{
+        max-width: 85%;
+        padding: 12px 16px;
+        font-size: 14px;
+    }
+
+    .Ai-chat-ai{
+        max-width: 92%;
+    }
+
+    .Ai-chat-ai >p{
+        padding: 14px 16px;
+        font-size: 14px;
+    }
+
+    .Ai-chat-input >input{
+        min-height: 50px;
+    }
+
+    .Ai-chat-input >button{
+        width: 50px;
+        height: 50px;
+    }
+
+    .Ai-guide,
+    .Ai-checklist{
+        padding: 20px 18px;
+    }
+
+    .Ai-guide >h2,
+    .Ai-checklist >h2{
+        font-size: 22px;
+    }
+
+    .Ai-history-page{
+        max-width: none;
+    }
+
+    .Ai-adopt{
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+}

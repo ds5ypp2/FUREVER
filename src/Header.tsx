@@ -43,8 +43,9 @@ function Header() {
                             <li
                                 key={menu.title}
                                 className="header-menu-item"
-                                onMouseEnter={() => setOpenMenu(menu.title)}
-                                onMouseLeave={() => setOpenMenu(null)}
+                                // 마우스일 때만 올리면 열림 (휴대폰 터치는 아래 onClick으로만 열고 닫음)
+                                onPointerEnter={(e) => e.pointerType === "mouse" && setOpenMenu(menu.title)}
+                                onPointerLeave={(e) => e.pointerType === "mouse" && setOpenMenu(null)}
                             >
                                 <button
                                     className={openMenu === menu.title ? "active" : ""}
@@ -56,6 +57,7 @@ function Header() {
                                         alt=""
                                     />
                                 </button>
+                                {/* TODO: 휴대폰에서 메뉴 바깥을 누르면 드롭다운 닫기 */}
                                 {openMenu === menu.title && (
                                     <ul className="header-dropdown">
                                         {menu.children.map((child) => (

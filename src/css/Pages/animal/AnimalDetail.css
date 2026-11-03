@@ -1,0 +1,579 @@
+.AnimalDetail{
+    display: flex;
+        flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 경로 표시 ===== */
+.AnimalDetail-path{
+    display: flex;
+    gap: 8px;
+    font-size: 14px;
+    color: #707075;
+}
+
+.AnimalDetail-path >strong{
+    color: #2d2d32;
+}
+
+/* ===== 위쪽 (사진 + 기본 정보, 원본 646 : 606 비율) ===== */
+.AnimalDetail-top{
+    display: flex;
+        align-items: flex-start;
+    gap: 28px;
+}
+
+.AnimalDetail-photo{
+    flex: 646;
+    display: flex;
+        flex-direction: column;
+    gap: 12px;
+}
+
+/* 사진 자리 (큰 사진) */
+.AnimalDetail-photo-main{
+    position: relative;
+    height: 480px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 32px;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+.AnimalDetail-photo-main >span{
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    padding: 5px 14px;
+    background-color: #fff;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+/* 사진 자리 (작은 사진 4열) */
+.AnimalDetail-photo-thumbs{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.AnimalDetail-photo-thumbs >button{
+    height: 96px;
+    background-color: #ffe0ec;
+    border: none;
+        border-radius: 18px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #8e1043;
+    cursor: pointer;
+}
+
+.AnimalDetail-photo-thumbs >button.active{
+    border: 3px solid #ff4d8d;
+}
+
+.AnimalDetail-info{
+    flex: 606;
+    display: flex;
+        flex-direction: column;
+    gap: 18px;
+}
+
+.AnimalDetail-badges{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 8px;
+}
+
+.AnimalDetail-badges >span{
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.AnimalDetail-state{
+    background-color: #dff5e9;
+    color: #1e5a3c;
+}
+
+.AnimalDetail-dday{
+    background-color: #fff;
+    color: #2d2d32;
+}
+
+.AnimalDetail-dday.urgent{
+    background-color: #ffb6d1;
+}
+
+.AnimalDetail-name{
+    display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+    gap: 16px;
+}
+
+.AnimalDetail-name >div:first-child{
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.AnimalDetail-name h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: #2d2d32;
+}
+
+.AnimalDetail-name p{
+    font-size: 16px;
+    color: #707075;
+}
+
+.AnimalDetail-name-buttons{
+    display: flex;
+    gap: 8px;
+}
+
+.AnimalDetail-name-buttons >button{
+    width: 52px;
+    height: 52px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+.AnimalDetail-name-buttons >button.like{
+    background-color: #ffe0ec;
+}
+
+.AnimalDetail-name-buttons >button >img{
+    width: 22px;
+    height: 22px;
+}
+
+.AnimalDetail-name-buttons >button.like >img{
+    width: 24px;
+    height: 24px;
+}
+
+/* 정보 표 (2열) */
+.AnimalDetail-table{
+    display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.AnimalDetail-table >div{
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background-color: #fff;
+    border-radius: 18px;
+}
+
+.AnimalDetail-table dt{
+    font-size: 13px;
+    color: #707075;
+}
+
+.AnimalDetail-table dd{
+    font-size: 15px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+/* 특징 + 성격 태그 */
+.AnimalDetail-feature{
+    display: flex;
+        flex-direction: column;
+    gap: 8px;
+    padding: 18px 20px;
+    background-color: #fff;
+    border-radius: 22px;
+}
+
+.AnimalDetail-feature >b{
+    font-size: 15px;
+}
+
+.AnimalDetail-feature >p{
+    font-size: 15px;
+    line-height: 1.7;
+    color: #5a5a60;
+}
+
+.AnimalDetail-feature >div{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 6px;
+}
+
+.AnimalDetail-feature >div >span{
+    padding: 3px 10px;
+    background-color: #dff5e9;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+/* 안내 박스 */
+.AnimalDetail-guide{
+    display: flex;
+        align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    background-color: #ffe0ec;
+    border-radius: 20px;
+}
+
+.AnimalDetail-guide >img{
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+}
+
+.AnimalDetail-guide >p{
+    font-size: 14px;
+    line-height: 1.6;
+    color: #2d2d32;
+}
+
+/* ===== 아래쪽 (구조된 곳 + 보호소 위치, 원본 504 : 756 비율) ===== */
+.AnimalDetail-bottom{
+    display: flex;
+    gap: 20px;
+}
+
+.AnimalDetail-bottom h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.AnimalDetail-rescue{
+    flex: 504;
+    display: flex;
+        flex-direction: column;
+    gap: 16px;
+    padding: 24px 26px;
+    background-color: #fff;
+    border-radius: 28px;
+}
+
+.AnimalDetail-rescue-place{
+    display: flex;
+        align-items: flex-start;
+    gap: 14px;
+}
+
+.AnimalDetail-rescue-place >span{
+    flex: 0 0 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #dff5e9;
+    border-radius: 14px;
+}
+
+.AnimalDetail-rescue-place >span >img{
+    width: 22px;
+    height: 22px;
+}
+
+.AnimalDetail-rescue-place >div{
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.AnimalDetail-rescue-place b{
+    font-size: 16px;
+}
+
+.AnimalDetail-rescue-place p{
+    font-size: 14px;
+    color: #707075;
+}
+
+/* 공고 정보 */
+.AnimalDetail-notice{
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid #fbe1ea;
+}
+
+.AnimalDetail-notice >h3{
+    font-size: 15px;
+}
+
+.AnimalDetail-notice >p{
+    display: flex;
+        justify-content: space-between;
+    font-size: 14px;
+}
+
+.AnimalDetail-notice >p >span{
+    color: #707075;
+}
+
+.AnimalDetail-notice-bar{
+    height: 10px;
+    overflow: hidden;
+    background-color: #fff5f8;
+    border-radius: 5px;
+}
+
+.AnimalDetail-notice-bar >div{
+    height: 100%;
+    background-color: #ff4d8d;
+}
+
+.AnimalDetail-notice >strong{
+    font-size: 13px;
+    color: #c2185b;
+}
+
+/* 보호소 위치 카드 */
+.AnimalDetail-shelter{
+    flex: 756;
+    display: flex;
+    gap: 20px;
+    padding: 24px 26px;
+    background-color: #fff;
+    border-radius: 28px;
+}
+
+.AnimalDetail-shelter-text{
+    flex: 332;
+    display: flex;
+        flex-direction: column;
+    gap: 12px;
+}
+
+.AnimalDetail-shelter-text >a{
+    font-size: 18px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.AnimalDetail-shelter-text >div:not(.AnimalDetail-shelter-buttons){
+    display: flex;
+        flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    color: #5a5a60;
+}
+
+.AnimalDetail-shelter-buttons{
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.AnimalDetail-shelter-buttons >a{
+    min-height: 48px;
+    display: flex;
+        align-items: center;
+    padding: 0 20px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 24px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.AnimalDetail-shelter-buttons >a.call{
+    gap: 6px;
+    padding: 0 22px;
+    background-color: #ff4d8d;
+    border: none;
+    font-size: 19px;
+    color: #fff;
+}
+
+.AnimalDetail-shelter-buttons >a.call >img{
+    width: 18px;
+    height: 18px;
+}
+
+/* 지도 자리 (카카오맵) */
+.AnimalDetail-map{
+    flex: 352;
+    min-height: 220px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border: 2px dashed #ffb6d1;
+        border-radius: 22px;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+/* ===== 이전글 / 다음글 ===== */
+.AnimalDetail-move{
+    display: flex;
+    gap: 16px;
+}
+
+.AnimalDetail-move >a{
+    flex: 1;
+    display: flex;
+        align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    background-color: #fff;
+    border-radius: 22px;
+    color: #2d2d32;
+}
+
+.AnimalDetail-move >a.next{
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.AnimalDetail-move >a >span{
+    font-size: 22px;
+    color: #ff4d8d;
+}
+
+.AnimalDetail-move >a >div{
+    display: flex;
+        flex-direction: column;
+    gap: 2px;
+}
+
+.AnimalDetail-move p{
+    font-size: 13px;
+    color: #707075;
+}
+
+.AnimalDetail-move b{
+    font-size: 15px;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .AnimalDetail{
+        gap: 18px;
+        padding: 20px 16px 48px;
+    }
+
+    .AnimalDetail-top{
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+    }
+
+    .AnimalDetail-photo,
+    .AnimalDetail-info{
+        flex: none;
+        width: 100%;
+    }
+
+    .AnimalDetail-photo-main{
+        height: 300px;
+        border-radius: 24px;
+    }
+
+    .AnimalDetail-photo-thumbs{
+        gap: 8px;
+    }
+
+    .AnimalDetail-photo-thumbs >button{
+        height: 64px;
+        border-radius: 14px;
+    }
+
+    .AnimalDetail-name h1{
+        font-size: 32px;
+    }
+
+    .AnimalDetail-name-buttons >button{
+        width: 44px;
+        height: 44px;
+    }
+
+    .AnimalDetail-table >div{
+        padding: 12px 14px;
+    }
+
+    .AnimalDetail-bottom{
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .AnimalDetail-bottom h2{
+        font-size: 22px;
+    }
+
+    .AnimalDetail-rescue{
+        flex: none;
+        padding: 20px 18px;
+        border-radius: 24px;
+    }
+
+    .AnimalDetail-notice >p{
+        gap: 12px;
+    }
+
+    .AnimalDetail-shelter{
+        flex: none;
+        flex-direction: column;
+        padding: 20px 18px;
+        border-radius: 24px;
+    }
+
+    .AnimalDetail-shelter-text{
+        flex: none;
+    }
+
+    .AnimalDetail-shelter-buttons{
+        flex-wrap: wrap;
+    }
+
+    .AnimalDetail-map{
+        flex: none;
+        width: 100%;
+        min-height: 180px;
+    }
+
+    .AnimalDetail-move{
+        gap: 10px;
+    }
+
+    .AnimalDetail-move >a{
+        min-width: 0;
+        gap: 8px;
+        padding: 12px 14px;
+    }
+
+    .AnimalDetail-move b{
+        font-size: 14px;
+    }
+}

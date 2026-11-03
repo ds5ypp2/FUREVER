@@ -20,33 +20,34 @@
     border-radius: 36px;
 }
 
-/* ===== 페이지 탭 (사이트 공통 탭 모양) ===== */
+/* ===== 페이지 탭 (원본 12 전용 모양: 카드 너비를 꽉 채우는 연분홍 바탕 탭) ===== */
 .Sign-tabs{
-    align-self: center;
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    background: #fff;
-    border-radius: 24px;
+    display: flex;
+    padding: 6px;
+    background-color: #fff5f8;
+    border-radius: 28px;
 }
 
 .Sign-tabs >a{
-    padding: 10px 22px;
-    border-radius: 20px;
-    font-size: 15px;
+    flex: 1;
+    min-height: 48px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    border-radius: 24px;
+    font-size: 16px;
     color: #5a5a60;
-    background: none;
-    border: none;
 }
 
 .Sign-tabs >a.active{
-    background: #ff4d8d;
+    background-color: #ff4d8d;
     color: #fff;
+    font-size: 19px;
     font-weight: 700;
 }
 
 .Sign-card >h1{
-    padding: 12px 0 4px;
+    margin-top: 8px;
     font-family: 'Jua', sans-serif;
     font-size: 32px;
     font-weight: 400;
@@ -70,8 +71,8 @@
 .Sign-field >input,
 .Sign-region >select{
     width: 100%;
-    min-height: 50px;
-    padding: 14px 17px;
+    min-height: 48px;
+    padding: 0 16px;
     background-color: #fff5f8;
     border: 1px solid #ffb6d1;
         border-radius: 16px;
@@ -103,8 +104,7 @@
 
 .Sign-region >select{
     flex: 1;
-    min-height: 48px;
-    padding: 0 30px 0 18px;
+    padding: 0 30px 0 14px;      /* 오른쪽은 화살표 자리 */
     appearance: none;
     background: #fff5f8 url("/img/icons/chevron-down.svg") no-repeat right 14px center;
     cursor: pointer;
@@ -114,7 +114,7 @@
 .Sign-agree{
     display: flex;
         flex-direction: column;
-    padding: 9px 17px;
+    padding: 8px 16px;
     border: 1px solid #fbe1ea;
         border-radius: 20px;
 }
@@ -133,7 +133,7 @@
     height: 22px;
     appearance: none;
     background: #fff no-repeat center / 12px 12px;
-    border: 1px solid #ff4d8d;
+    border: 2px solid #ff4d8d;
         border-radius: 7px;
     cursor: pointer;
 }
@@ -144,8 +144,7 @@
 }
 
 .Sign-agree-all{
-    min-height: 45px;
-    padding: 10px 0 11px;
+    min-height: 44px;
     border-bottom: 1px solid #fbe1ea;
 }
 
@@ -158,8 +157,8 @@
     display: flex;
         justify-content: space-between;
         align-items: center;
+    gap: 10px;
     min-height: 44px;
-    padding: 11px 0;
 }
 
 .Sign-agree-item p{
@@ -216,4 +215,34 @@
 
 .Sign-links >a{
     color: #5a5a60;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Sign{
+        padding: 20px 16px 48px;
+    }
+
+    .Sign-tabs >a.active{
+        font-size: 17px;
+    }
+
+    .Sign-card{
+        width: 100%;
+        margin-top: 0;
+        padding: 28px 20px;
+        border-radius: 28px;
+    }
+
+    .Sign-card >h1{
+        font-size: 26px;
+    }
+
+    .Sign-agree{
+        padding: 6px 12px;
+    }
+
+    .Sign-agree-item p{
+        font-size: 13px;
+    }
 }

@@ -2,16 +2,16 @@ import { useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import "../../css/Pages/ai/Ai.css"
 
-/* 페이지 탭 (대화창이 기본 탭) */
+/* 페이지 탭 (?tab=키, 없으면 대화창) */
 const tabs = [
-    { key: "chat", name: "대화창" },
-    { key: "history", name: "대화기록" },
-    { key: "adopt", name: "입양 전" },
+    { key: "chat", name: "대화창", to: "/ai" },
+    { key: "history", name: "대화기록", to: "/ai?tab=history" },
+    { key: "adopt", name: "입양 전", to: "/ai?tab=adopt" },
 ]
 
-/* 대화기록 예시 1개 (날짜별로 묶어서 표시, 추후 저장된 대화로 목록을 만들 예정) */
+/* 대화기록 예시 1개 (제목 + 날짜, 추후 저장된 대화로 목록을 만들 예정) */
 const history = [
-    { date: "오늘", items: [{ title: "사료를 잘 안 먹어요" }] },
+    { title: "사료를 잘 안 먹어요", date: "오늘" },
 ]
 
 /* 대화 예시 (한 대화의 메시지들, 추후 AI 답변으로 채울 예정) */
@@ -38,7 +38,7 @@ const checklist = [
 ]
 
 function Ai() {
-    const [searchParams, setSearchParams] = useSearchParams()
+    const [searchParams] = useSearchParams()
     const tab = searchParams.get("tab") ?? "chat"
     /* 체크리스트 체크 상태 (화면에서만 유지) */
     const [checked, setChecked] = useState<boolean[]>(checklist.map(() => false))
@@ -56,17 +56,17 @@ function Ai() {
                 <button>+ 새 대화</button>
             </div>
             {/* TODO: 대화기록 저장은 로그인 기능(백엔드) 생성 후 */}
-            {history.map((group) => (
-                <div className="Ai-history-group" key={group.date}>
-                    <p className="Ai-history-date">{group.date}</p>
-                    {group.items.map((item) => (
-                        <div className="Ai-history-item" key={item.title}>
-                            <strong>{item.title}</strong>
-                            <button aria-label="대화 삭제">
-                                <img src="/img/icons/ai/trash.svg" alt="" />
-                            </button>
-                        </div>
-                    ))}
+            {/* 지금 보고 있는 대화는 active (분홍 배경) */}
+            {history.map((item, index) => (
+                <div className={index === 0 ? "Ai-history-item active" : "Ai-history-item"} key={item.title}>
+                    <div>
+                        <strong>{item.title}</strong>
+                        <span>{item.date}</span>
+                    </div>
+                    {/* TODO: 대화 삭제는 대화기록 저장 기능 생성 후 */}
+                    <button aria-label="대화 삭제">
+                        <img src="/img/icons/ai/trash.svg" alt="" />
+                    </button>
                 </div>
             ))}
         </div>
@@ -105,17 +105,14 @@ function Ai() {
 
     return (
         <div className="Ai">
-            <div className="Ai-tabs">
+            {/* 원본은 왼쪽 세로 메뉴이지만 사이트 공통 탭 모양으로 통일 */}
+            <nav className="Ai-tabs">
                 {tabs.map((item) => (
-                    <button
-                        key={item.key}
-                        className={tab === item.key ? "active" : ""}
-                        onClick={() => setSearchParams(item.key === "chat" ? {} : { tab: item.key })}
-                    >
+                    <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
                         {item.name}
-                    </button>
+                    </Link>
                 ))}
-            </div>
+            </nav>
 
             {/* ===== 대화창 탭 ===== */}
             {tab === "chat" && (

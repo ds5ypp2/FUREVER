@@ -1,0 +1,620 @@
+.Shelter{
+    display: flex;
+        flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 제목 + 보호소|병원 전환 ===== */
+.Shelter-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+    gap: 16px;
+}
+
+.Shelter-head >div{
+    display: flex;
+        flex-direction: column;
+    gap: 6px;
+}
+
+.Shelter-head h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 40px;
+    font-weight: 400;
+}
+
+.Shelter-head p{
+    font-size: 15px;
+    color: #707075;
+}
+
+/* ===== 보호소|병원 전환 (사이트 공통 탭 모양) ===== */
+.Shelter-tabs{
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background-color: #fff;
+    border-radius: 26px;
+}
+
+.Shelter-tabs >a{
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 26px;
+    border-radius: 22px;
+    font-size: 16px;
+    color: #2d2d32;
+}
+
+.Shelter-tabs >a.active{
+    background-color: #ff4d8d;
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+/* ===== 필터 ===== */
+.Shelter-filter{
+    display: flex;
+        flex-direction: column;
+    gap: 16px;
+    padding: 20px 22px;
+    background-color: #fff;
+    border-radius: 24px;
+}
+
+.Shelter-filter-row{
+    display: flex;
+        flex-wrap: wrap;         /* 필터 항목이 늘어나면 다음 줄로 */
+        align-items: center;
+    gap: 14px 24px;
+}
+
+.Shelter-filter-group{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+.Shelter-filter-group >span{
+    margin-right: 2px;
+}
+
+.Shelter-filter-group >select{
+    min-height: 44px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+/* 필터 칩 (선택하면 분홍 테두리) */
+.Shelter-filter-group >button{
+    min-height: 40px;
+    padding: 0 16px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 20px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+.Shelter-filter-group >button.active{
+    background-color: #ffe0ec;
+    border: 2px solid #ff4d8d;
+    font-weight: 700;
+}
+
+/* 분류 초기화 (오른쪽 끝) */
+.Shelter-filter-reset{
+    margin-left: auto;
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    background-color: #fff5f8;
+    border: none;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #5a5a60;
+    cursor: pointer;
+}
+
+.Shelter-filter-reset >img{
+    width: 16px;
+    height: 16px;
+}
+
+/* 품종 설명 */
+.Shelter-breed{
+    display: flex;
+        align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background-color: #fff5f8;
+    border-radius: 16px;
+}
+
+.Shelter-breed >span{
+    flex-shrink: 0;
+    padding: 3px 10px;
+    background-color: #ffe0ec;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.Shelter-breed >p{
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5a5a60;
+}
+
+.Shelter-breed strong{
+    color: #2d2d32;
+}
+
+/* ===== 목록 + 오른쪽 패널 ===== */
+.Shelter-content{
+    display: flex;
+        align-items: flex-start;
+    gap: 20px;
+}
+
+.Shelter-list{
+    flex: 582;                   /* 원본 비율 582 : 678 */
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 12px;
+}
+
+.Shelter-count{
+    font-size: 14px;
+    color: #707075;
+}
+
+.Shelter-count >strong{
+    color: #2d2d32;
+}
+
+/* ===== 목록 카드 ===== */
+.Shelter-card{
+    display: flex;
+        align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background-color: #fff;
+    border: 2px solid #fff;
+        border-radius: 22px;
+}
+
+.Shelter-card.selected{
+    border-color: #ff4d8d;
+}
+
+.Shelter-card-icon{
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 16px;
+}
+
+.Shelter-card-icon >img{
+    width: 26px;
+    height: 26px;
+}
+
+.Shelter-card-text{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.Shelter-card-title{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 6px;
+}
+
+.Shelter-card-title >strong{
+    font-size: 16px;
+}
+
+.Shelter-card-text >p:nth-of-type(1){
+    font-size: 14px;
+    color: #5a5a60;
+}
+
+.Shelter-card-text >p:nth-of-type(1) >b{
+    color: #2d2d32;
+}
+
+.Shelter-card-text >p:nth-of-type(2){
+    font-size: 13px;
+    color: #707075;
+}
+
+/* 보호 중 [N]마리 초록 배지 */
+.Shelter-badge{
+    padding: 2px 8px;
+    background-color: #dff5e9;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+.Shelter-card-like{
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff5f8;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+.Shelter-card-like >img{
+    width: 22px;
+    height: 22px;
+}
+
+/* ===== 오른쪽 패널 ===== */
+.Shelter-panel{
+    flex: 678;
+    min-width: 0;
+    position: sticky;            /* 목록이 길어지면 스크롤을 따라옴 */
+    top: 24px;
+    display: flex;
+        flex-direction: column;
+    gap: 18px;
+    margin-top: 32px;            /* 개수 줄 아래 카드와 높이를 맞춤 */
+    padding: 28px;
+    background-color: #fff;
+    border-radius: 32px;
+}
+
+.Shelter-panel-head{
+    display: flex;
+        align-items: flex-start;
+    gap: 14px;
+}
+
+.Shelter-panel-head >div{
+    flex: 1;
+    display: flex;
+        flex-direction: column;
+    gap: 8px;
+}
+
+.Shelter-panel-badges{
+    display: flex;
+    gap: 6px;
+}
+
+.Shelter-panel-badges >span{
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 보호 중 마릿수 분홍 배지 (운영 중 초록 배지와 구분) */
+.Shelter-panel-badges >span.count{
+    background-color: #ffe0ec;
+    color: #c2185b;
+}
+
+/* 지금 운영 중 초록 배지 */
+.Shelter-panel-badges >span.open{
+    background-color: #dff5e9;
+    color: #1e5a3c;
+}
+
+.Shelter-panel-head h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+}
+
+.Shelter-panel-like{
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+.Shelter-panel-like >img{
+    width: 26px;
+    height: 26px;
+}
+
+/* 정보 줄 (현주소 / 전화번호 / 휴무일) */
+.Shelter-panel-info{
+    display: grid;
+        grid-template-columns: 96px 1fr;
+    gap: 12px 16px;
+    font-size: 15px;
+}
+
+.Shelter-panel-info >dt{
+    color: #707075;
+}
+
+/* ===== 요일별 영업시간 바 ===== */
+.Shelter-panel-week{
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+}
+
+.Shelter-panel-week >h3{
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.Shelter-panel-week >ul{
+    display: grid;
+        grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    list-style: none;
+}
+
+.Shelter-panel-week li{
+    display: flex;
+        flex-direction: column;
+        align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+    background-color: #fff5f8;
+    border-radius: 14px;
+}
+
+.Shelter-panel-week li >strong{
+    font-size: 14px;
+}
+
+.Shelter-panel-week li >span{
+    font-size: 12px;
+    color: #707075;
+}
+
+/* 오늘 요일 강조 */
+.Shelter-panel-week li.today{
+    background-color: #ffe0ec;
+}
+
+.Shelter-panel-week li.today >span{
+    color: #c2185b;
+}
+
+/* 전화걸기 | 길찾기 버튼 */
+.Shelter-panel-buttons{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 10px;
+}
+
+.Shelter-panel-buttons >a{
+    flex: 1;
+    min-height: 56px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    gap: 8px;
+    border-radius: 28px;
+    font-weight: 700;
+}
+
+.Shelter-panel-buttons >a >img{
+    width: 20px;
+    height: 20px;
+}
+
+.Shelter-panel-buttons >a.call{
+    background-color: #ff4d8d;
+    font-size: 19px;
+    color: #fff;
+}
+
+.Shelter-panel-buttons >a.route{
+    background-color: #fff;
+    border: 2px solid #ff4d8d;
+    font-size: 16px;
+}
+
+/* 보호소 세부정보 보기 (가로 전체 너비, 길찾기와 같은 모양) */
+.Shelter-panel-detail{
+    min-height: 56px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: 2px solid #ff4d8d;
+        border-radius: 28px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+
+/* 지도 자리 (카카오맵 · 보호소 위치, 패널 맨 아래 작은 지도) */
+.Shelter-panel-map{
+    min-height: 190px;
+    display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    gap: 8px;
+    background-color: #ffe0ec;
+    border: 1px dashed #ffb6d1;
+        border-radius: 24px;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+.Shelter-panel-map >img{
+    width: 32px;
+    height: 32px;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Shelter{
+        gap: 18px;
+        padding: 20px 16px 48px;
+    }
+
+    .Shelter-head h1{
+        font-size: 30px;
+    }
+
+    .Shelter-tabs{
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .Shelter-tabs >a{
+        padding: 0 18px;
+        white-space: nowrap;
+    }
+
+    .Shelter-tabs >a.active{
+        font-size: 17px;
+    }
+
+    .Shelter-filter{
+        gap: 12px;
+        padding: 16px;
+        border-radius: 20px;
+    }
+
+    .Shelter-content{
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .Shelter-list{
+        flex: none;
+        width: 100%;
+    }
+
+    .Shelter-card{
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .Shelter-card-icon{
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+    }
+
+    .Shelter-panel{
+        position: static;
+        flex: none;
+        width: 100%;
+        margin-top: 0;
+        padding: 22px 18px;
+        border-radius: 24px;
+    }
+
+    .Shelter-panel-head h2{
+        font-size: 26px;
+    }
+
+    .Shelter-panel-like{
+        width: 44px;
+        height: 44px;
+    }
+
+    .Shelter-panel-info{
+        grid-template-columns: 76px 1fr;
+        gap: 10px 12px;
+        font-size: 14px;
+    }
+
+    .Shelter-panel-week >ul{
+        gap: 4px;
+    }
+
+    .Shelter-panel-week li{
+        padding: 8px 0;
+        border-radius: 10px;
+    }
+
+    .Shelter-panel-week li >strong{
+        font-size: 13px;
+    }
+
+    /* 시간 글자 12px, 칸이 좁아 넘치면 "~" 뒤에서 두 줄로 나뉨 */
+    .Shelter-panel-week li >span{
+        font-size: 12px;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    .Shelter-panel-buttons >a{
+        min-height: 50px;
+    }
+
+    .Shelter-panel-buttons >a.call{
+        font-size: 17px;
+    }
+
+    .Shelter-panel-map{
+        min-height: 160px;
+    }
+
+    .Shelter-filter-row{
+        gap: 12px;
+    }
+
+    .Shelter-filter-reset{
+        margin-left: 0;
+    }
+
+    .Shelter-breed{
+        flex-direction: column;
+        gap: 8px;
+    }
+}

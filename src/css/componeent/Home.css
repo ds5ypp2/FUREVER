@@ -12,12 +12,15 @@
 /* ===== 히어로 + 로그인 ===== */
 .Home >main{
     display: flex;
+        flex-wrap: wrap;         /* 화면이 좁으면 로그인 박스가 아래 줄로 내려감 */
     gap: 24px;
 }
 
 .Home-hero{
-    flex: 1;
+    flex: 1000 1 560px;          /* 남는 폭은 거의 다 히어로가 차지 (로그인 박스는 320px 유지) */
+    min-width: 0;
     display: flex;
+        flex-wrap: wrap;         /* 히어로가 좁으면 사진이 글 아래로 내려감 */
         align-items: center;
     gap: 24px;
     padding: 44px 48px;
@@ -26,7 +29,8 @@
 }
 
 .Home-hero-text{
-    flex: 1;
+    flex: 1 1 310px;
+    min-width: 0;
     display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -81,7 +85,9 @@
 
 /* 사진 자리 (대표 사진) */
 .Home-hero-photo{
-    flex: 0 0 398px;
+    flex: 1 1 290px;             /* 290~398px 사이에서 화면에 맞춰 늘고 줄어듦 (1440px에서 원본과 같은 398px) */
+    min-width: 0;
+    max-width: 398px;
     height: 340px;
     display: flex;
         justify-content: center;
@@ -93,7 +99,7 @@
 }
 
 .Home-login{
-    flex: 0 0 320px;
+    flex: 1 0 320px;             /* 아래 줄로 내려가면 가로 전체 폭 */
     display: flex;
         flex-direction: column;
     gap: 14px;
@@ -442,4 +448,130 @@
 .Home-lost-text >p{
     font-size: 13px;
     color: #707075;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Home{
+        gap: 36px;
+        padding: 20px 16px 48px;
+    }
+
+    .Home >main{
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .Home-hero{
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+        padding: 28px 22px;
+        border-radius: 28px;
+    }
+
+    .Home-hero-text >h1{
+        margin-top: 10px;
+        font-size: 34px;
+        line-height: 1.3;
+    }
+
+    .Home-hero-text >h1 >img{
+        width: 28px;
+        height: 28px;
+    }
+
+    .Home-hero-text >p:nth-of-type(2){
+        font-size: 15px;
+        line-height: 1.7;
+    }
+
+    .Home-hero-text >a{
+        min-height: 52px;
+        margin-top: 20px;
+        padding: 12px 24px;
+        font-size: 17px;
+    }
+
+    .Home-hero-photo{
+        flex: none;
+        width: 100%;
+        max-width: none;
+        height: 200px;
+        border-radius: 120px 120px 24px 24px;
+    }
+
+    .Home-login{
+        flex: none;
+        width: 100%;
+        padding: 28px 22px;
+        border-radius: 28px;
+    }
+
+    .Home-section-head{
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .Home-section-head h2{
+        font-size: 24px;
+    }
+
+    .Home-section-head p{
+        font-size: 14px;
+    }
+
+    .Home-section-head >a{
+        min-height: 40px;
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+
+    .Home-recommend{
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .Home-recommend-photo{
+        height: 140px;
+    }
+
+    .Home-recommend-body{
+        padding: 12px 14px 14px;
+    }
+
+    .Home-recommend-body >p:first-child >strong{
+        font-size: 15px;
+    }
+
+    .Home-species{
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .Home-species-card{
+        gap: 14px;
+        padding: 18px;
+        border-radius: 24px;
+    }
+
+    .Home-species-icon{
+        flex-basis: 56px;
+        height: 56px;
+        border-radius: 18px;
+    }
+
+    .Home-species-icon >img{
+        width: 30px;
+        height: 30px;
+    }
+
+    .Home-species-text >h3{
+        font-size: 22px;
+    }
+
+    .Home-lost{
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
 }

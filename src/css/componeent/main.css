@@ -14,3 +14,14 @@ a{
     text-decoration: none;
     color: inherit;
 }
+
+/* ===== 반응형 기준 =====
+   PC: 기본 규칙 / 모바일: @media (max-width: 800px)
+   각 CSS 파일 맨 아래에 모바일 블록이 있음.
+   CSS는 아래에 쓴 규칙이 이기므로 순서는 PC → (추후 태블릿) → 모바일.
+   태블릿을 추가할 때는 각 파일의 모바일 블록 바로 위에 @media (max-width: 1199px)를 넣을 것 */
+@media (max-width: 800px){
+    html{
+        -webkit-text-size-adjust: 100%;
+    }
+}

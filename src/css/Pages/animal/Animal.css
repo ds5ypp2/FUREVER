@@ -1,0 +1,694 @@
+.Animal{
+    display: flex;
+        flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 제목 ===== */
+.Animal-title{
+    display: flex;
+        align-items: baseline;
+    gap: 12px;
+}
+
+.Animal-title >h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 40px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.Animal-title >p{
+    font-size: 16px;
+    color: #707075;
+}
+
+.Animal-title >p >b{
+    color: #2d2d32;
+}
+
+/* ===== 분류 (항목이 늘어날 수 있어 flex-wrap) ===== */
+.Animal-filter{
+    display: flex;
+        flex-direction: column;
+    gap: 18px;
+    padding: 24px 28px;
+    background-color: #fff;
+    border-radius: 28px;
+}
+
+.Animal-filter-row{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 14px 28px;
+}
+
+.Animal-filter-row:first-child{
+    gap: 8px;
+}
+
+.Animal-filter-row b{
+    width: 40px;
+    font-size: 14px;
+    color: #5a5a60;
+}
+
+.Animal-filter-row >span{
+    font-size: 13px;
+    color: #707075;
+}
+
+.Animal-filter select{
+    min-height: 44px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #2d2d32;
+}
+
+.Animal-filter select:disabled{
+    background-color: #f6f6f8;
+    border-color: #e4e4e8;
+    color: #707075;
+}
+
+.Animal-filter-species{
+    display: flex;
+        align-items: center;
+    gap: 6px;
+}
+
+.Animal-filter-species >button{
+    min-height: 44px;
+    padding: 0 18px;
+    background-color: #fff5f8;
+    border: none;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+.Animal-filter-species >button.active{
+    padding: 0 22px;
+    background-color: #ff4d8d;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.Animal-filter-breed{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+/* 고른 품종은 분홍 테두리로 강조 */
+.Animal-filter .Animal-filter-breed >select{
+    background-color: #ffe0ec;
+    border: 2px solid #ff4d8d;
+    font-weight: 700;
+}
+
+.Animal-filter-reset{
+    display: flex;
+        align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 18px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+.Animal-filter-reset >img{
+    width: 16px;
+    height: 16px;
+}
+
+/* 품종 설명 */
+.Animal-filter-desc{
+    display: flex;
+        align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    background-color: #fff5f8;
+    border-radius: 20px;
+}
+
+.Animal-filter-desc >span{
+    flex: 0 0 40px;
+    height: 40px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 14px;
+}
+
+.Animal-filter-desc >span >img{
+    width: 20px;
+    height: 20px;
+}
+
+.Animal-filter-desc >div{
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.Animal-filter-desc b{
+    font-size: 15px;
+    color: #2d2d32;
+}
+
+.Animal-filter-desc p{
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5a5a60;
+}
+
+/* ===== 탭 + 정렬 ===== */
+.Animal-bar{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 12px;
+}
+
+.Animal-tabs{
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background-color: #fff;
+    border-radius: 26px;
+}
+
+.Animal-tabs >a{
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 26px;
+    border-radius: 22px;
+    font-size: 16px;
+    color: #2d2d32;
+}
+
+.Animal-tabs >a.active{
+    background-color: #ff4d8d;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.Animal-sort{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #5a5a60;
+}
+
+.Animal-sort >select{
+    min-height: 44px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #2d2d32;
+}
+
+/* ===== 동물별 카드 (Home-recommend-card 값) ===== */
+.Animal-list{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.Animal-card{
+    overflow: hidden;
+    background-color: #fff;
+    border-radius: 24px;
+}
+
+/* 사진 자리 (동물 사진) */
+.Animal-card-photo{
+    position: relative;
+    height: 200px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+.Animal-card-species{
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 4px 12px;
+    background-color: #fff;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.Animal-card-like{
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border-radius: 18px;
+}
+
+.Animal-card-like >img{
+    width: 20px;
+    height: 20px;
+}
+
+.Animal-card-dday{
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    padding: 4px 10px;
+    background-color: #fff;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.Animal-card-dday.urgent{
+    background-color: #ffb6d1;
+}
+
+.Animal-card-body{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 8px;
+    padding: 16px 18px 18px;
+}
+
+.Animal-card-body >p:nth-child(1){
+    font-size: 14px;
+    color: #707075;
+}
+
+.Animal-card-body >p:nth-child(1) >strong{
+    font-size: 17px;
+    color: #2d2d32;
+}
+
+.Animal-card-body >p:nth-child(2){
+    font-size: 13px;
+    color: #707075;
+}
+
+.Animal-card-body >span{
+    padding: 3px 10px;
+    background-color: #dff5e9;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+/* ===== 페이지 번호 ===== */
+.Animal-pages{
+    display: flex;
+        justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.Animal-pages >button{
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: none;
+        border-radius: 50%;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+.Animal-pages >button.active{
+    background-color: #ff4d8d;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* ===== 보호소별 그룹 ===== */
+.Animal-group{
+    display: flex;
+        flex-direction: column;
+    gap: 20px;
+    padding: 18px 22px;
+    background-color: #fff;
+    border: 2px solid transparent;
+    border-radius: 24px;
+}
+
+/* 펼친 그룹은 분홍 테두리 */
+.Animal-group.open{
+    padding: 22px 24px;
+    border-color: #ff4d8d;
+    border-radius: 28px;
+}
+
+.Animal-group-head{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 16px 20px;
+}
+
+.Animal-group-icon{
+    flex: 0 0 56px;
+    height: 56px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 18px;
+}
+
+.Animal-group-icon >img{
+    width: 28px;
+    height: 28px;
+}
+
+.Animal-group-name{
+    flex: 1;
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.Animal-group-name >a{
+    font-size: 19px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.Animal-group-name >p{
+    font-size: 14px;
+    color: #707075;
+}
+
+.Animal-group-count{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+}
+
+.Animal-group-count >p{
+    font-size: 13px;
+    color: #707075;
+}
+
+.Animal-group-count >b{
+    font-family: 'Jua', sans-serif;
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.1;
+    color: #ff4d8d;
+}
+
+.Animal-group-like{
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff5f8;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+.Animal-group-like >img{
+    width: 22px;
+    height: 22px;
+}
+
+.Animal-group-button{
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 18px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+/* 그룹 안 동물 카드 (4열) */
+.Animal-group-list{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.Animal-group-card{
+    overflow: hidden;
+    background-color: #fff5f8;
+    border-radius: 22px;
+}
+
+/* 사진 자리 (동물 사진) */
+.Animal-group-photo{
+    position: relative;
+    height: 160px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+.Animal-group-card-like{
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border-radius: 50%;
+}
+
+.Animal-group-card-like >img{
+    width: 18px;
+    height: 18px;
+}
+
+.Animal-group-dday{
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    padding: 3px 10px;
+    background-color: #fff;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.Animal-group-dday.urgent{
+    background-color: #ffb6d1;
+}
+
+.Animal-group-body{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 6px;
+    padding: 12px 14px 14px;
+}
+
+.Animal-group-body >p{
+    font-size: 13px;
+    color: #707075;
+}
+
+.Animal-group-body >p >strong{
+    font-size: 15px;
+    color: #2d2d32;
+}
+
+.Animal-group-body >span{
+    padding: 2px 10px;
+    background-color: #dff5e9;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Animal{
+        gap: 18px;
+        padding: 20px 16px 48px;
+    }
+
+    .Animal-tabs{
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .Animal-tabs >a{
+        padding: 0 18px;
+        white-space: nowrap;
+    }
+
+    .Animal-tabs >a.active{
+        font-size: 17px;
+    }
+
+    .Animal-title{
+        flex-wrap: wrap;
+        gap: 4px 10px;
+    }
+
+    .Animal-title >h1{
+        font-size: 30px;
+    }
+
+    .Animal-filter{
+        gap: 14px;
+        padding: 18px 16px;
+        border-radius: 22px;
+    }
+
+    .Animal-filter-row{
+        gap: 10px 12px;
+    }
+
+    .Animal-filter-row b{
+        width: auto;
+    }
+
+    .Animal-filter-row >span{
+        flex-basis: 100%;
+    }
+
+    .Animal-filter-species{
+        flex-wrap: wrap;
+    }
+
+    .Animal-filter-species >button.active{
+        padding: 0 18px;
+        font-size: 16px;
+    }
+
+    .Animal-filter-reset{
+        margin-left: 0;
+    }
+
+    .Animal-filter-desc{
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .Animal-list{
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .Animal-card-photo{
+        height: 140px;
+    }
+
+    .Animal-card-body{
+        padding: 12px 14px 14px;
+    }
+
+    .Animal-card-body >p:first-child >strong{
+        font-size: 15px;
+    }
+
+    .Animal-group,
+    .Animal-group.open{
+        gap: 14px;
+        padding: 16px;
+        border-radius: 22px;
+    }
+
+    .Animal-group-head{
+        gap: 12px;
+    }
+
+    .Animal-group-icon{
+        flex-basis: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+
+    .Animal-group-name{
+        flex: 1 1 calc(100% - 60px);
+    }
+
+    .Animal-group-count{
+        flex-direction: row;
+        align-items: baseline;
+        gap: 6px;
+        margin-right: auto;
+    }
+
+    .Animal-group-count >b{
+        font-size: 28px;
+    }
+
+    .Animal-group-list{
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .Animal-group-photo{
+        height: 120px;
+    }
+}

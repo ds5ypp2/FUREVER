@@ -1,0 +1,688 @@
+.Mypage{
+    display: flex;
+        align-items: flex-start;
+    gap: 28px;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 왼쪽 메뉴 ===== */
+.Mypage-side{
+    flex: 0 0 240px;
+    display: flex;
+        flex-direction: column;
+    gap: 12px;
+}
+
+.Mypage-profile{
+    display: flex;
+        flex-direction: column;
+        align-items: center;
+    gap: 8px;
+    padding: 22px;
+    background-color: #fff;
+    border-radius: 28px;
+}
+
+.Mypage-profile-icon{
+    width: 72px;
+    height: 72px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 50%;
+}
+
+.Mypage-profile-icon >img{
+    width: 34px;
+    height: 34px;
+}
+
+.Mypage-profile >b{
+    font-size: 17px;
+}
+
+.Mypage-profile >span:last-child{
+    font-size: 13px;
+    color: #707075;
+}
+
+.Mypage-menu{
+    display: flex;
+        flex-direction: column;
+    padding: 10px;
+    background-color: #fff;
+    border-radius: 28px;
+}
+
+.Mypage-menu >button,
+.Mypage-menu >a{
+    padding: 13px 16px;
+    background: none;
+    border: none;
+        border-radius: 18px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* 회원탈퇴는 작게 */
+.Mypage-menu >button.Mypage-menu-leave{
+    padding: 0 16px 10px;
+    font-size: 12px;
+    color: #707075;
+    text-decoration: underline;
+}
+
+/* 반려동물·선호 중 선택된 탭 */
+.Mypage-menu >a.active{
+    background-color: #ffe0ec;
+    font-weight: 700;
+}
+
+.Mypage-logout{
+    align-self: center;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: #707075;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ===== 오른쪽 내용 ===== */
+.Mypage-content{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 24px;
+}
+
+.Mypage-box{
+    display: flex;
+        flex-direction: column;
+    gap: 24px;
+    padding: 32px;
+    background-color: #fff;
+    border-radius: 32px;
+}
+
+/* 흰 바탕 분홍 테두리 알약 버튼 (+ 반려동물 추가, + 기록 추가, 실종 등록하기) */
+.Mypage-line-button{
+    flex-shrink: 0;
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 18px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+/* 작은 필터 칩 (기록 칩, 선호 칩) - 탭이 아니므로 시안 모양 그대로 */
+.Mypage-chips{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 6px;
+}
+
+.Mypage-chips >button{
+    min-height: 44px;
+    padding: 0 18px;
+    background-color: #fff5f8;
+    border: none;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+.Mypage-chips >button.active{
+    padding: 0 22px;
+    background-color: #ff4d8d;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* ===== 반려동물 ===== */
+.Mypage-pet-head{
+    display: flex;
+        justify-content: space-between;
+        align-items: center;
+    gap: 12px;
+}
+
+.Mypage-pet-head >h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 34px;
+    font-weight: 400;
+}
+
+.Mypage-pet-card{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 24px;
+}
+
+/* 사진 자리 (반려동물 사진) */
+.Mypage-pet-photo{
+    flex: 0 0 220px;
+    height: 220px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 28px;
+    font-size: 13px;
+    color: #8e1043;
+}
+
+.Mypage-pet-info{
+    flex: 1 1 300px;
+    display: flex;
+        flex-direction: column;
+    gap: 14px;
+}
+
+.Mypage-pet-name{
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.Mypage-pet-name >strong{
+    font-family: 'Jua', sans-serif;
+    font-size: 30px;
+    font-weight: 400;
+}
+
+.Mypage-pet-name >p{
+    font-size: 15px;
+    color: #707075;
+}
+
+.Mypage-pet-status{
+    display: flex;
+        flex-direction: column;
+    gap: 8px;
+}
+
+.Mypage-pet-status >p{
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+.Mypage-pet-status >div{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 8px;
+}
+
+.Mypage-pet-status button{
+    min-height: 44px;
+    padding: 0 16px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+/* 사망은 회색 테두리 */
+.Mypage-pet-status button.death{
+    border-color: #dadadf;
+    color: #5a5a60;
+}
+
+/* 선택된 상태 (시안의 "함께하는 중" 선택 모양) */
+.Mypage-pet-status button.active{
+    background-color: #dff5e9;
+    border: 2px solid #2e8b57;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+.Mypage-pet-ai{
+    flex: 1 1 320px;
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background-color: #fff5f8;
+    border-radius: 24px;
+}
+
+.Mypage-pet-ai >b{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    font-size: 16px;
+}
+
+.Mypage-pet-ai >b >img{
+    width: 18px;
+    height: 18px;
+}
+
+.Mypage-pet-ai >p{
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.Mypage-pet-ai >span{
+    font-size: 12px;
+    color: #707075;
+}
+
+.Mypage-pet-ai >a{
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* ===== 기록 (칩 + 표) ===== */
+.Mypage-record{
+    display: flex;
+        flex-direction: column;
+    gap: 14px;
+}
+
+.Mypage-record-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 12px;
+}
+
+.Mypage-record-table{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.Mypage-record-table th{
+    padding: 12px 16px;
+    border-bottom: 1px solid #fbe1ea;
+    font-weight: 700;
+    color: #707075;
+    text-align: left;
+}
+
+.Mypage-record-table td{
+    padding: 14px 16px;
+    border-bottom: 1px solid #fbe1ea;
+}
+
+.Mypage-record-table td:nth-child(3){
+    color: #5a5a60;
+}
+
+/* 다음 예정일 배지 */
+.Mypage-record-table td >span{
+    padding: 3px 10px;
+    background-color: #ffe0ec;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+/* ===== 섹션 제목 (실종) ===== */
+.Mypage-lost{
+    gap: 20px;
+}
+
+.Mypage-section-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+    gap: 12px;
+}
+
+.Mypage-section-head h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 30px;
+    font-weight: 400;
+}
+
+.Mypage-section-head p{
+    margin-top: 6px;
+    font-size: 15px;
+    color: #707075;
+}
+
+/* ===== 실종 카드 (Home-lost-card 값) ===== */
+.Mypage-lost-list{
+    display: grid;
+        grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.Mypage-lost-card{
+    display: flex;
+        align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background-color: #fff5f8;        /* 흰 상자 안에 있어서 연분홍 바탕 */
+    border-radius: 22px;
+}
+
+/* 사진 자리 (실종 동물 사진) */
+.Mypage-lost-photo{
+    flex: 0 0 88px;
+    height: 88px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #f2f2f4;
+    border-radius: 18px;
+    font-size: 12px;
+    color: #707075;
+}
+
+.Mypage-lost-text{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 5px;
+}
+
+.Mypage-lost-text >span{
+    padding: 2px 10px;
+    background-color: #2d2d32;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.Mypage-lost-text >strong{
+    font-size: 15px;
+    color: #2d2d32;
+}
+
+.Mypage-lost-text >p{
+    font-size: 13px;
+    color: #707075;
+}
+
+/* ===== 선호 ===== */
+.Mypage-like{
+    gap: 20px;
+}
+
+.Mypage-like-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 12px;
+}
+
+.Mypage-like-head >h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 30px;
+    font-weight: 400;
+}
+
+/* ===== 선호 동물 카드 (Home-recommend-card 값) ===== */
+.Mypage-like-list{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.Mypage-like-card{
+    overflow: hidden;
+    background-color: #fff5f8;        /* 흰 상자 안에 있어서 연분홍 바탕 */
+    border-radius: 24px;
+}
+
+/* 사진 자리 (동물 사진) */
+.Mypage-like-photo{
+    position: relative;
+    height: 200px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+.Mypage-like-species{
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 4px 12px;
+    background-color: #fff;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.Mypage-like-heart{
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: none;
+        border-radius: 18px;
+    cursor: pointer;
+}
+
+.Mypage-like-heart >img{
+    width: 20px;
+    height: 20px;
+}
+
+.Mypage-like-dday{
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    padding: 4px 10px;
+    background-color: #fff;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.Mypage-like-dday.urgent{
+    background-color: #ffb6d1;
+}
+
+.Mypage-like-body{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 8px;
+    padding: 16px 18px 18px;
+}
+
+.Mypage-like-body >p:nth-child(1){
+    font-size: 14px;
+    color: #707075;
+}
+
+.Mypage-like-body >p:nth-child(1) >strong{
+    font-size: 17px;
+    color: #2d2d32;
+}
+
+.Mypage-like-body >p:nth-child(2){
+    font-size: 13px;
+    color: #707075;
+}
+
+.Mypage-like-body >span{
+    padding: 3px 10px;
+    background-color: #dff5e9;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .Mypage{
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+        padding: 20px 16px 48px;
+    }
+
+    .Mypage-side{
+        flex: none;
+        width: 100%;
+    }
+
+    .Mypage-profile{
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 16px 18px;
+        border-radius: 24px;
+    }
+
+    .Mypage-profile-icon{
+        flex-shrink: 0;
+        width: 52px;
+        height: 52px;
+    }
+
+    .Mypage-profile-icon >img{
+        width: 26px;
+        height: 26px;
+    }
+
+    /* 메뉴 두 줄: 1줄 페이지 탭(반려동물·선호), 2줄 계정 기능(지역찾기·회원정보수정·회원탈퇴) */
+    .Mypage-menu{
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding: 6px;
+        border-radius: 24px;
+    }
+
+    .Mypage-menu >a,
+    .Mypage-menu >button{
+        flex: 1 1 auto;
+        padding: 11px 10px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* 탭 2개를 앞으로 보내고 절반씩 차지해 1줄을 채움 → 나머지 3개는 2줄로 내려감 */
+    .Mypage-menu >a{
+        order: -1;
+        flex-basis: calc(50% - 2px);
+    }
+
+    .Mypage-menu >button.Mypage-menu-leave{
+        padding: 11px 10px;
+    }
+
+    .Mypage-logout{
+        align-self: flex-end;
+    }
+
+    .Mypage-box{
+        gap: 18px;
+        padding: 22px 18px;
+        border-radius: 24px;
+    }
+
+    .Mypage-pet-head{
+        flex-wrap: wrap;
+    }
+
+    .Mypage-pet-head >h1,
+    .Mypage-like-head >h1{
+        font-size: 26px;
+    }
+
+    .Mypage-section-head h2{
+        font-size: 24px;
+    }
+
+    .Mypage-chips >button.active{
+        padding: 0 18px;
+        font-size: 16px;
+    }
+
+    .Mypage-pet-photo{
+        flex: 1 1 100%;
+        height: 200px;
+        border-radius: 24px;
+    }
+
+    .Mypage-pet-info,
+    .Mypage-pet-ai{
+        flex: 1 1 100%;
+    }
+
+    .Mypage-pet-name >strong{
+        font-size: 26px;
+    }
+
+    /* 표가 넘치면 감싼 상자 안에서만 가로 스크롤 */
+    .Mypage-record-scroll{
+        overflow-x: auto;
+    }
+
+    .Mypage-record-table{
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .Mypage-record-table th,
+    .Mypage-record-table td{
+        padding: 10px 12px;
+    }
+
+    .Mypage-lost-list{
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .Mypage-like-list{
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .Mypage-like-photo{
+        height: 140px;
+    }
+
+    .Mypage-like-body{
+        padding: 12px 14px 14px;
+    }
+}
