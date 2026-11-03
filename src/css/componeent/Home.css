@@ -1,92 +1,445 @@
 .Home{
-    width: 100%;
-    max-width: 1440px;
-}
-
-.Home >main{
-    width: 100%;
-    height: 100vh;
-    display: flex;
-        justify-content: center;
-        align-items: center;
-    gap: 32px;
-}
-
-.Home >main > section{
-    width: 100%;
     display: flex;
         flex-direction: column;
-        justify-content: center;
+    gap: 56px;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 히어로 + 로그인 ===== */
+.Home >main{
+    display: flex;
+    gap: 24px;
+}
+
+.Home-hero{
+    flex: 1;
+    display: flex;
+        align-items: center;
+    gap: 24px;
+    padding: 44px 48px;
+    background-color: #ffe0ec;
+    border-radius: 36px;
+}
+
+.Home-hero-text{
+    flex: 1;
+    display: flex;
+        flex-direction: column;
         align-items: flex-start;
-    padding: 40px;;
-    gap: 16px;
-    background-color: #ffb6d1;
-    border-radius: 40px;
 }
 
-.Home >main > section >p:nth-child(1){
-    font-size: 20px;
-    color: #ff4dbd;
+.Home-hero-text >p:nth-child(1){
+    font-size: 15px;
+    font-weight: 700;
+    color: #c2185b;
 }
 
-.Home >main > section >h1{
-    font-size: 60px;
+.Home-hero-text >h1{
+    margin-top: 16px;
+    font-family: 'Jua', sans-serif;
+    font-size: 52px;
+    font-weight: 400;
+    line-height: 65px;
     color: #ff4d8d;
 }
 
-.Home >main > section >p:nth-child(3){
-    font-size: 20px;
-    line-height: 1.8;
+.Home-hero-text >h1 >img{
+    width: 40px;
+    height: 40px;
+    vertical-align: middle;
 }
 
-.Home >main > section >button{
-    width: 200px;
-    height: 60px;
+.Home-hero-text >p:nth-of-type(2){
+    margin-top: 15px;
+    font-size: 17px;
+    line-height: 28.9px;
+    color: #5a5a60;
+}
+
+.Home-hero-text >a{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    min-height: 58px;
+    margin-top: 32px;
+    padding: 15px 30px;
     background-color: #ff4d8d;
     font-weight: 700;
-        font-size: 20px;
+        font-size: 19px;
     color: #fff;
-    border: none;
-        border-radius: 30px;
-    cursor: pointer;
+    border-radius: 29px;
+}
+
+.Home-hero-text >a >img{
+    width: 20px;
+    height: 20px;
+}
+
+/* 사진 자리 (대표 사진) */
+.Home-hero-photo{
+    flex: 0 0 398px;
+    height: 340px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffcadd;
+    border-radius: 180px 180px 32px 32px;
+    font-size: 14px;
+    color: #8e1043;
 }
 
 .Home-login{
+    flex: 0 0 320px;
     display: flex;
         flex-direction: column;
-        align-items: flex-start;
-    padding: 20px;
-    gap: 16px;
+    gap: 14px;
+    padding: 36px 32px;
+    background-color: #fff;
+    border-radius: 36px;
 }
 
 .Home-login >h2{
-    font-size: 32px;
-    font-weight: 500;
+    padding: 3px 0 8px;
+    font-family: 'Jua', sans-serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: #2d2d32;
 }
 
-.Home-login >div{
+.Home-login >label{
     display: flex;
         flex-direction: column;
-        align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
 }
 
-.Home-login >div >input{
-    width: 240px;
-    height: 40px;
-    padding: 0 10px;
-    border: 1px solid #ccc;
-        border-radius: 10px;
+.Home-login >label >input{
+    width: 100%;
+    min-height: 50px;
+    padding: 14px 17px;
+    background-color: #fff5f8;
+    border: 1px solid #ffb6d1;
+        border-radius: 16px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+}
+
+.Home-login >label >input::placeholder{
+    color: #757575;
+}
+
+.Home-login >label >input:focus{
+    border-color: #ff4d8d;
 }
 
 .Home-login >button{
     width: 100%;
-    height: 40px;
+    min-height: 52px;
+    margin-top: 4px;
     background-color: #ff4d8d;
+    font-family: inherit;
     font-weight: 700;
-        font-size: 20px;
+        font-size: 19px;
     color: #fff;
     border: none;
-        border-radius: 30px;
+        border-radius: 26px;
     cursor: pointer;
+}
+
+.Home-login-links{
+    display: flex;
+        justify-content: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #707075;
+}
+
+.Home-login-links >a{
+    color: #5a5a60;
+}
+
+.Home-login-links >a:last-child{
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.Home-login-note{
+    padding: 14px 16px;
+    background-color: #dff5e9;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 20.8px;
+    color: #1e5a3c;
+}
+
+/* ===== 섹션 공통 (제목 + 더보기 버튼) ===== */
+.Home-section{
+    display: flex;
+        flex-direction: column;
+    gap: 20px;
+}
+
+.Home-section-head{
+    display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+}
+
+.Home-section-head h2{
+    padding: 4px 0;
+    font-family: 'Jua', sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.Home-section-head p{
+    margin-top: 6px;
+    font-size: 15px;
+    color: #707075;
+}
+
+.Home-section-head >a{
+    display: flex;
+        align-items: center;
+    min-height: 46px;
+    padding: 12px 21px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+/* ===== 이런 아이는 어때요? ===== */
+.Home-recommend{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.Home-recommend-card{
+    overflow: hidden;
+    background-color: #fff;
+    border-radius: 24px;
+}
+
+/* 사진 자리 (동물 사진) */
+.Home-recommend-photo{
+    position: relative;
+    height: 200px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    font-size: 14px;
+    color: #8e1043;
+}
+
+.Home-recommend-species{
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 4px 12px;
+    background-color: #fff;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.Home-recommend-like{
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: none;
+        border-radius: 18px;
+    cursor: pointer;
+}
+
+.Home-recommend-like >img{
+    width: 20px;
+    height: 20px;
+}
+
+.Home-recommend-dday{
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    padding: 4px 10px;
+    background-color: #fff;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.Home-recommend-dday.urgent{
+    background-color: #ffb6d1;
+}
+
+.Home-recommend-body{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 8px;
+    padding: 16px 18px 18px;
+}
+
+.Home-recommend-body >p:nth-child(1){
+    font-size: 14px;
+    color: #707075;
+}
+
+.Home-recommend-body >p:nth-child(1) >strong{
+    font-size: 17px;
+    color: #2d2d32;
+}
+
+.Home-recommend-body >p:nth-child(2){
+    font-size: 13px;
+    color: #707075;
+}
+
+.Home-recommend-body >span{
+    padding: 3px 10px;
+    background-color: #dff5e9;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+/* ===== 종별 바로가기 (3열) ===== */
+.Home-species{
+    display: grid;
+        grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.Home-species-card{
+    display: flex;
+        align-items: flex-start;
+    gap: 18px;
+    padding: 26px;
+    background-color: #fff;
+    border-radius: 28px;
+}
+
+.Home-species-icon{
+    flex: 0 0 72px;
+    height: 72px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    border-radius: 24px;
+}
+
+.Home-species-icon.pink{ background-color: #ffe0ec; }
+.Home-species-icon.green{ background-color: #dff5e9; }
+.Home-species-icon.gray{ background-color: #f2f2f4; }
+
+.Home-species-icon >img{
+    width: 38px;
+    height: 38px;
+}
+
+.Home-species-text{
+    display: flex;
+        flex-direction: column;
+    gap: 8px;
+}
+
+.Home-species-text >h3{
+    padding-top: 3px;
+    font-family: 'Jua', sans-serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.Home-species-text >h3 >span{
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    color: #707075;
+}
+
+.Home-species-text >p{
+    font-size: 14px;
+    line-height: 22.4px;
+    color: #5a5a60;
+}
+
+.Home-species-text >strong{
+    font-size: 14px;
+    color: #c2185b;
+}
+
+/* ===== 최근 실종정보 ===== */
+.Home-lost{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.Home-lost-card{
+    display: flex;
+        align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background-color: #fff;
+    border-radius: 22px;
+}
+
+/* 사진 자리 (실종 동물 사진) */
+.Home-lost-photo{
+    flex: 0 0 88px;
+    height: 88px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #f2f2f4;
+    border-radius: 18px;
+    font-size: 12px;
+    color: #707075;
+}
+
+.Home-lost-text{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 5px;
+}
+
+.Home-lost-text >span{
+    padding: 2px 10px;
+    background-color: #2d2d32;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.Home-lost-text >strong{
+    font-size: 15px;
+    color: #2d2d32;
+}
+
+.Home-lost-text >p{
+    font-size: 13px;
+    color: #707075;
 }

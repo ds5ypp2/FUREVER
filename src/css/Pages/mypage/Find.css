@@ -1,0 +1,145 @@
+/* 시안 없음 — 로그인/회원가입(Sign) 카드 모양에 맞춰 임시 작성 */
+.Find{
+    display: flex;
+        justify-content: center;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 80px 64px;
+    word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
+}
+
+/* ===== 카드 ===== */
+.Find-card{
+    width: 520px;
+    display: flex;
+        flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 36px 40px;
+    background-color: #fff;
+    border-radius: 36px;
+}
+
+/* ===== 페이지 탭 (사이트 공통 탭 모양) ===== */
+.Find-tabs{
+    align-self: center;
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: #fff;
+    border-radius: 24px;
+}
+
+.Find-tabs >a{
+    padding: 10px 22px;
+    border-radius: 20px;
+    font-size: 15px;
+    color: #5a5a60;
+    background: none;
+    border: none;
+}
+
+.Find-tabs >a.active{
+    background: #ff4d8d;
+    color: #fff;
+    font-weight: 700;
+}
+
+.Find-card >h1{
+    padding: 12px 0 0;
+    font-family: 'Jua', sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+    text-align: center;
+    color: #2d2d32;
+}
+
+.Find-desc{
+    margin-bottom: 4px;
+    font-size: 15px;
+    text-align: center;
+    color: #707075;
+}
+
+/* ===== 입력칸 ===== */
+.Find-field{
+    display: flex;
+        flex-direction: column;
+    gap: 6px;
+}
+
+.Find-field >p{
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+.Find-field >input{
+    width: 100%;
+    min-height: 50px;
+    padding: 14px 17px;
+    background-color: #fff5f8;
+    border: 1px solid #ffb6d1;
+        border-radius: 16px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+}
+
+.Find-field >input::placeholder{
+    color: #757575;
+}
+
+.Find-field >input:focus{
+    border-color: #ff4d8d;
+}
+
+/* ===== 버튼 ===== */
+.Find-submit{
+    width: 100%;
+    min-height: 56px;
+    margin-top: 4px;
+    background-color: #ff4d8d;
+    font-family: inherit;
+    font-weight: 700;
+        font-size: 19px;
+    color: #fff;
+    border: none;
+        border-radius: 28px;
+    cursor: pointer;
+}
+
+/* 결과 자리 (찾은 아이디) */
+.Find-result{
+    min-height: 72px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    padding: 16px;
+    background-color: #ffe0ec;
+    border-radius: 20px;
+    font-size: 14px;
+    text-align: center;
+    color: #8e1043;
+}
+
+/* 안내 박스 (초록) */
+.Find-note{
+    padding: 14px 16px;
+    background-color: #dff5e9;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 20.8px;
+    color: #1e5a3c;
+}
+
+.Find-links{
+    display: flex;
+        justify-content: center;
+    font-size: 14px;
+}
+
+.Find-links >a{
+    color: #5a5a60;
+}

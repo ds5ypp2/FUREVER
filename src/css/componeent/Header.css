@@ -1,13 +1,27 @@
 .header {
+    position: relative;
+    z-index: 100;                /* 드롭다운이 본문 위로 뜨도록 */
+    padding: 0 56px;
+    background: #fff;
+    border-bottom: 0.8px solid #fbe1ea;
+}
+
+.header-inner {
     display: flex;
     align-items: center;
-    gap: 40px;
-    padding: 16px 40px;
+    gap: 28px;
+    max-width: 1328px;
+    margin: 0 auto;
+    padding: 14px 24px;
+}
+
+.header-logo img {
+    display: block;
+    height: 34px;
 }
 
 .header-menu {
     display: flex;
-    gap: 8px;
     list-style: none;
 }
 
@@ -17,39 +31,110 @@
 
 .header-menu-item button,
 .header-menu-item > a {
-    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px;
     border: none;
-    border-radius: 999px;        /* 알약 모양 */
+    border-radius: 22px;         /* 알약 모양 */
     background: none;
-    font-size: 16px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #5a5a60;
     cursor: pointer;
 }
 
+.header-menu-item button img {
+    width: 12px;
+    height: 12px;
+}
+
 .header-menu-item button.active {
-    background: #ffe0ea;         /* 열린 메뉴 분홍 배경 */
+    background: #ffe0ec;         /* 열린 메뉴 분홍 배경 */
     font-weight: 700;
+    color: #2d2d32;
 }
 
 .header-dropdown {
     position: absolute;          /* 다른 요소를 밀지 않고 위에 겹쳐 뜸 */
-    top: 100%;
+    top: calc(100% + 6px);
     left: 0;
-    min-width: 200px;
+    width: 196px;
     padding: 8px;
     list-style: none;
     background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-    z-index: 100;                /* 본문보다 위에 표시 */
+    border-radius: 20px;
+    box-shadow: 0 12px 16px rgba(194, 24, 91, 0.14);
+}
+
+.header-dropdown::before {       /* 버튼과 드롭다운 사이 6px 틈에서 메뉴가 닫히지 않게 */
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 0;
+    right: 0;
+    height: 6px;
 }
 
 .header-dropdown a {
     display: block;
-    padding: 12px 16px;
-    border-radius: 10px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    color: #2d2d32;
 }
 
 .header-dropdown a:hover {
-    background: #fff0f5;         /* 항목에 마우스를 올리면 연분홍 */
+    background: #fff5f8;         /* 항목에 마우스를 올리면 연분홍 */
     font-weight: 700;
+}
+
+.header-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 288px;
+    min-height: 44px;
+    margin-left: auto;           /* 오른쪽 끝으로 */
+    padding: 4px 4px 4px 16px;   /* 오른쪽은 보내기 버튼 자리 */
+    background: #fff5f8;
+    border: 1px solid #ffb6d1;
+    border-radius: 22px;
+}
+
+.header-search img {
+    width: 18px;
+    height: 18px;
+}
+
+.header-search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: #2d2d32;
+}
+
+.header-search input::placeholder {
+    color: #757575;
+}
+
+.header-search button {          /* 검색창 안쪽 오른쪽 끝 보내기 버튼 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 17px;
+    background: #ff4d8d;
+    cursor: pointer;
+}
+
+.header-search button img {
+    width: 16px;
+    height: 16px;
 }

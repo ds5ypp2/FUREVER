@@ -7,9 +7,10 @@
 body{
     font-family: 'Noto Sans KR', sans-serif;
     background-color: #fff5f8;
-    padding: 0 80px;
+    color: #2d2d32;
 }
 
 a{
     text-decoration: none;
+    color: inherit;
 }
