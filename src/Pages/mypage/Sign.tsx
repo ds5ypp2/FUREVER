@@ -30,6 +30,13 @@ function Sign() {
         setAgree({ terms: next, privacy: next, location: next })
     }
 
+    /* 비밀번호 양식 검사 (화면에서만 검사, 입력을 시작하면 표시) */
+    const [password, setPassword] = useState("")
+    const [passwordCheck, setPasswordCheck] = useState("")
+    const passwordOk = password.length >= 8 && /[A-Za-z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)
+    const passwordError = password !== "" && !passwordOk
+    const passwordCheckError = passwordCheck !== "" && passwordCheck !== password
+
     return (
         <div className="Sign">
             <div className="Sign-card">
@@ -41,6 +48,7 @@ function Sign() {
                     ))}
                 </nav>
 
+                {/* TODO: 입력칸을 <form>으로 묶어 Enter 키로 보내기·브라우저 비밀번호 저장 가능하게 (로그인/회원가입 기능 생성 시) */}
                 {tab === "login" ? (
                     /* ===== 로그인 ===== */
                     <>
@@ -59,19 +67,35 @@ function Sign() {
                 ) : (
                     /* ===== 회원가입 ===== */
                     <>
-                        <h1>Pawsy와 함께해요</h1>
+                        <h1>Furever와 함께해요</h1>
                         <label className="Sign-field">
                             <p>아이디</p>
                             <input type="text" placeholder="영문, 숫자 4~16자" />
                         </label>
                         <label className="Sign-field">
                             <p>비밀번호</p>
-                            <input type="password" placeholder="8자 이상" />
-                            <span>영문, 숫자, 특수문자를 섞어 주세요</span>
+                            <input
+                                type="password"
+                                placeholder="8자 이상"
+                                className={passwordError ? "error" : ""}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
+                            {/* 양식에 맞지 않으면 안내 글이 붉은 글씨로 바뀜 */}
+                            <span className={passwordError ? "error" : ""}>
+                                {passwordError ? "8자 이상, 영문·숫자·특수문자를 모두 섞어 주세요" : "영문, 숫자, 특수문자를 섞어 주세요"}
+                            </span>
                         </label>
                         <label className="Sign-field">
                             <p>비밀번호 확인</p>
-                            <input type="password" placeholder="비밀번호를 한 번 더 입력해 주세요" />
+                            <input
+                                type="password"
+                                placeholder="비밀번호를 한 번 더 입력해 주세요"
+                                className={passwordCheckError ? "error" : ""}
+                                value={passwordCheck}
+                                onChange={(e) => setPasswordCheck(e.target.value)}
+                            />
+                            {passwordCheckError && <span className="error">비밀번호가 일치하지 않아요</span>}
                         </label>
                         <label className="Sign-field">
                             <p>이메일</p>
@@ -108,7 +132,7 @@ function Sign() {
                                         />
                                         <p>
                                             {item.name}{" "}
-                                            <b className={item.required ? "required" : ""}>{item.required ? "(필수)" : "(선택)"}</b>
+                                               <b className={item.required ? "required" : ""}>{item.required ? "(필수)" : "(선택)"}</b>
                                         </p>
                                     </label>
                                     {/* TODO: 약관 내용 보기 (팝업 또는 약관 페이지) 추후 작성 */}
@@ -122,10 +146,9 @@ function Sign() {
                     </>
                 )}
 
+                {/* 아이디·비밀번호 찾기는 한 링크로 (찾기 페이지는 아이디 탭이 기본) */}
                 <p className="Sign-links">
-                    <Link to="/find">아이디 찾기</Link>
-                    <span>|</span>
-                    <Link to="/find?tab=pw">비밀번호 찾기</Link>
+                    <Link to="/find">아이디·비밀번호 찾기</Link>
                 </p>
             </div>
         </div>

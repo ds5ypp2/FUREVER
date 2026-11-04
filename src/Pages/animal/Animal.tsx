@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router"
+import AnimalCard from "../../components/AnimalCard"
 import "../../css/Pages/animal/Animal.css"
 
 /* 페이지 탭 (?tab=shelter 이면 보호소별, 없으면 동물별) */
@@ -8,7 +9,7 @@ const tabs = [
     { key: "shelter", name: "보호소별", to: "/animal?tab=shelter" },
 ]
 
-/* 종 선택 칩 */
+/* 종 선택 탭 */
 const speciesList = ["전체", "강아지", "고양이", "기타"]
 
 /* 동물 예시 1개 (추후 공고 데이터로 목록을 만들 예정) */
@@ -67,15 +68,18 @@ function Animal() {
                 <div className="Animal-filter-row">
                     <div className="Animal-filter-species">
                         <b>종</b>
-                        {speciesList.map((item) => (
-                            <button
-                                key={item}
-                                className={species === item ? "active" : ""}
-                                onClick={() => setSpecies(item)}
-                            >
-                                {item}
-                            </button>
-                        ))}
+                        {/* 종 선택 언더바 탭 (보호소찾기·보호소세부와 같은 모양) */}
+                        <div className="Animal-species">
+                            {speciesList.map((item) => (
+                                <button
+                                    key={item}
+                                    className={species === item ? "active" : ""}
+                                    onClick={() => setSpecies(item)}
+                                >
+                                    {item}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                     <label className="Animal-filter-breed">
                         품종
@@ -136,26 +140,14 @@ function Animal() {
                 <>
                     <div className="Animal-list">
                         {/* TODO: id는 데이터 연결 후 */}
-                        <Link to="/animal/1" className="Animal-card">
-                            {/* 사진 자리: 보호소 공고의 동물 사진 */}
-                            <div className="Animal-card-photo">
-                                <p>[동물 사진]</p>
-                                <span className="Animal-card-species">{animal.species}</span>
-                                {/* TODO: 찜하기 기능 (카드 이동과 겹치지 않게 처리) */}
-                                <span className="Animal-card-like">
-                                    <img src="/img/icons/heart-outline.svg" alt="찜하기" />
-                                </span>
-                                {/* 마감 3일 이하는 분홍색으로 강조 */}
-                                <span className={animal.dday <= 3 ? "Animal-card-dday urgent" : "Animal-card-dday"}>
-                                    마감 D-{animal.dday}
-                                </span>
-                            </div>
-                            <div className="Animal-card-body">
-                                <p><strong>{animal.breed}</strong> {animal.info}</p>
-                                <p>{animal.shelter}</p>
-                                <span>아직 입양되지 않았어요</span>
-                            </div>
-                        </Link>
+                        <AnimalCard
+                            to="/animal/1"
+                            species={animal.species}
+                            dday={animal.dday}
+                            breed={animal.breed}
+                            info={animal.info}
+                            shelter={animal.shelter}
+                        />
                     </div>
 
                     {/* TODO: 페이지 번호는 공고 데이터 개수에 맞춰 만들고 이동 기능 연결 */}
@@ -196,24 +188,13 @@ function Animal() {
                     {open && (
                         <div className="Animal-group-list">
                             {/* TODO: id는 데이터 연결 후 */}
-                            <Link to="/animal/1" className="Animal-group-card">
-                                {/* 사진 자리: 보호소 공고의 동물 사진 */}
-                                <div className="Animal-group-photo">
-                                    <p>[동물 사진]</p>
-                                    {/* TODO: 찜하기 기능 */}
-                                    <span className="Animal-group-card-like">
-                                        <img src="/img/icons/heart-outline.svg" alt="찜하기" />
-                                    </span>
-                                    {/* 마감 3일 이하는 분홍색으로 강조 */}
-                                    <span className={animal.dday <= 3 ? "Animal-group-dday urgent" : "Animal-group-dday"}>
-                                        마감 D-{animal.dday}
-                                    </span>
-                                </div>
-                                <div className="Animal-group-body">
-                                    <p><strong>{animal.breed}</strong> {animal.info}</p>
-                                    <span>아직 입양되지 않았어요</span>
-                                </div>
-                            </Link>
+                            <AnimalCard
+                                to="/animal/1"
+                                dday={animal.dday}
+                                breed={animal.breed}
+                                info={animal.info}
+                                compact
+                            />
                         </div>
                     )}
                 </section>

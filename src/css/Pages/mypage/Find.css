@@ -132,7 +132,8 @@
     background-color: #dff5e9;
     border-radius: 16px;
     font-size: 13px;
-    line-height: 20.8px;
+    line-height: 20px;
+    text-align: center;
     color: #1e5a3c;
 }
 

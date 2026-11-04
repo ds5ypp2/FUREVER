@@ -47,7 +47,7 @@ function Ai() {
         setChecked(checked.map((value, i) => (i === index ? !value : value)))
     }
 
-    /* 대화기록 목록 (대화창 탭 왼쪽 + 대화기록 탭에서 같이 사용) */
+    /* 대화기록 목록 (대화기록 탭) */
     const historyBox = (
         <div className="Ai-history">
             <div className="Ai-history-head">
@@ -60,7 +60,9 @@ function Ai() {
             {history.map((item, index) => (
                 <div className={index === 0 ? "Ai-history-item active" : "Ai-history-item"} key={item.title}>
                     <div>
-                        <strong>{item.title}</strong>
+                        {/* 제목을 누르면 대화창 탭으로 이동 */}
+                        {/* TODO: 저장된 대화 불러오기는 대화기록 저장 기능(백엔드) 생성 후 */}
+                        <Link to="/ai"><strong>{item.title}</strong></Link>
                         <span>{item.date}</span>
                     </div>
                     {/* TODO: 대화 삭제는 대화기록 저장 기능 생성 후 */}
@@ -72,7 +74,7 @@ function Ai() {
         </div>
     )
 
-    /* 입양가이드 + 입양 전 체크리스트 (대화창 탭 오른쪽 + 입양 전 탭에서 같이 사용) */
+    /* 입양가이드 + 입양 전 체크리스트 (입양 전 탭) */
     const guideBox = (
         <div className="Ai-guide">
             <h2>입양가이드</h2>
@@ -117,7 +119,11 @@ function Ai() {
             {/* ===== 대화창 탭 ===== */}
             {tab === "chat" && (
                 <div className="Ai-main">
-                    <aside>{historyBox}</aside>
+                    {/* 대화기록 · 입양가이드는 각자 탭으로 옮기고 대화창만 넓게 보여줌 */}
+                    <div className="Ai-main-head">
+                        {/* TODO: 새 대화 시작은 AI API 연결 후 */}
+                        <button type="button" className="Ai-new-button">+ 새 대화</button>
+                    </div>
 
                     <section className="Ai-chat">
                         <div className="Ai-chat-head">
@@ -125,7 +131,7 @@ function Ai() {
                             {/* TODO: 로그인 후 내 반려동물 정보로 표시 */}
                             <p className="Ai-chat-pet">
                                 <span><img src="/img/icons/ai/paw.svg" alt="" /></span>
-                                [이름] · [품종] · [나이]살 정보로 답해요
+                                [이름] · [품종] · [나이]살 정보
                             </p>
                         </div>
 
@@ -165,11 +171,6 @@ function Ai() {
                             </button>
                         </form>
                     </section>
-
-                    <aside>
-                        {guideBox}
-                        {checklistBox}
-                    </aside>
                 </div>
             )}
 

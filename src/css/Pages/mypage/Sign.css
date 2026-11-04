@@ -96,6 +96,16 @@
     color: #707075;
 }
 
+/* 비밀번호 양식 오류 (붉은 글씨 + 붉은 테두리) */
+.Sign-field >span.error{
+    color: #e53935;
+}
+
+.Sign-field >input.error,
+.Sign-field >input.error:focus{
+    border-color: #e53935;
+}
+
 /* 지역 선택 (시·도 / 시·군·구) */
 .Sign-region{
     display: flex;

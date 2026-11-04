@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router"
 import Header from "./Header"
 import Footer from "./Footer"
 import Home from "./Home"
+import ScrollToTop from "./ScrollToTop"
 
 /*마이페이지 */
 import Sign from "./Pages/mypage/Sign"   // 로그인 + 회원가입(탭)
@@ -25,6 +26,7 @@ function App() {
 
   return (
     <>
+    <ScrollToTop /> {/*페이지 이동 시 스크롤 맨 위로 */}
     <Header />
       <Routes>
         <Route path="/" element={<Home />} />

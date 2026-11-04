@@ -1,4 +1,6 @@
 import { Link } from "react-router"
+import AnimalCard from "./components/AnimalCard"
+import LostCard from "./components/LostCard"
 import "./css/componeent/Home.css"
 
 /* 추천 동물 예시 1개 (추후 공고 데이터로 목록을 만들 예정) */
@@ -30,7 +32,7 @@ function Home() {
                 <section className="Home-hero">
                     <div className="Home-hero-text">
                         <p>유기견·유기묘</p>
-                        <h1>사랑스러운 <br/> 가족을 기다려요 <img src="/img/icons/heart-title.svg" alt="" /></h1>
+                        <h1>사랑스러운 <br/> <span>가족을 기다려요 <img src="/img/icons/heart-title.svg" alt="" /></span></h1>
                         {/* TODO: "지금 [N]마리가 가족을 기다리고 있어요." 문구는 공고 데이터 연결 후 추가 */}
                         <p>전국 보호소의 아이들을 한곳에서 찾고, <br/> 입양 후 궁금한 건 AI에게 물어보세요.</p>
                         <Link to="/animal">
@@ -54,11 +56,10 @@ function Home() {
                         <input type="password" placeholder="비밀번호" />
                     </label>
                     <button>로그인</button>
-                    {/* TODO: 추후 "아이디·비밀번호 찾기 | 회원가입" 두 개로 변경 예정 */}
+                    {/* TODO: 로그인 입력칸을 <form>으로 묶어 Enter 키로 로그인·브라우저 비밀번호 저장 가능하게 (로그인 기능 생성 시) */}
+                    {/* 아이디·비밀번호 찾기는 한 링크로 (찾기 페이지는 아이디 탭이 기본) */}
                     <p className="Home-login-links">
-                        <Link to="/find">아이디 찾기</Link>
-                        <span>|</span>
-                        <Link to="/find?tab=pw">비밀번호 찾기</Link>
+                        <Link to="/find">아이디·비밀번호 찾기</Link>
                         <span>|</span>
                         <Link to="/login?tab=signup">회원가입</Link>
                     </p>
@@ -75,25 +76,13 @@ function Home() {
                     <Link to="/animal">전체 보기</Link>
                 </div>
                 <div className="Home-recommend">
-                    <article className="Home-recommend-card">
-                        {/* 사진 자리: 보호소 공고의 동물 사진 */}
-                        <div className="Home-recommend-photo">
-                            <p>[동물 사진]</p>
-                            <span className="Home-recommend-species">{recommend.species}</span>
-                            <button className="Home-recommend-like" aria-label="찜하기">
-                                <img src="/img/icons/heart-outline.svg" alt="" />
-                            </button>
-                            {/* 마감 3일 이하는 분홍색으로 강조 */}
-                            <span className={recommend.dday <= 3 ? "Home-recommend-dday urgent" : "Home-recommend-dday"}>
-                                마감 D-{recommend.dday}
-                            </span>
-                        </div>
-                        <div className="Home-recommend-body">
-                            <p><strong>{recommend.breed}</strong> {recommend.info}</p>
-                            <p>{recommend.shelter}</p>
-                            <span>아직 입양되지 않았어요</span>
-                        </div>
-                    </article>
+                    <AnimalCard
+                        species={recommend.species}
+                        dday={recommend.dday}
+                        breed={recommend.breed}
+                        info={recommend.info}
+                        shelter={recommend.shelter}
+                    />
                 </div>
             </section>
 
@@ -129,17 +118,7 @@ function Home() {
                     <Link to="/lost">실종정보 더 보기</Link>
                 </div>
                 <div className="Home-lost">
-                    <article className="Home-lost-card">
-                        {/* 사진 자리: 실종 신고된 동물 사진 */}
-                        <div className="Home-lost-photo">
-                            <p>[실종 사진]</p>
-                        </div>
-                        <div className="Home-lost-text">
-                            <span>실종 · {lost.species}</span>
-                            <strong>{lost.title}</strong>
-                            <p>{lost.info}</p>
-                        </div>
-                    </article>
+                    <LostCard species={lost.species} title={lost.title} info={lost.info} />
                 </div>
             </section>
         </div>

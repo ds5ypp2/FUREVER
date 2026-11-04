@@ -1,0 +1,129 @@
+/* ===== 실종 카드 (공통 · 작은 가로 카드는 Home-lost-card 값) ===== */
+.LostCard{
+    display: flex;
+        align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background-color: #fff;
+    border-radius: 22px;
+}
+
+/* 흰 상자 안에 있을 때 연분홍 바탕 (Mypage 실종) */
+.LostCard.tinted{
+    background-color: #fff5f8;
+}
+
+/* 사진 자리 (실종 동물 사진) */
+.LostCard-photo{
+    flex: 0 0 88px;
+    height: 88px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #f2f2f4;
+    border-radius: 18px;
+    font-size: 12px;
+    color: #707075;
+}
+
+.LostCard-text{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 5px;
+}
+
+.LostCard-text >span{
+    padding: 2px 10px;
+    background-color: #2d2d32;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.LostCard-text >strong{
+    font-size: 15px;
+    color: #2d2d32;
+}
+
+.LostCard-text >p{
+    font-size: 13px;
+    color: #707075;
+}
+
+/* ===== 큰 세로 카드 (Lost 실종정보 목록 · 사진 위, 글 아래) ===== */
+.LostCard.large{
+    flex-direction: column;
+        align-items: stretch;
+    gap: 0;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 24px;
+}
+
+.LostCard.large .LostCard-photo{
+    position: relative;
+    flex: none;
+    height: 170px;
+    border-radius: 0;
+    font-size: 14px;
+}
+
+/* 사진 안 왼쪽 위 배지 */
+.LostCard.large .LostCard-photo >span{
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 4px 12px;
+    background-color: #2d2d32;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.LostCard.large .LostCard-text{
+    align-items: stretch;
+    gap: 6px;
+    padding: 14px 16px 16px;
+    font-size: 13px;
+    color: #707075;
+}
+
+.LostCard.large .LostCard-text >strong{
+    font-size: 16px;
+}
+
+.LostCard-place{
+    display: flex;
+        align-items: center;
+    gap: 4px;
+}
+
+.LostCard.large .LostCard-text >.LostCard-place{
+    color: #5a5a60;
+}
+
+.LostCard-place >img{
+    width: 14px;
+    height: 14px;
+}
+
+/* 특징은 한 줄로 줄이고 넘치면 … 표시 */
+.LostCard-feature{
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    .LostCard.large .LostCard-photo{
+        height: 130px;
+    }
+
+    .LostCard.large .LostCard-text{
+        padding: 12px 14px 14px;
+    }
+}

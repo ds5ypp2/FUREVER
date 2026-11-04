@@ -1,5 +1,7 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Link, useSearchParams } from "react-router"
+import AnimalCard from "../../components/AnimalCard"
+import LostCard from "../../components/LostCard"
 import "../../css/Pages/mypage/Mypage.css"
 
 /* 페이지 탭 (?tab=like 이면 선호, 없으면 반려동물) - 왼쪽 메뉴에 들어감 */
@@ -25,12 +27,24 @@ const statusList = [
 /* 기록 칩 */
 const recordList = ["접종", "병원 방문", "체중", "메모"]
 
-/* 접종 기록 예시 1줄 (추후 기록 데이터로 표를 만들 예정) */
-const record = {
-    date: "[YYYY.MM.DD]",
-    name: "[종합백신 5차]",
-    hospital: "[병원명]",
-    dday: "[N]",
+/* 칩별 기록 표: 열 이름 + 예시 1줄 (추후 기록 데이터로 표를 만들 예정) */
+const recordTables: Record<string, { columns: string[], row: ReactNode[] }> = {
+    "접종": {
+        columns: ["날짜", "접종명", "병원", "다음 예정일"],
+        row: ["[YYYY.MM.DD]", <b>[종합백신 5차]</b>, "[병원명]", <span>D-[N]</span>],
+    },
+    "병원 방문": {
+        columns: ["날짜", "병원", "진료 내용"],
+        row: ["[YYYY.MM.DD]", <b>[병원명]</b>, "[진료 내용 · 예) 피부 발진 진료]"],
+    },
+    "체중": {
+        columns: ["날짜", "체중", "변화"],
+        row: ["[YYYY.MM.DD]", <b>[N]kg</b>, <span>+[0.2]kg</span>],
+    },
+    "메모": {
+        columns: ["날짜", "내용"],
+        row: ["[YYYY.MM.DD]", "[메모 내용]"],
+    },
 }
 
 /* 실종 정보 예시 1개 (Home의 실종 카드와 같은 모양) */
@@ -160,24 +174,23 @@ function Mypage() {
                                     {/* TODO: 기록 추가 기능은 로그인 기능(백엔드) 생성 후 작성 */}
                                     <button type="button" className="Mypage-line-button">+ 기록 추가</button>
                                 </div>
-                                {/* TODO: 병원 방문·체중·메모 칩을 누르면 해당 기록의 열과 데이터로 표를 바꿈 (데이터 연결 후) */}
+                                {/* 선택한 칩에 맞춰 표의 열과 예시 줄이 바뀜 */}
+                                {/* TODO: 기록 저장·불러오기는 백엔드 생성 후 */}
                                 {/* 모바일에서 표가 넘치면 이 상자 안에서만 가로 스크롤 */}
                                 <div className="Mypage-record-scroll">
                                     <table className="Mypage-record-table">
                                         <thead>
                                             <tr>
-                                                <th>날짜</th>
-                                                <th>접종명</th>
-                                                <th>병원</th>
-                                                <th>다음 예정일</th>
+                                                {recordTables[recordTab].columns.map((column) => (
+                                                    <th key={column}>{column}</th>
+                                                ))}
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <tr>
-                                                <td>{record.date}</td>
-                                                <td><b>{record.name}</b></td>
-                                                <td>{record.hospital}</td>
-                                                <td><span>D-{record.dday}</span></td>
+                                                {recordTables[recordTab].row.map((cell, index) => (
+                                                    <td key={index}>{cell}</td>
+                                                ))}
                                             </tr>
                                         </tbody>
                                     </table>
@@ -191,22 +204,12 @@ function Mypage() {
                             <div className="Mypage-section-head">
                                 <div>
                                     <h2>실종</h2>
-                                    <p>우리 아이를 잃어버렸다면 실종 등록으로 주변에 알려 주세요</p>
+                                    <p>아이를 잃어버렸다면 실종 등록으로 주변에 알려 주세요</p>
                                 </div>
-                                <Link to="/lost" className="Mypage-line-button">실종 등록하기</Link>
+                                <Link to="/lost?tab=register" className="Mypage-line-button">실종 등록하기</Link>
                             </div>
                             <div className="Mypage-lost-list">
-                                <article className="Mypage-lost-card">
-                                    {/* 사진 자리: 실종 신고된 동물 사진 */}
-                                    <div className="Mypage-lost-photo">
-                                        <p>[실종 사진]</p>
-                                    </div>
-                                    <div className="Mypage-lost-text">
-                                        <span>실종 · {lost.species}</span>
-                                        <strong>{lost.title}</strong>
-                                        <p>{lost.info}</p>
-                                    </div>
-                                </article>
+                                <LostCard species={lost.species} title={lost.title} info={lost.info} tinted />
                             </div>
                         </section>
                     </>
@@ -233,26 +236,14 @@ function Mypage() {
                         {/* TODO: 병원·보호소 칩을 누르면 찜한 병원·보호소 목록으로 바꿈 (데이터 연결 후) */}
                         <div className="Mypage-like-list">
                             {/* TODO: 카드를 누르면 동물세부(/animal/:id)로 이동 (id는 데이터 연결 후) */}
-                            <article className="Mypage-like-card">
-                                {/* 사진 자리: 보호소 공고의 동물 사진 */}
-                                <div className="Mypage-like-photo">
-                                    <p>[동물 사진]</p>
-                                    <span className="Mypage-like-species">{likeAnimal.species}</span>
-                                    {/* TODO: 찜 해제 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                                    <button type="button" className="Mypage-like-heart" aria-label="찜하기">
-                                        <img src="/img/icons/heart-outline.svg" alt="" />
-                                    </button>
-                                    {/* 마감 3일 이하는 분홍색으로 강조 */}
-                                    <span className={likeAnimal.dday <= 3 ? "Mypage-like-dday urgent" : "Mypage-like-dday"}>
-                                        마감 D-{likeAnimal.dday}
-                                    </span>
-                                </div>
-                                <div className="Mypage-like-body">
-                                    <p><strong>{likeAnimal.breed}</strong> {likeAnimal.info}</p>
-                                    <p>{likeAnimal.shelter}</p>
-                                    <span>아직 입양되지 않았어요</span>
-                                </div>
-                            </article>
+                            <AnimalCard
+                                species={likeAnimal.species}
+                                dday={likeAnimal.dday}
+                                breed={likeAnimal.breed}
+                                info={likeAnimal.info}
+                                shelter={likeAnimal.shelter}
+                                tinted
+                            />
                         </div>
                     </section>
                 )}

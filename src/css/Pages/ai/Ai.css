@@ -34,18 +34,16 @@
     font-weight: 700;
 }
 
-/* ===== 대화창 탭 (대화기록 | 대화 | 입양가이드) ===== */
+/* ===== 대화창 탭 (새 대화 버튼 + 넓은 대화창) ===== */
 .Ai-main{
-    display: grid;
-        grid-template-columns: 260px minmax(0, 1fr) 300px;
-        align-items: start;
-    gap: 24px;
-}
-
-.Ai-main >aside{
     display: flex;
         flex-direction: column;
     gap: 14px;
+}
+
+.Ai-main-head{
+    display: flex;
+        justify-content: flex-end;
 }
 
 /* ===== 대화기록 ===== */
@@ -69,7 +67,9 @@
     font-weight: 700;
 }
 
-.Ai-history-head >button{
+/* + 새 대화 버튼 (대화창 탭 · 대화기록 탭 같은 모양) */
+.Ai-history-head >button,
+.Ai-new-button{
     min-height: 36px;
     padding: 0 12px;
     background-color: #fff;
@@ -104,7 +104,14 @@
     gap: 2px;
 }
 
+/* 제목 링크 (누르면 대화창 탭으로) */
+.Ai-history-item a{
+    min-width: 0;
+    color: #2d2d32;
+}
+
 .Ai-history-item strong{
+    display: block;
     font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
@@ -138,6 +145,7 @@
     gap: 18px;
     padding: 28px;
     background-color: #fff;
+    border: 1px solid #fbe1ea;
     border-radius: 32px;
 }
 
@@ -457,14 +465,7 @@
         font-size: 17px;
     }
 
-    .Ai-main{
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
-    }
-
-    /* 대화창을 맨 위로 */
     .Ai-chat{
-        order: -1;
         min-height: 0;
         gap: 14px;
         padding: 20px 16px;
