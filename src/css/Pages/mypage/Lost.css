@@ -75,7 +75,7 @@
 }
 
 .Lost-filter-region,
-.Lost-filter-sort{
+.Lost-filter-mine{
     display: flex;
         align-items: center;
     gap: 8px;
@@ -125,8 +125,47 @@
     color: #fff;
 }
 
-.Lost-filter-sort{
+/* 내 반려동물만 (오른쪽 끝 · 로그인 안 했으면 흐리게) */
+.Lost-filter-mine{
     margin-left: auto;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.Lost-filter-mine >input{
+    width: 18px;
+    height: 18px;
+    accent-color: #ff4d8d;
+}
+
+.Lost-filter-mine.disabled{
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* 개수 줄 */
+.Lost-count{
+    font-size: 14px;
+    color: #707075;
+}
+
+.Lost-count >strong{
+    color: #2d2d32;
+}
+
+/* 실종정보 더 보기 */
+.Lost-more{
+    align-self: center;
+    min-height: 52px;
+    padding: 0 36px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 26px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: #2d2d32;
+    cursor: pointer;
 }
 
 /* ===== 실종 목록 (3열 · 카드는 공통 LostCard large) ===== */
@@ -195,8 +234,64 @@
     color: #c2185b;
 }
 
+/* 안내 줄 안의 링크 (로그인하기 · 반려동물 등록하기) */
+.Lost-form-notice >a{
+    text-decoration: underline;
+}
+
+/* 내 반려동물로 바로 채우기 */
+.Lost-form-mypet{
+    display: flex;
+        flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    background-color: #fff5f8;
+    border-radius: 16px;
+}
+
+.Lost-form-mypet >p{
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.Lost-form-mypet >div{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 8px;
+}
+
+.Lost-form-mypet select{
+    min-height: 42px;
+    padding: 0 12px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 14px;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.Lost-form-mypet button{
+    min-height: 42px;
+    padding: 0 18px;
+    background-color: #ff4d8d;
+    border: none;
+        border-radius: 21px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+}
+
+.Lost-form-mypet >span{
+    font-size: 13px;
+    color: #1e5a3c;
+}
+
 /* 사진 올리기 자리 */
 .Lost-form-upload{
+    cursor: pointer;
     height: 140px;
     display: flex;
         flex-direction: column;
@@ -215,14 +310,113 @@
     height: 30px;
 }
 
+/* 내 반려동물 사진으로 채웠을 때 (자리 안에 꽉 차게) */
+.Lost-form-upload >img.Lost-form-photo{
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 14px;
+}
+
 .Lost-form-row{
     display: flex;
     gap: 10px;
 }
 
-.Lost-form-row >.Lost-form-field{
+.Lost-form-row >.Lost-form-field,
+.Lost-form-row >select{
     flex: 1;
     min-width: 0;
+}
+
+.Lost-form-field .Lost-form-row >select{
+    min-height: 46px;
+    padding: 0 12px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: #2d2d32;
+    outline: none;
+}
+
+/* 안내 · 오류 · 등록 완료 글자 */
+.Lost-form-hint{
+    font-size: 12px;
+    font-weight: 400;
+    color: #707075;
+}
+
+.Lost-form-error{
+    font-size: 13px;
+    font-weight: 400;
+    color: #e53935;
+}
+
+.Lost-form-done{
+    padding: 12px 16px;
+    background-color: #dff5e9;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e5a3c;
+}
+
+/* ===== 내 실종 등록 (되찾았어요 · 삭제) ===== */
+.Lost-mine{
+    display: flex;
+        flex-direction: column;
+    gap: 14px;
+}
+
+.Lost-mine >h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.Lost-mine-list{
+    display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.Lost-mine-buttons{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.Lost-mine-buttons >button{
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 19px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+/* 되찾았어요: 초록 */
+.Lost-mine-buttons >button.found{
+    background-color: #dff5e9;
+    border-color: #dff5e9;
+    color: #1e5a3c;
+}
+
+.Lost-mine-buttons >button.delete{
+    flex: 0 0 auto;
+    border-color: #e53935;
+    color: #e53935;
 }
 
 .Lost-form-field{
@@ -279,34 +473,6 @@
 }
 
 /* 연락처 공개 범위 (라디오) */
-.Lost-form-scope{
-    display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-    gap: 6px 16px;
-    border: none;
-    font-size: 14px;
-}
-
-.Lost-form-scope >legend{
-    margin-bottom: 6px;
-    font-weight: 700;
-    color: #5a5a60;
-}
-
-.Lost-form-scope >label{
-    display: flex;
-        align-items: center;
-    gap: 6px;
-    min-height: 40px;
-}
-
-.Lost-form-scope input{
-    width: 18px;
-    height: 18px;
-    accent-color: #ff4d8d;
-}
-
 .Lost-form-submit{
     min-height: 56px;
     margin-top: 4px;
@@ -360,8 +526,12 @@
         font-size: 16px;
     }
 
-    .Lost-filter-sort{
+    .Lost-filter-mine{
         margin-left: 0;
+    }
+
+    .Lost-mine-list{
+        grid-template-columns: 1fr;
     }
 
     .Lost-list{

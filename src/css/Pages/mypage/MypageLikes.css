@@ -1,0 +1,81 @@
+/* ===== 마이페이지 선호 탭: 찜한 병원·보호소 카드 =====
+   (동물 카드는 공통 AnimalCard, 제목·칩·동물 목록 칸은 Mypage.css) */
+
+.Mypage-place-list{
+    display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+/* 보호소찾기 카드와 같은 모양 (흰 상자 안이라 연분홍 바탕) */
+.Mypage-place{
+    display: flex;
+        align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 16px 18px;
+    background-color: #fff5f8;
+    border-radius: 22px;
+    color: #2d2d32;
+}
+
+.Mypage-place-icon{
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 16px;
+}
+
+.Mypage-place-icon >img{
+    width: 26px;
+    height: 26px;
+}
+
+.Mypage-place-text{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.Mypage-place-text >strong{
+    font-size: 17px;
+}
+
+.Mypage-place-text >p{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;         /* 주소가 길면 … */
+    font-size: 13px;
+    color: #707075;
+}
+
+.Mypage-place-like{
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+.Mypage-place-like >img{
+    width: 22px;
+    height: 22px;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) ===== */
+@media (max-width: 800px){
+    .Mypage-place-list{
+        grid-template-columns: 1fr;
+    }
+}

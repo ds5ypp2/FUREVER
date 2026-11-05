@@ -1,5 +1,5 @@
 /* 공공데이터포털 API를 부르는 공통 함수
-   - base: vite.config.ts 의 proxy 이름 (/api/animal = 구조동물 조회, /api/shelter = 동물보호센터 정보)
+   - base: vite.config.ts 의 proxy 이름 (/api/animal = 구조동물 조회, /api/shelter = 동물보호센터 정보, /api/hospital = 동물병원)
    - name: 기능 이름 (예: abandonmentPublic_v2, sido_v2)
    - params: 넣는 값 (미리보기 입력칸 이름 그대로) */
 
@@ -24,7 +24,8 @@ export async function requestApi<T>(base: string, name: string, params: Record<s
         throw new Error("공공데이터 응답 오류 (인증키를 확인해 주세요)")
     }
     const header = data?.response?.header
-    if (header?.resultCode !== "00") throw new Error(header?.resultMsg ?? "공공데이터 응답 오류")
+    // 정상 코드: 농림축산식품부 API는 "00", 행정안전부 동물병원 API는 "0"
+    if (header?.resultCode !== "00" && header?.resultCode !== "0") throw new Error(header?.resultMsg ?? "공공데이터 응답 오류")
 
     const body = data.response.body
     let items = body?.items?.item ?? []

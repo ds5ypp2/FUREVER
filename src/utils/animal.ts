@@ -164,5 +164,6 @@ export function toCard(item: AnimalItem) {
         shelter: `${item.careNm} · ${item.orgNm}`,
         status: statusText(item.processState),
         photo: item.popfile1,
+        animal: item,           // 하트(찜)에 같이 저장할 공고 데이터
     }
 }

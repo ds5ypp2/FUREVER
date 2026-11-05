@@ -1,6 +1,19 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router"
+import DataState from "../../components/DataState"
+import LikeButton from "../../components/LikeButton"
+import { fetchHospitals } from "../../api/hospital"
+import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
+import { useAuth } from "../../context/authContext"
+import { getMyLocation, type MyLocation } from "../../utils/location"
+import { distanceText } from "../../utils/shelter"
+import { hospitalDirectionsUrl, hospitalDistance, hospitalLike, type Hospital as HospitalInfo } from "../../utils/hospital"
+/* 보호소 찾기와 같은 모양 → 보호소 CSS(Shelter-*)를 같이 쓰고, 병원에만 있는 것만 Hospital.css */
+import "../../css/Pages/facility/Shelter.css"
 import "../../css/Pages/facility/Hospital.css"
+
+/* 한 번에 보여줄 병원 수 ("병원 더 보기"를 누르면 이만큼 더) */
+const PAGE_SIZE = 6
 
 /* 보호소 | 병원 전환 (사이트 공통 탭 모양) */
 const tabs = [
@@ -8,58 +21,132 @@ const tabs = [
     { key: "hospital", name: "병원", to: "/hospital" },
 ]
 
-/* 필터 항목 (항목이 늘어나면 배열에 추가) */
-const animalList = ["강아지", "고양이", "특수동물"]
-const timeList = ["지금 진료 중", "야간", "24시"]
-
-/* 병원 예시 1개 (추후 병원 데이터로 목록을 만들 예정) */
-const hospital = {
-    name: "[병원명]",
-    night: true,
-    allDay: false,
-    area: "[주소 시군구]",
-    distance: "[0.8]km",
-    today: "[09:00 ~ 24:00]",
-    address: "[도로명 주소] · [N]km",
-    tel: "[000-0000-0000]",
-    animals: ["강아지", "고양이"],
-    open: true,
-    holiday: "[명절 당일]",    // 휴무일 (요일별 영업시간은 아래 week)
-}
-
-/* 요일별 영업시간 예시 (패널의 영업시간 바) */
-/* TODO: 요일별 시간은 병원 데이터 연결 후 작성 */
-const week = [
-    { day: "월", time: "09~24" },
-    { day: "화", time: "09~24" },
-    { day: "수", time: "09~24" },
-    { day: "목", time: "09~24" },
-    { day: "금", time: "09~24" },
-    { day: "토", time: "10~22" },
-    { day: "일", time: "10~20" },
-]
-/* TODO: 오늘 요일 자동 계산 (지금은 예시로 목요일 고정) */
-const todayIndex = 3
-
+/* 병원 찾기 (행정안전부 동물병원 조회 서비스)
+   ※ 데이터에 영업시간·휴무일·진료 가능한 동물이 없어서 그 칸과 필터는 뺌 (사용자 결정 2026-11-05)
+   ※ 병원이 많아서(전국 5,495곳) 전국은 보여주지 않고 시·도를 골라야 보임 */
 function Hospital() {
-    /* 필터 선택 상태 (화면 선택용, 여러 개 선택 가능) */
-    /* TODO: 선택한 필터로 병원 목록 조회는 데이터 연결 후 작성 */
-    const [animals, setAnimals] = useState<string[]>(["강아지", "고양이"])
-    const [times, setTimes] = useState<string[]>(["야간"])
+    const { user } = useAuth()
 
-    /* 칩을 누르면 선택/해제 */
-    const toggle = (list: string[], value: string) =>
-        list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
+    /* ===== 분류 (지역 · 추천순서) ===== */
+    const [pickedUprCd, setUprCd] = useState("")    // 직접 고른 시·도 코드
+    const [pickedOrgCd, setOrgCd] = useState("")    // 직접 고른 시·군·구 코드 ("" = 시·도 전체)
+    const [picked, setPicked] = useState(false)     // 지역을 직접 골랐는지 (고르기 전에는 저장한 지역을 씀)
+    const [sort, setSort] = useState("거리순")
+
+    /* 선택칸 목록 */
+    const [sidoList, setSidoList] = useState<SidoItem[]>([])
+    const [sigunguList, setSigunguList] = useState<{ uprCd: string, items: SigunguItem[] } | null>(null)
+
+    useEffect(() => {
+        fetchSido().then(setSidoList).catch(() => setSidoList([]))
+    }, [])
+
+    /* 처음에는 로그인한 사람의 저장한 지역 (목록의 이름으로 코드를 찾음 · 로그인 정보가 늦게 와도 맞춰짐) */
+    const savedUprCd = user?.sidoName ? sidoList.find((item) => item.orgdownNm === user.sidoName)?.orgCd ?? "" : ""
+    const uprCd = picked ? pickedUprCd : savedUprCd
+    const sigunguItems = sigunguList?.uprCd === uprCd ? sigunguList.items : []
+    const savedOrgCd = user?.sigunguName ? sigunguItems.find((item) => item.orgdownNm === user.sigunguName)?.orgCd ?? "" : ""
+    const orgCd = picked ? pickedOrgCd : savedOrgCd
+
+    /* 시·군·구 목록: 시·도가 정해지면 */
+    useEffect(() => {
+        if (!uprCd) return
+        let cancelled = false
+        fetchSigungu(uprCd)
+            .then((items) => { if (!cancelled) setSigunguList({ uprCd, items }) })
+            .catch(() => { if (!cancelled) setSigunguList({ uprCd, items: [] }) })
+        return () => { cancelled = true }
+    }, [uprCd])
+
+    /* 내 위치 (undefined = 아직 묻는 중, null = 거부·실패 → 이름순) */
+    const [me, setMe] = useState<MyLocation | null | undefined>(undefined)
+    useEffect(() => {
+        getMyLocation().then(setMe)
+    }, [])
+
+    /* 지역 이름 (병원 주소 앞부분으로 찾음: "서울특별시 강남구") */
+    const sidoName = sidoList.find((item) => item.orgCd === uprCd)?.orgdownNm
+    const sigunguName = sigunguItems.find((item) => item.orgCd === orgCd)?.orgdownNm
+    /* 저장한 지역으로 시작할 때는 선택칸 목록을 기다리지 않고 저장한 이름으로 바로 찾음 (빨리 보이게) */
+    const savedArea = [user?.sidoName, user?.sigunguName].filter(Boolean).join(" ")
+    const pickedArea = sidoName ? [sidoName, orgCd ? sigunguName : ""].filter(Boolean).join(" ") : ""
+    const area = !picked && savedArea ? savedArea : pickedArea
+    /* 직접 고른 시·군·구의 이름을 아직 모르면(목록 받는 중) 기다림 */
+    const areaReady = !picked && savedArea ? true : Boolean(sidoName) && (!orgCd || Boolean(sigunguName))
+
+    /* ===== 병원 목록 (불러오는 중이면 null) ===== */
+    const [hospitals, setHospitals] = useState<{ area: string, list: HospitalInfo[] } | null>(null)
+    const [errorArea, setErrorArea] = useState("")
+    const [visible, setVisible] = useState(PAGE_SIZE)
+    const [selectedId, setSelectedId] = useState("")
+
+    useEffect(() => {
+        if (!areaReady) return
+        let cancelled = false
+        fetchHospitals(area)
+            .then((list) => { if (!cancelled) setHospitals({ area, list }) })
+            .catch(() => { if (!cancelled) setErrorArea(area) })
+        return () => { cancelled = true }
+    }, [area, areaReady])
+
+    /* 지금 고른 지역의 결과만 씀 (지역을 바꾸면 이전 결과는 "불러오는 중"으로) */
+    const list = hospitals?.area === area ? hospitals.list : null
+    const error = errorArea !== "" && errorArea === area
+
+    const resetView = () => {
+        setVisible(PAGE_SIZE)
+        setSelectedId("")
+    }
+
+    const selectSido = (code: string) => {
+        resetView()
+        setPicked(true)
+        setUprCd(code)
+        setOrgCd("")
+    }
+
+    const selectSigungu = (code: string) => {
+        resetView()
+        setPicked(true)
+        setUprCd(uprCd)             // 저장한 지역에서 시작했으면 그 시·도를 그대로
+        setOrgCd(code)
+    }
+
+    const selectSort = (value: string) => {
+        resetView()
+        setSort(value)
+    }
+
+    /* 분류 초기화: 지역은 비우고 추천순서는 처음으로 */
+    const resetFilter = () => {
+        resetView()
+        setPicked(true)
+        setUprCd("")
+        setOrgCd("")
+        setSort("거리순")
+    }
+
+    /* 거리순은 내 위치를 알 때만 (모르면 이름순) */
+    const sortBy = sort === "거리순" && !me ? "이름순" : sort
+    const distanceOf = (hospital: HospitalInfo) => hospitalDistance(hospital, me)
+
+    const sorted = (list ?? []).slice().sort((a, b) => {
+        if (sortBy === "거리순") return (distanceOf(a) ?? Infinity) - (distanceOf(b) ?? Infinity)
+        return a.name.localeCompare(b.name, "ko")
+    })
+    const shown = sorted.slice(0, visible)
+    const selected = shown.find((hospital) => hospital.id === selectedId) ?? shown[0]
+    const selectedDistance = selected ? distanceText(distanceOf(selected)) : undefined
 
     return (
-        <div className="Hospital">
+        <div className="Shelter Hospital">
             {/* ===== 제목 + 보호소|병원 전환 ===== */}
-            <div className="Hospital-head">
+            <div className="Shelter-head">
                 <div>
                     <h1>병원 찾기</h1>
                     <p>우리 아이를 진료할 수 있는 가까운 동물병원을 찾아보세요</p>
                 </div>
-                <nav className="Hospital-tabs">
+                <nav className="Shelter-tabs">
                     {tabs.map((item) => (
                         <Link to={item.to} key={item.key} className={item.key === "hospital" ? "active" : ""}>
                             {item.name}
@@ -68,137 +155,140 @@ function Hospital() {
                 </nav>
             </div>
 
-            {/* ===== 필터 (항목이 늘어나면 자동으로 다음 줄로 넘어감) ===== */}
-            <div className="Hospital-filter">
-                <div className="Hospital-filter-group">
-                    <span>지역</span>
-                    {/* TODO: 시·도 / 시·군·구 목록은 데이터 연결 후 작성 */}
-                    <select aria-label="시·도">
-                        <option>[시·도]</option>
-                    </select>
-                    <select aria-label="시·군·구">
-                        <option>[시·군·구]</option>
-                    </select>
-                </div>
-                <div className="Hospital-filter-group">
-                    <span>치료가능동물</span>
-                    {animalList.map((item) => (
-                        <button
-                            key={item}
-                            className={animals.includes(item) ? "active" : ""}
-                            onClick={() => setAnimals(toggle(animals, item))}
-                        >
-                            {item}
+            {/* ===== 필터 (보호소 찾기 1줄과 같은 모양: 지역 … 추천순서 · 분류 초기화) ===== */}
+            <div className="Shelter-filter">
+                <div className="Shelter-filter-row">
+                    <div className="Shelter-filter-group">
+                        <span>지역</span>
+                        <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
+                            <option value="">시·도 선택</option>
+                            {sidoList.map((item) => (
+                                <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
+                            ))}
+                        </select>
+                        <select aria-label="시·군·구" value={orgCd} onChange={(e) => selectSigungu(e.target.value)} disabled={!uprCd}>
+                            <option value="">{uprCd ? "전체 시·군·구" : "시·군·구"}</option>
+                            {sigunguItems.map((item) => (
+                                <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="Shelter-filter-right">
+                        <label className="Shelter-filter-group">
+                            <span>추천순서</span>
+                            <select value={sortBy} onChange={(e) => selectSort(e.target.value)}>
+                                {/* 위치 권한을 거부하면 거리순은 고를 수 없음 (이름순으로 보여줌) */}
+                                <option value="거리순" disabled={me === null}>거리순</option>
+                                <option value="이름순">이름순</option>
+                            </select>
+                        </label>
+                        <button className="Shelter-filter-reset" onClick={resetFilter}>
+                            <img src="/img/icons/facility/reset.svg" alt="" />
+                            분류 초기화
                         </button>
-                    ))}
-                </div>
-                <div className="Hospital-filter-group">
-                    <span>영업시간</span>
-                    {timeList.map((item) => (
-                        <button
-                            key={item}
-                            className={times.includes(item) ? "active" : ""}
-                            onClick={() => setTimes(toggle(times, item))}
-                        >
-                            {item}
-                        </button>
-                    ))}
+                    </div>
                 </div>
             </div>
 
             {/* ===== 목록 + 오른쪽 패널 ===== */}
-            <div className="Hospital-content">
-                <div className="Hospital-list">
-                    <p className="Hospital-count">병원 <strong>[N]곳</strong> · 가까운 순</p>
+            <div className="Shelter-content">
+                <div className="Shelter-list">
+                    <div className="Shelter-count">
+                        <p>병원 <strong>{list ? `${list.length.toLocaleString()}곳` : "…"}</strong>{area && ` · ${area} 기준`}</p>
+                    </div>
 
-                    {/* 선택된 카드는 분홍 테두리 (selected) */}
-                    {/* TODO: 카드를 누르면 오른쪽 패널 내용 변경은 데이터 연결 후 작성 */}
-                    <article className="Hospital-card selected">
-                        <span className="Hospital-card-icon">
-                            <img src="/img/icons/facility/plus.svg" alt="" />
-                        </span>
-                        <div className="Hospital-card-text">
-                            <div className="Hospital-card-title">
-                                <strong>{hospital.name}</strong>
-                                {hospital.night && <span className="Hospital-badge night">야간</span>}
-                                {hospital.allDay && <span className="Hospital-badge allday">24시</span>}
-                            </div>
-                            <p>{hospital.area} · <b>{hospital.distance}</b></p>
-                            <p>오늘 {hospital.today}</p>
-                        </div>
-                        {/* TODO: 선호(찜) 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                        <button className="Hospital-card-like" aria-label="선호">
-                            <img src="/img/icons/facility/heart-filled.svg" alt="" />
+                    {!area ? (
+                        <DataState type="empty" message="지역을 골라 주세요 (병원이 많아서 시·도를 고르면 보여드려요)" />
+                    ) : error ? (
+                        <DataState type="error" />
+                    ) : !list ? (
+                        <DataState type="loading" message="병원을 불러오고 있어요…" />
+                    ) : sorted.length === 0 ? (
+                        <DataState type="empty" message="이 지역에 등록된 동물병원이 없어요" />
+                    ) : (
+                        shown.map((hospital) => {
+                            const distance = distanceText(distanceOf(hospital))
+                            return (
+                                /* 카드를 누르면 오른쪽 패널이 그 병원으로 바뀜 (선택된 카드는 분홍 테두리) */
+                                <article
+                                    key={hospital.id}
+                                    className={hospital === selected ? "Shelter-card selected" : "Shelter-card"}
+                                    onClick={() => setSelectedId(hospital.id)}
+                                >
+                                    <span className="Shelter-card-icon">
+                                        <img src="/img/icons/facility/plus.svg" alt="" />
+                                    </span>
+                                    <div className="Shelter-card-text">
+                                        <div className="Shelter-card-title">
+                                            <strong>{hospital.name}</strong>
+                                            {/* 24시: 이름에 "24시"가 있을 때만 (영업시간 데이터 없음) */}
+                                            {hospital.allDay && <span className="Shelter-badge Hospital-allday">24시</span>}
+                                        </div>
+                                        <p>{hospital.area}{distance && <> · <b>{distance}</b></>}</p>
+                                        <p>{hospital.tel || "등록된 전화번호가 없어요"}</p>
+                                    </div>
+                                    <LikeButton kind="hospital" id={hospital.id} data={hospitalLike(hospital)} className="Shelter-card-like" />
+                                </article>
+                            )
+                        })
+                    )}
+
+                    {sorted.length > visible && (
+                        <button className="Shelter-more" onClick={() => setVisible(visible + PAGE_SIZE)}>
+                            병원 더 보기
                         </button>
-                    </article>
+                    )}
                 </div>
 
-                {/* 목록이 길어지면 스크롤을 따라옴 (position: sticky) */}
-                <aside className="Hospital-panel">
-                    <div className="Hospital-panel-head">
-                        <div>
-                            <div className="Hospital-panel-badges">
-                                {hospital.night && <span className="night">야간</span>}
-                                {hospital.allDay && <span className="allday">24시</span>}
-                                {/* TODO: 진료 중 여부는 현재 시간과 영업시간으로 계산 */}
-                                {hospital.open && <span className="open">지금 진료 중</span>}
+                {/* 목록이 길어지면 스크롤을 따라옴 (position: sticky) · 고른 병원이 없으면 숨김 */}
+                {selected && (
+                    <aside className="Shelter-panel">
+                        <div className="Shelter-panel-head">
+                            <div>
+                                <div className="Shelter-panel-badges">
+                                    <span className="open">영업 중</span>
+                                    {selected.allDay && <span className="Hospital-allday">24시</span>}
+                                </div>
+                                <h2>{selected.name}</h2>
                             </div>
-                            <h2>{hospital.name}</h2>
+                            <LikeButton kind="hospital" id={selected.id} data={hospitalLike(selected)} className="Shelter-panel-like" />
                         </div>
-                        {/* TODO: 선호(찜) 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                        <button className="Hospital-panel-like" aria-label="선호">
-                            <img src="/img/icons/facility/heart-panel.svg" alt="" />
-                        </button>
-                    </div>
 
-                    <dl className="Hospital-panel-info">
-                        <dt>현주소</dt>
-                        <dd>{hospital.address}</dd>
-                        <dt>전화번호</dt>
-                        <dd>{hospital.tel}</dd>
-                        <dt>치료가능</dt>
-                        <dd className="Hospital-panel-tags">
-                            {hospital.animals.map((item) => (
-                                <span key={item}>{item}</span>
-                            ))}
-                        </dd>
-                        <dt>휴무일</dt>
-                        <dd>{hospital.holiday}</dd>
-                    </dl>
+                        <dl className="Shelter-panel-info">
+                            <dt>현주소</dt>
+                            <dd>{selected.address}{selectedDistance && ` · ${selectedDistance}`}</dd>
+                            <dt>전화번호</dt>
+                            <dd>{selected.tel || "등록된 전화번호가 없어요"}</dd>
+                        </dl>
+                        {/* 영업시간·진료 동물은 데이터가 없어서 안내만 */}
+                        <p className="Hospital-note">영업시간과 진료 가능한 동물은 방문 전에 병원에 전화로 확인해 주세요</p>
 
-                    {/* 요일별 영업시간 바 (오늘 요일은 진한 분홍) */}
-                    <div className="Hospital-panel-week">
-                        <h3>영업시간</h3>
-                        <ul>
-                            {week.map((item, index) => (
-                                <li key={item.day} className={index === todayIndex ? "today" : ""}>
-                                    <strong>{item.day}</strong>
-                                    {/* "~" 뒤에 보이지 않는 줄바꿈 자리를 넣어, 칸이 좁으면 두 줄로 나뉘게 함 */}
-                                    <span>{item.time.replace("~", "~\u200B")}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div className="Hospital-panel-buttons">
-                        {/* TODO: tel: 링크 연결 */}
-                        <a href="#" className="call">
-                            <img src="/img/icons/facility/phone.svg" alt="" />
-                            전화걸기
-                        </a>
-                        {/* TODO: 카카오맵 길찾기 새 창으로 열기 */}
-                        <a href="#" className="route">
-                            <img src="/img/icons/facility/navigation.svg" alt="" />
-                            길찾기
-                        </a>
-                    </div>
-                    {/* 지도 자리: 선택한 병원 위치 (작은 지도, 목록 옆 큰 지도는 넣지 않음) */}
-                    {/* TODO: 카카오맵 API 연결 후 지도 표시 */}
-                    <div className="Hospital-panel-map">
-                        <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
-                        <p>[카카오맵 · 병원 위치]</p>
-                    </div>
-                </aside>
+                        <div className="Shelter-panel-buttons">
+                            {/* 전화번호가 없으면 누를 수 없게 (흐리게) */}
+                            {selected.tel ? (
+                                <a href={`tel:${selected.tel}`} className="call">
+                                    <img src="/img/icons/facility/phone.svg" alt="" />
+                                    전화걸기
+                                </a>
+                            ) : (
+                                <span className="call Hospital-disabled" aria-disabled="true">
+                                    <img src="/img/icons/facility/phone.svg" alt="" />
+                                    전화번호 없음
+                                </span>
+                            )}
+                            <a href={hospitalDirectionsUrl(selected)} target="_blank" rel="noopener noreferrer" className="route">
+                                <img src="/img/icons/facility/navigation.svg" alt="" />
+                                길찾기
+                            </a>
+                        </div>
+                        {/* 지도 자리: 선택한 병원 위치 */}
+                        {/* TODO: 카카오맵 API 연결 후 지도 표시 (위도·경도는 utils/hospital 에서 바꿔 둠) */}
+                        <div className="Shelter-panel-map">
+                            <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
+                            <p>[카카오맵 · 병원 위치]</p>
+                        </div>
+                    </aside>
+                )}
             </div>
         </div>
     )

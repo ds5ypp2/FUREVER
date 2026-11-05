@@ -2,15 +2,21 @@ import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import AnimalCard from "../../components/AnimalCard"
 import DataState from "../../components/DataState"
-import BreedInfo from "../../components/BreedInfo"
 import { fetchShelter } from "../../api/shelter"
 import { cachedShelterAnimals, fetchAnimals } from "../../api/animal"
 import { breedCounts, matchesFilter, toCard, type AnimalItem } from "../../utils/animal"
 import { adoptTimeText, directionsUrl, holidayText, isOpenNow, openText, type ShelterInfo } from "../../utils/shelter"
 import "../../css/Pages/facility/ShelterDetail.css"
+import LikeButton from "../../components/LikeButton"
+import { fetchHospitals } from "../../api/hospital"
+import { distanceText } from "../../utils/shelter"
+import { hospitalDirectionsUrl, hospitalDistance, hospitalLike, type Hospital } from "../../utils/hospital"
 
 /* 한 페이지에 보여줄 동물 수 (4열 × 2줄) */
 const PAGE_SIZE = 8
+
+/* 보호소 근처 병원 수 */
+const NEAR_HOSPITALS = 3
 
 const speciesFilters = ["전체", "강아지", "고양이", "기타"]
 
@@ -100,7 +106,26 @@ function ShelterDetail() {
         setPage(1)
     }
 
-    const kindName = kindList.find((item) => item.kindCd === kind)?.kindNm
+    /* ===== 가까운 동물병원 (보호소가 있는 시·군·구의 병원 중 보호소에서 가까운 3곳) =====
+       보호소 주소의 앞 두 단어(예: 대구광역시 북구)로 병원을 받아 보호소 위치와의 거리로 정렬
+       ※ 관할(orgNm)은 실제 위치와 다를 때가 있어서 주소를 씀 (예: 관할 수성구 · 주소 북구) */
+    const shelterInfo = shelter?.id === id ? shelter.info : undefined
+    const shelterArea = shelterInfo ? (shelterInfo.careAddr?.split(" ").slice(0, 2).join(" ") || shelterInfo.orgNm) : ""
+    const [hospitals, setHospitals] = useState<{ area: string, list?: Hospital[], error?: boolean } | null>(null)
+    useEffect(() => {
+        if (!shelterArea) return
+        let cancelled = false
+        fetchHospitals(shelterArea)
+            .then((list) => { if (!cancelled) setHospitals({ area: shelterArea, list }) })
+            .catch(() => { if (!cancelled) setHospitals({ area: shelterArea, error: true }) })
+        return () => { cancelled = true }
+    }, [shelterArea])
+    const nearHospitals = hospitals?.area === shelterArea ? hospitals : null      // null = 불러오는 중
+    const shelterPoint = shelterInfo?.lat && shelterInfo?.lng ? { lat: Number(shelterInfo.lat), lng: Number(shelterInfo.lng) } : null
+    const nearList = (nearHospitals?.list ?? [])
+        .map((hospital) => ({ hospital, km: hospitalDistance(hospital, shelterPoint) }))
+        .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity))
+        .slice(0, NEAR_HOSPITALS)
 
     /* 페이지 번호: 지금 페이지 주변 5개만 보여줌 */
     const totalCount = filteredItems.length
@@ -152,10 +177,8 @@ function ShelterDetail() {
                             </div>
                             <h1>{info.careNm}</h1>
                         </div>
-                        {/* TODO: 선호(찜) 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                        <button className="ShelterDetail-like" aria-label="선호">
-                            <img src="/img/icons/facility/heart-panel.svg" alt="" />
-                        </button>
+                        {/* 보호소 찜 */}
+                        <LikeButton kind="shelter" id={info.careRegNo} data={{ name: info.careNm, area: info.orgNm, address: info.careAddr, tel: info.careTel }} className="ShelterDetail-like" />
                     </div>
                     <dl>
                         <dt>현주소</dt>
@@ -193,6 +216,51 @@ function ShelterDetail() {
                 </div>
             </section>
 
+            {/* ===== 가까운 동물병원 (보호소에서 가까운 3곳) ===== */}
+            <section className="ShelterDetail-hospitals">
+                <div className="ShelterDetail-hospitals-head">
+                    <h2>가까운 동물병원</h2>
+                    <Link to="/hospital">병원 찾기에서 더 보기</Link>
+                </div>
+                {!nearHospitals ? (
+                    <DataState type="loading" message="근처 병원을 찾고 있어요…" />
+                ) : nearHospitals.error ? (
+                    <DataState type="error" />
+                ) : nearList.length === 0 ? (
+                    <DataState type="empty" message="이 지역에 등록된 동물병원이 없어요" />
+                ) : (
+                    <div className="ShelterDetail-hospital-list">
+                        {nearList.map(({ hospital, km }) => (
+                            <article className="ShelterDetail-hospital" key={hospital.id}>
+                                <div className="ShelterDetail-hospital-title">
+                                    <span className="ShelterDetail-hospital-icon">
+                                        <img src="/img/icons/facility/plus.svg" alt="" />
+                                    </span>
+                                    <div>
+                                        <strong>{hospital.name}</strong>
+                                        {/* 보호소에서의 거리 (좌표가 없으면 안 보임) */}
+                                        {/* (24시 배지는 넣지 않음 — 사용자 결정) */}
+                                        <p>
+                                            {km !== undefined && <b>보호소에서 {distanceText(km)}</b>}
+                                        </p>
+                                    </div>
+                                    <LikeButton kind="hospital" id={hospital.id} data={hospitalLike(hospital)} className="ShelterDetail-hospital-like" />
+                                </div>
+                                <p className="ShelterDetail-hospital-address">{hospital.address}</p>
+                                <div className="ShelterDetail-hospital-buttons">
+                                    {hospital.tel ? (
+                                        <a href={`tel:${hospital.tel}`}>{hospital.tel}</a>
+                                    ) : (
+                                        <span>전화번호 없음</span>
+                                    )}
+                                    <a href={hospitalDirectionsUrl(hospital)} target="_blank" rel="noopener noreferrer">길찾기</a>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </section>
+
             {/* ===== 이 보호소의 아이들 ===== */}
             <section className="ShelterDetail-animals">
                 <h2>이 보호소의 아이들 <span>{countText}</span></h2>
@@ -227,8 +295,7 @@ function ShelterDetail() {
                             분류 초기화
                         </button>
                     </div>
-                    {/* 품종 설명 (공통 컴포넌트) */}
-                    <BreedInfo kindName={kindName} />
+                    {/* (품종 설명은 데이터가 없어서 뺌 — 사용자 결정 2026-11-05) */}
                 </div>
 
                 <div className="ShelterDetail-list">

@@ -1,6 +1,7 @@
-import { Link } from "react-router"
+import { Link, useNavigate } from "react-router"
 import "./css/componeent/Header.css"
 import { useEffect, useRef, useState } from "react"
+import { useAuth } from "./context/authContext"
 
 const menus = [
     {title: "마이페이지",
@@ -30,6 +31,16 @@ const menus = [
 
 function Header() {
     const [openMenu, setOpenMenu] = useState<string | null>(null)
+
+    /* 로그인한 사람 (안 했으면 null, 확인 중이면 loading) */
+    const { user, loading, logout } = useAuth()
+    const navigate = useNavigate()
+
+    /* 로그아웃: 메인으로 이동 + 로그아웃 (로그인이 필요한 페이지에 있었어도 RequireLogin 이 /sign 대신 메인으로 보냄) */
+    const handleLogout = () => {
+        navigate("/", { replace: true })
+        logout()
+    }
 
     /* 메뉴가 열려 있을 때 메뉴 바깥(헤더 밖 포함)을 누르면 닫기 (휴대폰 터치에서 필요) */
     const navRef = useRef<HTMLElement>(null)
@@ -85,7 +96,6 @@ function Header() {
                     </ul>
                 </nav>
                 {/* AI 검색창 (검색 기능은 추후 연결: 보내면 /ai로 이동하며 질문 전달, Enter 키도 동일) */}
-                {/* TODO: 로그인 기능 생성 후 검색창 오른쪽에 "[닉네임]님" 버튼 추가 (03_마이페이지 시안) */}
                 <label className="header-search">
                     <img src="/img/icons/sparkle.svg" alt="" />
                     <input type="text" placeholder="AI에게 물어보세요 · 예) 첫날 준비물" />
@@ -93,6 +103,18 @@ function Header() {
                         <img src="/img/icons/arrow-up.svg" alt="" />
                     </button>
                 </label>
+                {/* 로그인했으면 검색창 오른쪽에 "[닉네임]님"(글자만, 누르지 않음) + 로그아웃 버튼 (A안, 사용자 결정)
+                    마이페이지로 가는 길은 메뉴·메인 링크로 충분해서 이름은 링크로 두지 않음 */}
+                {/* 로그인 안 했거나 확인 중이면 아무것도 안 보임 (헤더에 로그인 버튼은 두지 않음, 사용자 결정) */}
+                {!loading && user && (
+                    <div className="header-user">
+                        <span className="header-user-avatar">
+                            <img src="/img/icons/mypage/profile-paw.svg" alt="" />
+                        </span>
+                        <span className="header-user-name">{user.nickname}님</span>
+                        <button type="button" className="header-logout" onClick={handleLogout}>로그아웃</button>
+                    </div>
+                )}
             </div>
         </header>
     )

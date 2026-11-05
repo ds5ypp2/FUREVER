@@ -107,14 +107,21 @@ function Ai() {
 
     return (
         <div className="Ai">
-            {/* 원본은 왼쪽 세로 메뉴이지만 사이트 공통 탭 모양으로 통일 */}
-            <nav className="Ai-tabs">
-                {tabs.map((item) => (
-                    <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
-                        {item.name}
-                    </Link>
-                ))}
-            </nav>
+            {/* ===== 제목 (왼쪽) + 페이지 탭 (오른쪽) — 시설찾기 · 실종과 같은 자리 (사용자 결정 2026-11-05) ===== */}
+            <div className="Ai-head">
+                <div>
+                    <h1>AI상담</h1>
+                    <p>반려동물에 대해 궁금한 점을 AI에게 물어보세요</p>
+                </div>
+                {/* 원본은 왼쪽 세로 메뉴이지만 사이트 공통 탭 모양으로 통일 */}
+                <nav className="Ai-tabs">
+                    {tabs.map((item) => (
+                        <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
+                            {item.name}
+                        </Link>
+                    ))}
+                </nav>
+            </div>
 
             {/* ===== 대화창 탭 ===== */}
             {tab === "chat" && (
@@ -127,7 +134,7 @@ function Ai() {
 
                     <section className="Ai-chat">
                         <div className="Ai-chat-head">
-                            <h1>AI상담</h1>
+                            {/* (제목 "AI상담"은 페이지 위로 올림 — 여기는 내 반려동물 정보만) */}
                             {/* TODO: 로그인 후 내 반려동물 정보로 표시 */}
                             <p className="Ai-chat-pet">
                                 <span><img src="/img/icons/ai/paw.svg" alt="" /></span>

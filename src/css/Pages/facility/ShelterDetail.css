@@ -338,8 +338,176 @@
     color: #2d2d32;
 }
 
+/* ===== 가까운 동물병원 (보호소에서 가까운 3곳) ===== */
+.ShelterDetail-hospitals{
+    display: flex;
+        flex-direction: column;
+    gap: 20px;
+}
+
+.ShelterDetail-hospitals-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 12px;
+}
+
+.ShelterDetail-hospitals-head >h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+}
+
+.ShelterDetail-hospitals-head >a{
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 20px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.ShelterDetail-hospital-list{
+    display: grid;
+        grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.ShelterDetail-hospital{
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background-color: #fff;
+    border-radius: 24px;
+}
+
+.ShelterDetail-hospital-title{
+    display: flex;
+        align-items: center;
+    gap: 12px;
+}
+
+.ShelterDetail-hospital-title >div{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.ShelterDetail-hospital-title strong{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;         /* 이름이 길면 … */
+    font-size: 17px;
+    color: #2d2d32;
+}
+
+.ShelterDetail-hospital-title p{
+    display: flex;
+        align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #707075;
+}
+
+.ShelterDetail-hospital-title p >b{
+    color: #c2185b;
+}
+
+.ShelterDetail-hospital-icon{
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ffe0ec;
+    border-radius: 14px;
+}
+
+.ShelterDetail-hospital-icon >img{
+    width: 22px;
+    height: 22px;
+}
+
+.ShelterDetail-hospital-like{
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff5f8;
+    border: none;
+        border-radius: 50%;
+    cursor: pointer;
+}
+
+.ShelterDetail-hospital-like >img{
+    width: 20px;
+    height: 20px;
+}
+
+.ShelterDetail-hospital-address{
+    font-size: 14px;
+    line-height: 1.5;
+    color: #5a5a60;
+}
+
+.ShelterDetail-hospital-buttons{
+    display: flex;
+    gap: 8px;
+    margin-top: auto;            /* 카드 맨 아래에 붙임 */
+}
+
+.ShelterDetail-hospital-buttons >a,
+.ShelterDetail-hospital-buttons >span{
+    flex: 1;
+    min-height: 40px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* 전화 (분홍) · 전화번호 없음 (회색) · 길찾기 (흰 바탕 분홍 테두리) */
+.ShelterDetail-hospital-buttons >a:first-child{
+    background-color: #ff4d8d;
+    color: #fff;
+}
+
+.ShelterDetail-hospital-buttons >span{
+    background-color: #f2f2f4;
+    color: #707075;
+}
+
+.ShelterDetail-hospital-buttons >a:last-child{
+    background-color: #fff;
+    border: 1px solid #ff4d8d;
+    color: #c2185b;
+}
+
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
 @media (max-width: 800px){
+    .ShelterDetail-hospitals-head >h2{
+        font-size: 24px;
+    }
+
+    .ShelterDetail-hospital-list{
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
     .ShelterDetail{
         gap: 18px;
         padding: 20px 16px 48px;

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import DataState from "../../components/DataState"
-import BreedInfo from "../../components/BreedInfo"
 import { fetchShelters } from "../../api/shelter"
 import { fetchAllAnimals } from "../../api/animal"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
@@ -12,6 +11,7 @@ import {
     todayIndex, todayText, weekHours, type ShelterInfo,
 } from "../../utils/shelter"
 import "../../css/Pages/facility/Shelter.css"
+import LikeButton from "../../components/LikeButton"
 
 /* 한 번에 보여줄 보호소 수 ("보호소 더 보기"를 누르면 이만큼 더) */
 const PAGE_SIZE = 6
@@ -273,8 +273,7 @@ function Shelter() {
                         </select>
                     </label>
                 </div>
-                {/* 품종 설명 (공통 컴포넌트) */}
-                <BreedInfo kindName={kindName} />
+                {/* (품종 설명은 데이터가 없어서 뺌 — 사용자 결정 2026-11-05, 동물찾기에는 남아 있음) */}
             </div>
 
             {/* ===== 목록 + 오른쪽 패널 ===== */}
@@ -321,10 +320,8 @@ function Shelter() {
                                         <p>{info.orgNm}{distance && <> · <b>{distance}</b></>}</p>
                                         <p>{todayText(info)} · {openText(info)}</p>
                                     </div>
-                                    {/* TODO: 선호(찜) 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                                    <button className="Shelter-card-like" aria-label="선호" onClick={(e) => e.stopPropagation()}>
-                                        <img src="/img/icons/facility/heart-filled.svg" alt="" />
-                                    </button>
+                                    {/* 보호소 찜 (누르면 찜 ↔ 해제, 카드 선택은 되지 않음) */}
+                                    <LikeButton kind="shelter" id={info.careRegNo} data={{ name: info.careNm, area: info.orgNm, address: info.careAddr, tel: info.careTel }} className="Shelter-card-like" />
                                 </article>
                             )
                         })
@@ -351,10 +348,8 @@ function Shelter() {
                                 </div>
                                 <h2>{selected.careNm}</h2>
                             </div>
-                            {/* TODO: 선호(찜) 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                            <button className="Shelter-panel-like" aria-label="선호">
-                                <img src="/img/icons/facility/heart-panel.svg" alt="" />
-                            </button>
+                            {/* 보호소 찜 (왼쪽 카드의 하트와 같이 바뀜) */}
+                            <LikeButton kind="shelter" id={selected.careRegNo} data={{ name: selected.careNm, area: selected.orgNm, address: selected.careAddr, tel: selected.careTel }} className="Shelter-panel-like" />
                         </div>
 
                         <dl className="Shelter-panel-info">

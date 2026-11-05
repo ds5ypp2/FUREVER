@@ -1,0 +1,14 @@
+# 서버 폴더에서 GitHub에 올리지 않을 것
+# (.gitignore 는 줄 끝에 쓴 # 를 설명으로 보지 않아서, 설명은 따로 한 줄에 씀)
+
+# DB 비밀번호, 세션 비밀키 (설명은 .env.example)
+.env
+
+# npm install 로 다시 생김
+node_modules
+
+# 사용자가 올린 사진 (코드가 아님)
+uploads/
+
+# 서버가 받아 둔 공공데이터 (동물병원 목록, 서버를 켜면 다시 생김)
+cache/

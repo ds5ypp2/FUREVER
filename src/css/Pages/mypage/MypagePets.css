@@ -1,0 +1,216 @@
+/* ===== 마이페이지 반려동물: 추가·수정 양식, 수정·삭제 버튼, 기록 추가 =====
+   카드·칩·표 모양은 Mypage.css, 입력칸 모양은 MypageAccount.css(Account-field) 를 같이 씀 */
+
+/* 이름 칩 (두 마리 이상일 때) */
+.Pet-names{
+    margin-bottom: -4px;
+}
+
+/* 사진 (사진이 있으면 칸을 꽉 채움) */
+.Mypage-pet-photo{
+    overflow: hidden;
+}
+
+.Mypage-pet-photo >img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 실종 안내 (찾는 중인 실종 등록이 있을 때) */
+.Pet-lost{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 8px 16px;
+    padding: 14px 18px;
+    background-color: #fdecec;
+    border-radius: 18px;
+    font-size: 15px;
+    color: #c62828;
+}
+
+.Pet-lost >a{
+    font-size: 14px;
+    font-weight: 700;
+    color: #c62828;
+    text-decoration: underline;
+}
+
+/* 정보 수정 · 삭제 */
+.Pet-actions{
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.Pet-actions >button{
+    min-height: 40px;
+    padding: 0 18px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 20px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+/* 삭제는 빨강 테두리 (실수로 누르지 않게 확인 창도 뜸) */
+.Pet-actions >button.delete{
+    border-color: #e53935;
+    color: #e53935;
+}
+
+/* ===== 추가·수정 양식 ===== */
+.Pet-form{
+    display: flex;
+        flex-direction: column;
+    gap: 20px;
+}
+
+.Pet-form >h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 24px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.Pet-form-photo{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 20px;
+}
+
+.Pet-form-photo >.Mypage-pet-photo{
+    flex: 0 0 160px;
+    height: 160px;
+}
+
+.Pet-form-photo-buttons{
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 8px;
+}
+
+.Pet-form-photo-buttons >label{
+    cursor: pointer;
+}
+
+.Pet-form-photo-buttons >span{
+    font-size: 12px;
+    color: #707075;
+}
+
+.Pet-form-photo-buttons >span.error{
+    color: #e53935;
+}
+
+.Pet-form-photo-clear{
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: #707075;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* 입력칸 2열 (특징은 한 줄 전체) */
+.Pet-form-grid{
+    display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    gap: 16px 20px;
+}
+
+.Pet-form-wide{
+    grid-column: 1 / -1;
+}
+
+.Pet-form-buttons{
+    display: flex;
+        align-items: center;
+    gap: 10px;
+}
+
+.Pet-form-buttons >.Mypage-line-button{
+    min-height: 50px;
+}
+
+/* ===== 기록 ===== */
+.Pet-record-form{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    gap: 12px;
+    padding: 16px;
+    background-color: #fff5f8;
+    border-radius: 20px;
+}
+
+.Pet-record-form >.Account-field{
+    flex: 1 1 160px;
+}
+
+.Pet-record-form >.Account-field >input{
+    background-color: #fff;
+}
+
+.Pet-record-wide{
+    flex-basis: 100% !important;
+}
+
+.Pet-record-form-buttons{
+    display: flex;
+    gap: 8px;
+}
+
+.Pet-record-form-buttons >.Account-submit{
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 22px;
+    font-size: 15px;
+}
+
+.Pet-record-form-buttons >.Mypage-line-button{
+    min-height: 48px;
+}
+
+.Pet-record-empty{
+    padding: 28px 0 !important;
+    text-align: center;
+    color: #707075;
+}
+
+.Pet-record-delete{
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.Pet-record-delete >button{
+    padding: 4px 10px;
+    background: none;
+    border: 1px solid #f3dfe6;
+        border-radius: 14px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #707075;
+    cursor: pointer;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) ===== */
+@media (max-width: 800px){
+    .Pet-form-grid{
+        grid-template-columns: 1fr;
+    }
+
+    .Pet-form-buttons >.Account-submit{
+        flex: 1;
+    }
+}

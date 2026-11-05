@@ -141,6 +141,62 @@
     height: 16px;
 }
 
+/* ===== 로그인한 사람 "[닉네임]님" + 로그아웃 버튼 (검색창 오른쪽) ===== */
+.header-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-left: -12px;          /* 검색창과 16px 간격 (헤더 gap 28px − 12px) */
+    font-size: 15px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.header-user-avatar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #ffe0ec;
+}
+
+.header-user-avatar img {
+    width: 16px;
+    height: 16px;
+}
+
+.header-user-name {
+    max-width: 160px;            /* 닉네임이 길면 … 으로 줄임 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 로그아웃 버튼 (작은 테두리 버튼, 줄어들지 않음) */
+.header-logout {
+    flex-shrink: 0;
+    min-height: 36px;
+    margin-left: 4px;
+    padding: 0 14px;
+    background: #fff;
+    border: 1px solid #ffb6d1;
+    border-radius: 18px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+.header-logout:hover {
+    background: #fff5f8;
+}
+
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
 @media (max-width: 800px) {
     .header {
@@ -163,6 +219,27 @@
         flex: 1 1 100%;
         width: auto;
         margin-left: 0;
+    }
+
+    /* "[닉네임]님" + 로그아웃은 로고 줄 오른쪽 끝 (검색창은 그 아래 줄) */
+    .header-user {
+        order: 1;
+        flex-shrink: 1;
+        margin-left: auto;
+        font-size: 14px;
+    }
+
+    .header-logout {
+        min-height: 32px;
+        padding: 0 12px;
+    }
+
+    .header-user-avatar {
+        display: none;               /* 좁은 화면에서는 동그라미 아이콘 숨김 */
+    }
+
+    .header-user-name {
+        max-width: 140px;
     }
 
     /* 메뉴 4개는 스크롤 없이 한 줄에 나눠 배치 (스크롤 상자 안에서는 드롭다운이 잘리므로) */

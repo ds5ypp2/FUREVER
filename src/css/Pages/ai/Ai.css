@@ -7,11 +7,37 @@
     word-break: keep-all;        /* 한글 단어 중간에서 줄바꿈 방지 */
 }
 
+/* ===== 제목 + 페이지 탭 (시설찾기 Shelter-head 와 같은 모양) ===== */
+.Ai-head{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.Ai-head >div{
+    display: flex;
+        flex-direction: column;
+    gap: 6px;
+}
+
+.Ai-head h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 40px;
+    font-weight: 400;
+}
+
+.Ai-head p{
+    font-size: 15px;
+    color: #707075;
+}
+
 /* ===== 페이지 탭 (사이트 공통 탭 모양) ===== */
 .Ai-tabs{
     display: inline-flex;
     gap: 4px;
-    margin-bottom: 24px;
     padding: 4px;
     background-color: #fff;
     border-radius: 26px;
@@ -157,7 +183,7 @@
     gap: 10px;
 }
 
-.Ai-chat-head >h1{
+.Ai-chat-head >h2{
     margin: 0;
     font-family: 'Jua', sans-serif;
     font-weight: 400;
@@ -450,9 +476,16 @@
         padding: 20px 16px 48px;
     }
 
+    .Ai-head{
+        margin-bottom: 16px;
+    }
+
+    .Ai-head h1{
+        font-size: 30px;
+    }
+
     .Ai-tabs{
         max-width: 100%;
-        margin-bottom: 16px;
         overflow-x: auto;
     }
 

@@ -1,182 +1,397 @@
-import { useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { useEffect, useState, type FormEvent } from "react"
+import { Link, useNavigate, useSearchParams } from "react-router"
 import LostCard from "../../components/LostCard"
+import DataState from "../../components/DataState"
+import { useAuth } from "../../context/authContext"
+import { ApiError } from "../../api/auth"
+import { getPets, type Pet } from "../../api/pets"
+import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
+import {
+    addLostPost, deleteLostPost, getLostPosts, lostCardProps, updateLostStatus,
+    type LostForm, type LostPost, type LostStatus,
+} from "../../api/lost"
 import "../../css/Pages/mypage/Lost.css"
 
-/* 페이지 탭 (?tab=register 이면 실종등록, 없으면 실종정보) */
+/* 페이지 탭 (?tab=register 이면 실종등록, 없으면 실종정보) — 시설찾기처럼 제목 오른쪽 (사용자 결정 2026-11-05) */
 const tabs = [
     { key: "info", name: "실종정보", to: "/lost" },
     { key: "register", name: "실종등록", to: "/lost?tab=register" },
 ]
 
-/* 실종 정보 예시 1개 (추후 실종 데이터로 목록을 만들 예정) */
-const lost = {
-    species: "강아지",
-    title: "[품종] · [털색] · [성별]",
-    place: "[실종 위치 시군구 · 동]",
-    date: "[10.28]",
-    feature: "[특징 · 예) 빨간 목줄, 왼쪽 귀 접힘]",
-}
-
 /* 종 필터 칩 */
 const speciesList = ["전체", "강아지", "고양이", "기타"]
+
+/* 한 번에 보여줄 실종 수 ("더 보기"를 누르면 이만큼 더) */
+const PAGE_SIZE = 9
+
+const errorText = (error: unknown, fallback: string) => (error instanceof ApiError ? error.message : fallback)
+
+/* 시·도 / 시·군·구 선택 (실종정보 필터와 실종 위치가 같이 씀) */
+function useRegion() {
+    const [sidoList, setSidoList] = useState<SidoItem[]>([])
+    const [sigunguList, setSigunguList] = useState<{ uprCd: string, items: SigunguItem[] } | null>(null)
+    const [uprCd, setUprCd] = useState("")
+    const [orgCd, setOrgCd] = useState("")
+
+    useEffect(() => {
+        fetchSido().then(setSidoList).catch(() => setSidoList([]))
+    }, [])
+    useEffect(() => {
+        if (!uprCd) return
+        let cancelled = false
+        fetchSigungu(uprCd)
+            .then((items) => { if (!cancelled) setSigunguList({ uprCd, items }) })
+            .catch(() => { if (!cancelled) setSigunguList({ uprCd, items: [] }) })
+        return () => { cancelled = true }
+    }, [uprCd])
+
+    const sigunguItems = sigunguList?.uprCd === uprCd ? sigunguList.items : []
+    return {
+        sidoList, sigunguItems, uprCd, orgCd,
+        sidoName: sidoList.find((item) => item.orgCd === uprCd)?.orgdownNm ?? "",
+        sigunguName: sigunguItems.find((item) => item.orgCd === orgCd)?.orgdownNm ?? "",
+        selectSido: (code: string) => { setUprCd(code); setOrgCd("") },
+        selectSigungu: setOrgCd,
+    }
+}
 
 function Lost() {
     const [searchParams] = useSearchParams()
     const tab = searchParams.get("tab") === "register" ? "register" : "info"
 
-    /* 종 필터 선택 상태 (화면 선택용) */
-    /* TODO: 실종 데이터 연결 후 선택한 종으로 목록 거르기 */
-    const [species, setSpecies] = useState("전체")
-
     return (
         <div className="Lost">
-            {/* ===== 페이지 탭 (사이트 공통 탭 모양) ===== */}
-            <nav className="Lost-tabs">
-                {tabs.map((item) => (
-                    <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
-                        {item.name}
-                    </Link>
-                ))}
-            </nav>
+            {/* ===== 제목 (왼쪽) + 페이지 탭 (오른쪽, 시설찾기와 같은 자리) ===== */}
+            <div className="Lost-head">
+                <div>
+                    <h1>{tab === "info" ? "실종정보" : "실종 등록"}</h1>
+                    <p>{tab === "info"
+                        ? "가족을 잃어버린 아이들이에요. 비슷한 아이를 보셨다면 바로 연락해 주세요"
+                        : "사진과 특징을 자세히 적을수록 아이를 빨리 찾을 수 있어요"}</p>
+                </div>
+                <nav className="Lost-tabs">
+                    {tabs.map((item) => (
+                        <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
+                            {item.name}
+                        </Link>
+                    ))}
+                </nav>
+            </div>
 
-            {tab === "info" ? (
-                <>
-                    <div className="Lost-head">
-                        <div>
-                            <h1>실종정보</h1>
-                            <p>가족을 잃어버린 아이들이에요. 비슷한 아이를 보셨다면 연락해 주세요</p>
-                        </div>
-                    </div>
+            {tab === "info" ? <LostInfo /> : <LostRegister />}
+        </div>
+    )
+}
 
-                    {/* ===== 필터 (항목이 늘어나면 줄바꿈됨) ===== */}
-                    <div className="Lost-filter">
-                        <div className="Lost-filter-region">
-                            지역
-                            {/* TODO: 시·도 / 시·군·구 목록은 지역 데이터 연결 후 추가 */}
-                            <select aria-label="시·도" defaultValue="전국">
-                                <option>전국</option>
-                            </select>
-                            <select aria-label="시·군·구" defaultValue="">
-                                <option value="">[시·군·구]</option>
-                            </select>
-                        </div>
-                        <div className="Lost-filter-species">
-                            {speciesList.map((item) => (
-                                <button
-                                    type="button"
-                                    key={item}
-                                    className={species === item ? "active" : ""}
-                                    onClick={() => setSpecies(item)}
-                                >
-                                    {item}
-                                </button>
-                            ))}
-                        </div>
-                        {/* TODO: 정렬 기능은 실종 데이터 연결 후 작성 */}
-                        <label className="Lost-filter-sort">
-                            정렬
-                            <select>
-                                <option>최근 실종일 순</option>
-                                <option>가까운 순</option>
-                            </select>
-                        </label>
-                    </div>
+/* ===== 실종정보 탭 ===== */
+function LostInfo() {
+    const { user } = useAuth()
+    const region = useRegion()
+    const [species, setSpecies] = useState("전체")
+    const [onlyMine, setOnlyMine] = useState(false)          // 내 반려동물(내가 등록한 것)만 (사용자 요청)
+    const [visible, setVisible] = useState(PAGE_SIZE)
 
-                    {/* ===== 실종 목록 ===== */}
-                    <div className="Lost-list">
-                        {/* TODO: 실종 상세 화면 또는 연락 방법은 추후 결정 */}
-                        <LostCard
-                            species={lost.species}
-                            title={lost.title}
-                            place={lost.place}
-                            date={lost.date}
-                            feature={lost.feature}
-                            large
-                        />
-                    </div>
+    /* 목록: 조건이 바뀌면 다시 받음 (어떤 조건의 결과인지 같이 저장 → 바뀌면 "불러오는 중") */
+    const mine = onlyMine && Boolean(user)
+    const { uprCd, orgCd } = region
+    const key = [uprCd, orgCd, species, mine].join("|")
+    const [result, setResult] = useState<{ key: string, list?: LostPost[], error?: boolean } | null>(null)
+    useEffect(() => {
+        let cancelled = false
+        const thisKey = [uprCd, orgCd, species, mine].join("|")
+        getLostPosts({ sido: uprCd, sigungu: orgCd, species, mine })
+            .then((list) => { if (!cancelled) setResult({ key: thisKey, list }) })
+            .catch(() => { if (!cancelled) setResult({ key: thisKey, error: true }) })
+        return () => { cancelled = true }
+    }, [uprCd, orgCd, species, mine])
+    const current = result?.key === key ? result : null
+    const list = current?.list ?? []
 
-                    {/* TODO: 실종정보가 한 페이지 개수를 넘으면 페이지 번호로 이동 (데이터 연결 후) */}
-                    <nav className="Lost-pages" aria-label="페이지">
-                        <button aria-label="이전 페이지">‹</button>
-                        <button className="active">1</button>
-                        <button>2</button>
-                        <button>3</button>
-                        <button aria-label="다음 페이지">›</button>
-                    </nav>
-                </>
+    const change = (apply: () => void) => {
+        apply()
+        setVisible(PAGE_SIZE)
+    }
+
+    return (
+        <>
+            {/* ===== 필터 (항목이 늘어나면 줄바꿈됨) ===== */}
+            <div className="Lost-filter">
+                <div className="Lost-filter-region">
+                    지역
+                    <select aria-label="시·도" value={uprCd} onChange={(e) => change(() => region.selectSido(e.target.value))}>
+                        <option value="">전국</option>
+                        {region.sidoList.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
+                    </select>
+                    <select aria-label="시·군·구" value={orgCd} onChange={(e) => change(() => region.selectSigungu(e.target.value))} disabled={!uprCd}>
+                        <option value="">{uprCd ? "전체 시·군·구" : "시·군·구"}</option>
+                        {region.sigunguItems.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
+                    </select>
+                </div>
+                <div className="Lost-filter-species">
+                    {speciesList.map((item) => (
+                        <button type="button" key={item} className={species === item ? "active" : ""} onClick={() => change(() => setSpecies(item))}>
+                            {item}
+                        </button>
+                    ))}
+                </div>
+                {/* 내 반려동물만 (로그인해야 고를 수 있음) */}
+                <label className={user ? "Lost-filter-mine" : "Lost-filter-mine disabled"} title={user ? undefined : "로그인하면 고를 수 있어요"}>
+                    <input type="checkbox" checked={mine} disabled={!user} onChange={() => change(() => setOnlyMine(!onlyMine))} />
+                    내 반려동물만
+                </label>
+            </div>
+
+            <p className="Lost-count">
+                찾는 중 <strong>{current?.list ? `${list.length.toLocaleString()}마리` : "…"}</strong> · 최근 실종일 순
+            </p>
+
+            {/* ===== 실종 목록 ===== */}
+            {!current ? (
+                <DataState type="loading" message="실종정보를 불러오고 있어요…" />
+            ) : current.error ? (
+                <DataState type="error" />
+            ) : list.length === 0 ? (
+                <DataState type="empty" message={mine ? "내가 등록한 실종 중에 찾는 중인 아이가 없어요" : "이 조건의 실종정보가 없어요"} />
             ) : (
-                /* ===== 실종등록 탭: 제목 + 실종 등록 폼 (왼쪽 정렬) ===== */
-                <div className="Lost-register">
-                    <div className="Lost-head">
-                        <div>
-                            <h1>실종 등록</h1>
-                            <p>사진과 특징을 자세히 적을수록 아이를 빨리 찾을 수 있어요</p>
-                        </div>
-                    </div>
-
-                    {/* TODO: 실종 등록 기능은 로그인 기능(백엔드) 생성 후 */}
-                    <form className="Lost-form" onSubmit={(e) => e.preventDefault()}>
-                        <p className="Lost-form-notice">등록은 로그인 후 가능해요</p>
-
-                        {/* TODO: 사진 올리기 기능과 최대 장수는 추후 결정 */}
-                        <div className="Lost-form-upload">
-                            <img src="/img/icons/mypage/lost-camera.svg" alt="" />
-                            <span>사진 올리기 (최대 [N]장)</span>
-                        </div>
-
-                        <div className="Lost-form-row">
-                            <label className="Lost-form-field">
-                                <p>종</p>
-                                <select>
-                                    <option>강아지</option>
-                                    <option>고양이</option>
-                                    <option>기타</option>
-                                </select>
-                            </label>
-                            <label className="Lost-form-field">
-                                <p>품종</p>
-                                {/* TODO: 품종 목록은 공고 데이터 연결 후 추가 */}
-                                <select defaultValue="">
-                                    <option value="">[품종 선택]</option>
-                                </select>
-                            </label>
-                        </div>
-
-                        <label className="Lost-form-field">
-                            <p>실종 위치</p>
-                            {/* TODO: 카카오맵에서 위치 선택 기능 추후 작성 */}
-                            <input type="text" placeholder="[주소 입력]" />
-                        </label>
-                        <label className="Lost-form-field">
-                            <p>실종일</p>
-                            <input type="date" />
-                        </label>
-                        <label className="Lost-form-field">
-                            <p>특징</p>
-                            <textarea rows={3} placeholder="털색, 목줄, 이름에 반응하는지 등" />
-                        </label>
-                        <label className="Lost-form-field">
-                            <p>연락처</p>
-                            <input type="tel" placeholder="[010-0000-0000]" />
-                        </label>
-
-                        <fieldset className="Lost-form-scope">
-                            <legend>연락처 공개 범위</legend>
-                            <label>
-                                <input type="radio" name="scope" />
-                                전체 공개
-                            </label>
-                            <label>
-                                <input type="radio" name="scope" defaultChecked />
-                                로그인 사용자만
-                            </label>
-                        </fieldset>
-
-                        <button type="submit" className="Lost-form-submit">등록하기</button>
-                    </form>
+                <div className="Lost-list">
+                    {list.slice(0, visible).map((post) => (
+                        <LostCard key={post.id} {...lostCardProps(post)} contact={post.contact} large />
+                    ))}
                 </div>
             )}
+            {list.length > visible && (
+                <button type="button" className="Lost-more" onClick={() => setVisible(visible + PAGE_SIZE)}>실종정보 더 보기</button>
+            )}
+        </>
+    )
+}
+
+/* ===== 실종등록 탭: 내 실종 등록(상태 바꾸기) + 등록 양식 ===== */
+const emptyForm = { species: "강아지", place: "", lostDate: "", feature: "", contact: "" }
+
+function LostRegister() {
+    const { user } = useAuth()
+    const navigate = useNavigate()
+    const region = useRegion()
+
+    /* 내 반려동물 (바로 채우기) · 내 실종 등록 (되찾았어요 · 삭제) */
+    const [myPets, setMyPets] = useState<{ userId: number, list: Pet[] } | null>(null)
+    const [pickedPetId, setPickedPetId] = useState<number | null>(null)
+    const [myPosts, setMyPosts] = useState<{ userId: number, list: LostPost[] } | null>(null)
+
+    const userId = user?.id
+    useEffect(() => {
+        if (userId === undefined) return
+        getPets().then((list) => setMyPets({ userId, list })).catch(() => setMyPets({ userId, list: [] }))
+        getLostPosts({ mine: true, all: true }).then((list) => setMyPosts({ userId, list })).catch(() => setMyPosts({ userId, list: [] }))
+    }, [userId])
+    const pets = myPets && myPets.userId === userId ? myPets.list : null
+    const pickedPet = pets?.find((pet) => pet.id === pickedPetId) ?? pets?.[0]
+    const posts = myPosts && myPosts.userId === userId ? myPosts.list : null
+
+    /* ===== 양식 ===== */
+    const [form, setForm] = useState(emptyForm)
+    const [filledPet, setFilledPet] = useState<Pet | null>(null)   // 바로 채운 반려동물 (사진·번호를 같이 보냄)
+    const [photo, setPhoto] = useState<File | null>(null)
+    const [preview, setPreview] = useState<string | null>(null)
+    const [error, setError] = useState<ApiError | null>(null)
+    const [notice, setNotice] = useState("")
+    const [sending, setSending] = useState(false)
+
+    /* 고른 사진 미리보기 주소는 바꾸거나 닫으면 지움 */
+    useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+    const setField = (key: keyof typeof emptyForm, value: string) => setForm((current) => ({ ...current, [key]: value }))
+
+    /* 내 반려동물로 바로 채우기: 종 · 특징 · 사진 (품종·털색은 특징에 직접, 사용자 결정) */
+    const fillFromPet = (pet: Pet) => {
+        setForm((current) => ({ ...current, species: pet.species, feature: pet.feature ?? current.feature }))
+        setFilledPet(pet)
+        setPhoto(null)
+        setPreview(null)
+        setNotice("")
+    }
+
+    const pickPhoto = (file: File | undefined) => {
+        if (!file) return
+        if (file.size > 5 * 1024 * 1024) return setError(new ApiError("사진은 5MB까지 올릴 수 있어요", 400, "photo"))
+        setError(null)
+        setPhoto(file)
+        setPreview(URL.createObjectURL(file))
+    }
+
+    const shownPhoto = preview ?? filledPet?.photo ?? null
+
+    const submit = async (e: FormEvent) => {
+        e.preventDefault()
+        if (!user) return navigate(`/sign?next=${encodeURIComponent("/lost?tab=register")}`)
+        const lostForm: LostForm = {
+            ...form,
+            sidoCode: region.uprCd,
+            sidoName: region.sidoName,
+            sigunguCode: region.orgCd,
+            sigunguName: region.sigunguName,
+            petId: filledPet?.id,
+            usePetPhoto: Boolean(filledPet?.photo) && !photo,
+        }
+        /* 화면에서 먼저 확인 (서버도 한 번 더 확인함) */
+        if (!lostForm.sidoCode) return setError(new ApiError("실종 위치의 시·도를 골라 주세요", 400, "sido"))
+        if (!lostForm.lostDate) return setError(new ApiError("실종일을 골라 주세요", 400, "lostDate"))
+        if (!lostForm.feature.trim()) return setError(new ApiError("특징을 입력해 주세요 (품종·털색·목줄 등)", 400, "feature"))
+        if (!lostForm.contact.trim()) return setError(new ApiError("연락처를 입력해 주세요", 400, "contact"))
+        setError(null)
+        setSending(true)
+        try {
+            const post = await addLostPost(lostForm, photo)
+            setMyPosts((current) => (userId !== undefined ? { userId, list: [post, ...(current?.list ?? [])] } : current))
+            setForm(emptyForm)
+            setFilledPet(null)
+            setPhoto(null)
+            setPreview(null)
+            setNotice("실종 등록을 했어요. 실종정보에 바로 보여요. 꼭 다시 만나길 바라요")
+        } catch (err) {
+            setError(err instanceof ApiError ? err : new ApiError("등록하지 못했어요", 0))
+        } finally {
+            setSending(false)
+        }
+    }
+
+    /* 내 실종 등록: 상태 바꾸기 · 삭제 */
+    const changeStatus = async (post: LostPost, status: LostStatus) => {
+        try {
+            await updateLostStatus(post.id, status)
+            setMyPosts((current) => current && { ...current, list: current.list.map((item) => (item.id === post.id ? { ...item, status } : item)) })
+        } catch (err) {
+            alert(errorText(err, "상태를 바꾸지 못했어요"))
+        }
+    }
+    const remove = async (post: LostPost) => {
+        if (!confirm("이 실종 등록을 삭제할까요? 되돌릴 수 없어요.")) return
+        try {
+            await deleteLostPost(post.id)
+            setMyPosts((current) => current && { ...current, list: current.list.filter((item) => item.id !== post.id) })
+        } catch (err) {
+            alert(errorText(err, "삭제하지 못했어요"))
+        }
+    }
+
+    const fieldError = (field: string) => (error?.field === field ? error.message : undefined)
+
+    return (
+        <div className="Lost-register">
+            {/* ===== 내 실종 등록 (되찾았어요 · 집으로 돌아왔어요 · 삭제) ===== */}
+            {user && posts && posts.length > 0 && (
+                <section className="Lost-mine">
+                    <h2>내 실종 등록</h2>
+                    <div className="Lost-mine-list">
+                        {posts.map((post) => (
+                            <LostCard key={post.id} {...lostCardProps(post)} large>
+                                <div className="Lost-mine-buttons">
+                                    {post.status === "lost" ? (
+                                        <button type="button" className="found" onClick={() => changeStatus(post, "found")}>되찾았어요 · 집으로 돌아왔어요</button>
+                                    ) : (
+                                        <button type="button" onClick={() => changeStatus(post, "lost")}>다시 찾는 중으로</button>
+                                    )}
+                                    <button type="button" className="delete" onClick={() => remove(post)}>삭제</button>
+                                </div>
+                            </LostCard>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            <form className="Lost-form" onSubmit={submit}>
+                {/* 내 반려동물로 바로 채우기 (로그인 · 반려동물 등록 여부에 따라 안내가 다름) */}
+                {!user ? (
+                    <p className="Lost-form-notice">
+                        등록은 로그인 후 가능해요 · <Link to={`/sign?next=${encodeURIComponent("/lost?tab=register")}`}>로그인하기</Link>
+                    </p>
+                ) : !pets ? (
+                    <p className="Lost-form-notice">내 반려동물을 불러오고 있어요…</p>
+                ) : pets.length === 0 ? (
+                    <p className="Lost-form-notice">
+                        마이페이지에 반려동물을 등록해 두면 바로 채울 수 있어요 · <Link to="/mypage">반려동물 등록하기</Link>
+                    </p>
+                ) : (
+                    <div className="Lost-form-mypet">
+                        <p>내 반려동물을 잃어버렸나요?</p>
+                        <div>
+                            {pets.length > 1 && (
+                                <select aria-label="내 반려동물" value={pickedPet?.id ?? ""} onChange={(e) => setPickedPetId(Number(e.target.value))}>
+                                    {pets.map((pet) => <option key={pet.id} value={pet.id}>{pet.name}</option>)}
+                                </select>
+                            )}
+                            <button type="button" onClick={() => pickedPet && fillFromPet(pickedPet)}>
+                                {pets.length > 1 ? "이 아이로 바로 채우기" : `${pickedPet?.name}(으)로 바로 채우기`}
+                            </button>
+                        </div>
+                        {filledPet && <span>{filledPet.name}의 정보를 채웠어요. 실종 위치·실종일·연락처를 입력해 주세요</span>}
+                    </div>
+                )}
+                {notice && <p className="Lost-form-done">{notice}</p>}
+
+                {/* 사진 1장 (안 올리면 바로 채운 반려동물 사진을 씀) */}
+                <label className="Lost-form-upload">
+                    {shownPhoto ? (
+                        <img className="Lost-form-photo" src={shownPhoto} alt="실종 사진 미리보기" />
+                    ) : (
+                        <>
+                            <img src="/img/icons/mypage/lost-camera.svg" alt="" />
+                            <span>사진 올리기 (1장 · 5MB까지)</span>
+                        </>
+                    )}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
+                </label>
+                {fieldError("photo") && <p className="Lost-form-error">{fieldError("photo")}</p>}
+
+                <label className="Lost-form-field">
+                    <p>종</p>
+                    <select value={form.species} onChange={(e) => setField("species", e.target.value)}>
+                        <option>강아지</option>
+                        <option>고양이</option>
+                        <option>기타</option>
+                    </select>
+                </label>
+
+                {/* 실종 위치: 시·도 · 시·군·구 + 자세한 위치 (사용자 요청) */}
+                <div className="Lost-form-field">
+                    <p>실종 위치</p>
+                    <div className="Lost-form-row">
+                        <select aria-label="시·도" value={region.uprCd} onChange={(e) => region.selectSido(e.target.value)}>
+                            <option value="">시·도 선택</option>
+                            {region.sidoList.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
+                        </select>
+                        <select aria-label="시·군·구" value={region.orgCd} onChange={(e) => region.selectSigungu(e.target.value)} disabled={!region.uprCd}>
+                            <option value="">시·군·구 선택</option>
+                            {region.sigunguItems.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
+                        </select>
+                    </div>
+                    {/* TODO: 카카오맵에서 위치 고르기는 지도 연결 때 */}
+                    <input type="text" maxLength={100} placeholder="자세한 위치 · 예) OO공원 정문 앞" value={form.place} onChange={(e) => setField("place", e.target.value)} />
+                    {fieldError("sido") && <span className="Lost-form-error">{fieldError("sido")}</span>}
+                </div>
+                <label className="Lost-form-field">
+                    <p>실종일</p>
+                    <input type="date" value={form.lostDate} onChange={(e) => setField("lostDate", e.target.value)} />
+                    {fieldError("lostDate") && <span className="Lost-form-error">{fieldError("lostDate")}</span>}
+                </label>
+                <label className="Lost-form-field">
+                    <p>특징</p>
+                    <textarea rows={3} maxLength={300} placeholder="품종, 털색, 목줄, 이름에 반응하는지 등" value={form.feature} onChange={(e) => setField("feature", e.target.value)} />
+                    {fieldError("feature") && <span className="Lost-form-error">{fieldError("feature")}</span>}
+                </label>
+                <label className="Lost-form-field">
+                    <p>연락처</p>
+                    <input type="tel" maxLength={20} placeholder="010-0000-0000" value={form.contact} onChange={(e) => setField("contact", e.target.value)} />
+                    <span className="Lost-form-hint">실종정보에 공개돼요. 보신 분이 바로 연락할 수 있어요</span>
+                    {fieldError("contact") && <span className="Lost-form-error">{fieldError("contact")}</span>}
+                </label>
+
+                {error && !["photo", "sido", "lostDate", "feature", "contact"].includes(error.field ?? "") && (
+                    <p className="Lost-form-error">{error.message}</p>
+                )}
+                <button type="submit" className="Lost-form-submit" disabled={sending}>{sending ? "등록하는 중…" : "등록하기"}</button>
+            </form>
         </div>
     )
 }

@@ -1,8 +1,22 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
-import AnimalCard from "../../components/AnimalCard"
+import { useAuth } from "../../context/authContext"
 import LostCard from "../../components/LostCard"
+import DataState from "../../components/DataState"
+import { getLostPosts, lostCardProps, type LostPost } from "../../api/lost"
+import { MypageEdit, MypageLeave, MypageRegion } from "./MypageAccount"
+import MypageLikes from "./MypageLikes"
+import MypagePets from "./MypagePets"
 import "../../css/Pages/mypage/Mypage.css"
+
+/* 왼쪽 메뉴의 계정 관리 (누르면 오른쪽 내용 칸이 바뀜, 화면은 MypageAccount.tsx) */
+const accountMenus = [
+    { key: "region", name: "지역찾기", to: "/mypage?tab=region" },
+    { key: "edit", name: "회원정보수정", to: "/mypage?tab=edit" },
+]
+
+/* 주소의 ?tab= 로 쓸 수 있는 값 (그 밖의 값이나 없으면 반려동물) */
+const TAB_KEYS = ["pet", "like", "region", "edit", "leave"]
 
 /* 페이지 탭 (?tab=like 이면 선호, 없으면 반려동물) - 왼쪽 메뉴에 들어감 */
 const tabs = [
@@ -10,71 +24,38 @@ const tabs = [
     { key: "like", name: "선호", to: "/mypage?tab=like" },
 ]
 
-/* 반려동물 예시 1마리 (추후 내 반려동물 데이터로 목록을 만들 예정) */
-const pet = {
-    name: "[이름]",
-    info: "[품종] · [나이]살 · [성별] · 입양일 [YYYY.MM.DD]",
-    summary: "체중은 최근 3개월 동안 안정적이에요. 다음 종합백신 접종이 [N]일 남았어요. 지난 진료에서 피부 관련 메모가 있어 2주 뒤 다시 확인해 보세요.",
-}
+/* 반려동물 · 기록은 MypagePets.tsx (서버 연결됨) */
 
-/* 반려동물 현재상태 (시안의 3개만 사용, "실종 중" 추가는 보류) */
-const statusList = [
-    { key: "plan", name: "입양 예정 · 입양까지 D-[N]" },
-    { key: "together", name: "함께하는 중" },
-    { key: "death", name: "사망" },
-]
-
-/* 기록 칩 */
-const recordList = ["접종", "병원 방문", "체중", "메모"]
-
-/* 칩별 기록 표: 열 이름 + 예시 1줄 (추후 기록 데이터로 표를 만들 예정) */
-const recordTables: Record<string, { columns: string[], row: ReactNode[] }> = {
-    "접종": {
-        columns: ["날짜", "접종명", "병원", "다음 예정일"],
-        row: ["[YYYY.MM.DD]", <b key="name">[종합백신 5차]</b>, "[병원명]", <span key="next">D-[N]</span>],
-    },
-    "병원 방문": {
-        columns: ["날짜", "병원", "진료 내용"],
-        row: ["[YYYY.MM.DD]", <b key="hospital">[병원명]</b>, "[진료 내용 · 예) 피부 발진 진료]"],
-    },
-    "체중": {
-        columns: ["날짜", "체중", "변화"],
-        row: ["[YYYY.MM.DD]", <b key="weight">[N]kg</b>, <span key="change">+[0.2]kg</span>],
-    },
-    "메모": {
-        columns: ["날짜", "내용"],
-        row: ["[YYYY.MM.DD]", "[메모 내용]"],
-    },
-}
-
-/* 실종 정보 예시 1개 (Home의 실종 카드와 같은 모양) */
-const lost = {
-    species: "강아지",
-    title: "[품종] · [털색]",
-    info: "[실종 위치 시군구] · [실종일]",
-}
-
-/* 선호 칩 */
-const likeList = ["선호동물", "병원", "보호소"]
-
-/* 선호 동물 예시 1개 (Home의 추천 카드와 같은 모양) */
-const likeAnimal = {
-    species: "강아지",
-    dday: 2,
-    breed: "[품종]",
-    info: "[나이]살 · [성별]",
-    shelter: "[보호소명] · [시군구]",
+/* 마이페이지 실종 상자: 내가 등록한 실종 (찾는 중 + 집으로 돌아온 것, 최근 실종일 순) */
+function MyLost() {
+    const [posts, setPosts] = useState<LostPost[] | null>(null)
+    const [error, setError] = useState(false)
+    useEffect(() => {
+        getLostPosts({ mine: true, all: true }).then(setPosts).catch(() => setError(true))
+    }, [])
+    if (error) return <DataState type="error" />
+    if (!posts) return <DataState type="loading" />
+    if (posts.length === 0) return <DataState type="empty" message="등록한 실종이 없어요. 아이를 잃어버렸다면 실종 등록으로 주변에 알려 주세요" />
+    return (
+        <div className="Mypage-lost-list">
+            {posts.map((post) => {
+                const card = lostCardProps(post)
+                return <LostCard key={post.id} {...card} info={`${card.place} · ${card.date}`} tinted />
+            })}
+        </div>
+    )
 }
 
 function Mypage() {
-    /* TODO: 로그인 상태 관리는 백엔드 서버 생성 후 작성 (비로그인 시 로그인 페이지로 이동) */
+    /* 로그인한 사람 (App.tsx 의 RequireLogin 이 로그인 안 했으면 /sign 으로 보내서 여기서는 항상 있음) */
+    /* (로그아웃은 헤더의 로그아웃 버튼으로, 사용자 결정) */
+    const { user } = useAuth()
     const [searchParams] = useSearchParams()
-    const tab = searchParams.get("tab") === "like" ? "like" : "pet"
+    const tabParam = searchParams.get("tab") ?? ""
+    const tab = TAB_KEYS.includes(tabParam) ? tabParam : "pet"
 
-    /* 화면 선택용 상태 (데이터 연결 전) */
-    const [status, setStatus] = useState("together")
-    const [recordTab, setRecordTab] = useState("접종")
-    const [likeTab, setLikeTab] = useState("선호동물")
+    /* 저장한 지역 (가입 때 고르지 않았으면 안내) */
+    const region = [user?.sidoName, user?.sigunguName].filter(Boolean).join(" ") || "지역을 아직 정하지 않았어요"
 
     return (
         <div className="Mypage">
@@ -84,122 +65,41 @@ function Mypage() {
                     <span className="Mypage-profile-icon">
                         <img src="/img/icons/mypage/profile-paw.svg" alt="" />
                     </span>
-                    {/* TODO: 닉네임·지역은 로그인 기능(백엔드) 생성 후 연결 */}
-                    <b>[닉네임]님</b>
-                    <span>[저장한 지역 시군구]</span>
+                    {/* 로그인한 사람의 닉네임(없으면 아이디)·저장한 지역 */}
+                    <b>{user?.nickname}님</b>
+                    <span>{region}</span>
                 </div>
                 <nav className="Mypage-menu">
-                    {/* TODO: 로그인 기능(백엔드) 생성 후 작성 */}
-                    <button type="button">지역찾기</button>
-                    {/* TODO: 로그인 기능(백엔드) 생성 후 작성 */}
-                    <button type="button">회원정보수정</button>
-                    {/* TODO: 로그인 기능(백엔드) 생성 후 작성 */}
-                    <button type="button" className="Mypage-menu-leave">회원탈퇴</button>
+                    {/* 지역찾기 · 회원정보수정 · 회원탈퇴: 누르면 오른쪽 내용 칸이 바뀜 */}
+                    {accountMenus.map((item) => (
+                        <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
+                            {item.name}
+                        </Link>
+                    ))}
                     {/* 반려동물·선호는 페이지 탭 역할 */}
                     {tabs.map((item) => (
                         <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
                             {item.name}
                         </Link>
                     ))}
+                    {/* 회원탈퇴는 맨 아래 (사용자 결정) */}
+                    <Link to="/mypage?tab=leave" className={`Mypage-menu-leave${tab === "leave" ? " active" : ""}`}>회원탈퇴</Link>
                 </nav>
-                {/* TODO: 로그인 기능(백엔드) 생성 후 작성 */}
-                <button type="button" className="Mypage-logout">로그아웃</button>
             </aside>
 
             <div className="Mypage-content">
-                {tab === "pet" ? (
+                {tab === "region" ? (
+                    <MypageRegion />
+                ) : tab === "edit" ? (
+                    <MypageEdit />
+                ) : tab === "leave" ? (
+                    <MypageLeave />
+                ) : tab === "pet" ? (
                     <>
-                        {/* ===== 반려동물 ===== */}
-                        <section className="Mypage-box Mypage-pet">
-                            <div className="Mypage-pet-head">
-                                <h1>반려동물</h1>
-                                {/* TODO: 반려동물 추가 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                                <button type="button" className="Mypage-line-button">+ 반려동물 추가</button>
-                            </div>
-
-                            <div className="Mypage-pet-card">
-                                {/* 사진 자리: 내 반려동물 사진 */}
-                                <div className="Mypage-pet-photo">
-                                    <p>[반려동물 사진]</p>
-                                </div>
-                                <div className="Mypage-pet-info">
-                                    <div className="Mypage-pet-name">
-                                        <strong>{pet.name}</strong>
-                                        <p>{pet.info}</p>
-                                    </div>
-                                    <div className="Mypage-pet-status">
-                                        <p>현재상태</p>
-                                        {/* TODO: 현재상태 저장은 백엔드 생성 후 작성 */}
-                                        <div role="radiogroup">
-                                            {statusList.map((item) => (
-                                                <button
-                                                    type="button"
-                                                    role="radio"
-                                                    aria-checked={status === item.key}
-                                                    key={item.key}
-                                                    className={status === item.key ? `${item.key} active` : item.key}
-                                                    onClick={() => setStatus(item.key)}
-                                                >
-                                                    {item.name}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="Mypage-pet-ai">
-                                    <b><img src="/img/icons/mypage/sparkle.svg" alt="" />AI 건강상태 요약</b>
-                                    {/* TODO: AI 요약은 기록 데이터 연결 후 생성 */}
-                                    <p>{pet.summary}</p>
-                                    <span>기록란을 바탕으로 만든 요약이에요 · 수의사 진료를 대체하지 않아요</span>
-                                    <Link to="/ai">AI에게 더 묻기 →</Link>
-                                </div>
-                            </div>
-
-                            <div className="Mypage-record">
-                                <div className="Mypage-record-head">
-                                    <div className="Mypage-chips" role="tablist">
-                                        {recordList.map((item) => (
-                                            <button
-                                                type="button"
-                                                role="tab"
-                                                aria-selected={recordTab === item}
-                                                key={item}
-                                                className={recordTab === item ? "active" : ""}
-                                                onClick={() => setRecordTab(item)}
-                                            >
-                                                {item}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    {/* TODO: 기록 추가 기능은 로그인 기능(백엔드) 생성 후 작성 */}
-                                    <button type="button" className="Mypage-line-button">+ 기록 추가</button>
-                                </div>
-                                {/* 선택한 칩에 맞춰 표의 열과 예시 줄이 바뀜 */}
-                                {/* TODO: 기록 저장·불러오기는 백엔드 생성 후 */}
-                                {/* 모바일에서 표가 넘치면 이 상자 안에서만 가로 스크롤 */}
-                                <div className="Mypage-record-scroll">
-                                    <table className="Mypage-record-table">
-                                        <thead>
-                                            <tr>
-                                                {recordTables[recordTab].columns.map((column) => (
-                                                    <th key={column}>{column}</th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                {recordTables[recordTab].row.map((cell, index) => (
-                                                    <td key={index}>{cell}</td>
-                                                ))}
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </section>
+                        {/* ===== 반려동물 (추가·수정·삭제·현재상태·기록, 화면은 MypagePets.tsx) ===== */}
+                        <MypagePets />
 
                         {/* ===== 실종 (시안의 "선호" 자리를 실종으로 바꿈) ===== */}
-                        {/* TODO: 실종 데이터 연계는 추후 필요시 수정 */}
                         <section className="Mypage-box Mypage-lost">
                             <div className="Mypage-section-head">
                                 <div>
@@ -208,44 +108,12 @@ function Mypage() {
                                 </div>
                                 <Link to="/lost?tab=register" className="Mypage-line-button">실종 등록하기</Link>
                             </div>
-                            <div className="Mypage-lost-list">
-                                <LostCard species={lost.species} title={lost.title} info={lost.info} tinted />
-                            </div>
+                            <MyLost />
                         </section>
                     </>
                 ) : (
-                    /* ===== 선호 ===== */
-                    <section className="Mypage-box Mypage-like">
-                        <div className="Mypage-like-head">
-                            <h1>선호</h1>
-                            <div className="Mypage-chips" role="tablist">
-                                {likeList.map((item) => (
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={likeTab === item}
-                                        key={item}
-                                        className={likeTab === item ? "active" : ""}
-                                        onClick={() => setLikeTab(item)}
-                                    >
-                                        {item}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        {/* TODO: 병원·보호소 칩을 누르면 찜한 병원·보호소 목록으로 바꿈 (데이터 연결 후) */}
-                        <div className="Mypage-like-list">
-                            {/* TODO: 카드를 누르면 동물세부(/animal/:id)로 이동 (id는 데이터 연결 후) */}
-                            <AnimalCard
-                                species={likeAnimal.species}
-                                dday={likeAnimal.dday}
-                                breed={likeAnimal.breed}
-                                info={likeAnimal.info}
-                                shelter={likeAnimal.shelter}
-                                tinted
-                            />
-                        </div>
-                    </section>
+                    /* ===== 선호 (찜한 동물·병원·보호소, 화면은 MypageLikes.tsx) ===== */
+                    <MypageLikes />
                 )}
             </div>
         </div>

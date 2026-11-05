@@ -10,6 +10,7 @@ import { breedCounts, ddayOf, matchesFilter, toCard, upkindCode, type AnimalItem
 import { distanceKm, distanceText, type ShelterInfo } from "../../utils/shelter"
 import { getMyLocation, type MyLocation } from "../../utils/location"
 import "../../css/Pages/animal/Animal.css"
+import LikeButton from "../../components/LikeButton"
 
 /* 한 페이지에 보여줄 동물 수 (4열 × 3줄) */
 const PAGE_SIZE = 12
@@ -407,10 +408,13 @@ function Animal() {
                                             <p>조건에 맞는 아이</p>
                                             <b>{group.items.length.toLocaleString()}마리</b>
                                         </div>
-                                        {/* TODO: 보호소 선호(찜) 기능 */}
-                                        <button className="Animal-group-like" aria-label="보호소 선호">
-                                            <img src="/img/icons/facility/heart-filled.svg" alt="" />
-                                        </button>
+                                        {/* 보호소 찜 (마이페이지 선호 > 보호소) */}
+                                        <LikeButton
+                                            kind="shelter"
+                                            id={group.careRegNo}
+                                            data={{ name: group.careNm, area: group.orgNm }}
+                                            className="Animal-group-like"
+                                        />
                                         <Link to={`/shelter/${group.careRegNo}`} className="Animal-group-button">이 보호소 동물만 보기</Link>
                                         <button className="Animal-group-button" onClick={() => toggleGroup(group.careRegNo)}>
                                             {open ? "접기 ▲" : "펼치기 ▼"}
@@ -421,7 +425,7 @@ function Animal() {
                                         <div className="Animal-group-list">
                                             {group.items.slice(0, GROUP_CARDS).map((item) => {
                                                 const card = toCard(item)
-                                                return <AnimalCard key={item.desertionNo} to={card.to} photo={card.photo} dday={card.dday} breed={card.breed} info={card.info} status={card.status} compact />
+                                                return <AnimalCard key={item.desertionNo} to={card.to} photo={card.photo} dday={card.dday} breed={card.breed} info={card.info} status={card.status} animal={card.animal} compact />
                                             })}
                                         </div>
                                     )}

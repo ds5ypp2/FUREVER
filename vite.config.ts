@@ -28,13 +28,27 @@ export default defineConfig(({ mode }) => {
             (path.includes('?') ? '&' : '?') + 'serviceKey=' + serviceKey,
         },
         // 동물보호센터 정보 조회 서비스 (보호소 주소·운영시간·휴무일·위치): /api/shelter/shelterInfo_v2?조건
-        // TODO: 보호소찾기·보호소세부 화면 연결은 다음 단계
         '/api/shelter': {
           target: 'https://apis.data.go.kr',
           changeOrigin: true,
           rewrite: (path) =>
             path.replace(/^\/api\/shelter/, '/1543061/animalShelterSrvc_v2') +
             (path.includes('?') ? '&' : '?') + 'serviceKey=' + serviceKey,
+        },
+        // 행정안전부 동물병원 조회 서비스 (병원 이름·주소·전화·영업상태·좌표): /api/hospital/기능이름?조건
+        '/api/hospital': {
+          target: 'https://apis.data.go.kr',
+          changeOrigin: true,
+          rewrite: (path) =>
+            path.replace(/^\/api\/hospital/, '/1741000/animal_hospitals') +
+            (path.includes('?') ? '&' : '?') + 'serviceKey=' + serviceKey,
+        },
+        // 그 밖의 /api (로그인, 회원가입 …) → 우리 API 서버 (FUREVER/server, 4000번)
+        // ※ 반드시 맨 마지막: 위의 /api/animal, /api/shelter, /api/hospital 이 먼저 걸러지도록 (위에서부터 처음 맞는 규칙을 씀)
+        // TODO: 공공데이터 키도 나중에 server/.env 로 옮기면 위 세 규칙을 지우고 이것 하나만 남김
+        '/api': {
+          target: 'http://localhost:4000',
+          changeOrigin: true,
         },
       },
     },

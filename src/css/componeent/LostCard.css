@@ -117,6 +117,38 @@
     text-overflow: ellipsis;
 }
 
+/* 사진 (있으면 자리를 꽉 채움) */
+.LostCard-photo{
+    overflow: hidden;
+}
+
+.LostCard-img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 집으로 돌아왔어요 (배지 초록) */
+.LostCard.found .LostCard-text >span,
+.LostCard.large.found .LostCard-photo >span{
+    background-color: #dff5e9;
+    color: #1e5a3c;
+}
+
+/* 연락하기 (큰 카드, 누르면 전화) */
+.LostCard-contact{
+    margin-top: 4px;
+    min-height: 40px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #ff4d8d;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+}
+
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
 @media (max-width: 800px){
     .LostCard.large .LostCard-photo{

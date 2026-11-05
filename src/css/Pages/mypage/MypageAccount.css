@@ -1,0 +1,224 @@
+/* ===== 마이페이지 계정 관리 (지역찾기 · 회원정보수정 · 회원탈퇴) =====
+   흰 상자(.Mypage-box)는 Mypage.css, 입력칸 모양은 회원가입(Sign.css)과 같게 맞춤 */
+
+.Account-head{
+    display: flex;
+        flex-direction: column;
+    gap: 8px;
+}
+
+.Account-head >h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 34px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+/* 같은 화면의 둘째 상자 제목 (비밀번호 변경) */
+.Account-head >h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.Account-head >p{
+    font-size: 15px;
+    color: #707075;
+}
+
+/* 입력칸 묶음 (넓은 화면에서도 칸이 너무 길지 않게) */
+.Account-form{
+    display: flex;
+        flex-direction: column;
+    gap: 18px;
+    max-width: 520px;
+}
+
+/* 라벨 + 입력 + 안내문 */
+.Account-field{
+    display: flex;
+        flex-direction: column;
+    gap: 6px;
+}
+
+.Account-field >p{
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+.Account-field >input,
+.Account-region >select{
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    background-color: #fff5f8;
+    border: 1px solid #ffb6d1;
+        border-radius: 16px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    outline: none;
+}
+
+.Account-field >input::placeholder{
+    color: #757575;
+}
+
+.Account-field >input:focus,
+.Account-region >select:focus{
+    border-color: #ff4d8d;
+}
+
+/* 바꿀 수 없는 칸 (아이디) */
+.Account-field >input:disabled{
+    background-color: #f3f3f5;
+    border-color: #e4e4e8;
+    color: #707075;
+}
+
+.Account-field >span{
+    font-size: 12px;
+    color: #707075;
+}
+
+/* 칸 오류 (붉은 글씨 + 붉은 테두리) */
+.Account-field >span.error{
+    color: #e53935;
+}
+
+.Account-field >input.error,
+.Account-field >input.error:focus{
+    border-color: #e53935;
+}
+
+/* 지역 선택 (시·도 / 시·군·구) */
+.Account-region{
+    display: flex;
+    gap: 8px;
+}
+
+.Account-region >select{
+    flex: 1;
+    min-width: 0;
+    padding: 0 30px 0 14px;      /* 오른쪽은 화살표 자리 */
+    appearance: none;
+    background: #fff5f8 url("/img/icons/chevron-down.svg") no-repeat right 14px center;
+    cursor: pointer;
+}
+
+.Account-region >select:disabled{
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* 저장 결과 안내 (성공 초록, 실패 빨강) */
+.Account-notice{
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.Account-notice.ok{
+    background-color: #dff5e9;
+    color: #1e5a3c;
+}
+
+.Account-notice.error{
+    background-color: #fdecec;
+    color: #e53935;
+}
+
+/* 저장 버튼 (분홍 알약, 왼쪽 정렬) */
+.Account-submit{
+    align-self: flex-start;
+    min-width: 160px;
+    min-height: 50px;
+    padding: 0 28px;
+    background-color: #ff4d8d;
+    border: none;
+        border-radius: 25px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+}
+
+/* 탈퇴 버튼은 흰 바탕 빨강 테두리 (분홍 저장 버튼과 구분, 실수로 누르지 않게) */
+.Account-submit.leave{
+    background-color: #fff;
+    border: 1px solid #e53935;
+    color: #e53935;
+}
+
+.Account-submit:disabled{
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* 탈퇴 안내 상자 */
+.Account-warning{
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+    padding: 18px 20px;
+    background-color: #fff5f8;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5a5a60;
+}
+
+.Account-warning >b{
+    font-size: 15px;
+    color: #c2185b;
+}
+
+.Account-warning >ul{
+    padding-left: 18px;
+    list-style: disc;
+}
+
+/* 동의 체크 */
+.Account-check{
+    display: flex;
+        align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+.Account-check >input{
+    width: 18px;
+    height: 18px;
+    accent-color: #ff4d8d;
+    cursor: pointer;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) ===== */
+@media (max-width: 800px){
+    .Account-head >h1{
+        font-size: 26px;
+    }
+
+    .Account-head >h2{
+        font-size: 22px;
+    }
+
+    .Account-head >p{
+        font-size: 14px;
+    }
+
+    .Account-form{
+        max-width: none;
+    }
+
+    /* 버튼은 가로 전체 */
+    .Account-submit{
+        align-self: stretch;
+    }
+}

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link, useParams } from "react-router"
 import DataState from "../../components/DataState"
+import LikeButton from "../../components/LikeButton"
 import { findAnimal, neighborAnimals } from "../../api/animal"
 import {
     ageText, breedText, dateText, ddayOf, ddayText, isUrgent, neuterText, noticeProgress,
@@ -95,10 +96,8 @@ function AnimalDetail() {
                             <p>{ageText(animal.age)} · {sexText(animal.sexCd)} · {weightText(animal.weight)} · {animal.colorCd}</p>
                         </div>
                         <div className="AnimalDetail-name-buttons">
-                            {/* TODO: 선호(찜) 기능 */}
-                            <button className="like" aria-label="선호">
-                                <img src="/img/icons/heart-outline.svg" alt="" />
-                            </button>
+                            {/* 찜 (동물 카드의 하트와 같이 바뀜) */}
+                            <LikeButton kind="animal" id={animal.desertionNo} data={animal} className="like" />
                             {/* TODO: 공유 기능 (링크 복사 등) */}
                             <button aria-label="공유">
                                 <img src="/img/icons/animal/share.svg" alt="" />

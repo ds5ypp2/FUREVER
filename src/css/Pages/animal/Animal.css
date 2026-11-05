@@ -10,10 +10,11 @@
 }
 
 /* ===== 제목 ===== */
+/* 제목 아래 줄에 "전국 N마리" (보호소찾기의 설명 문구와 같은 자리 · 크기, 마릿수만 진하게 — 사용자 결정) */
 .Animal-title{
     display: flex;
-        align-items: baseline;
-    gap: 12px;
+        flex-direction: column;
+    gap: 6px;
 }
 
 .Animal-title >h1{
@@ -24,7 +25,7 @@
 }
 
 .Animal-title >p{
-    font-size: 16px;
+    font-size: 15px;
     color: #707075;
 }
 
@@ -398,10 +399,6 @@
         font-size: 17px;
     }
 
-    .Animal-title{
-        flex-wrap: wrap;
-        gap: 4px 10px;
-    }
 
     .Animal-title >h1{
         font-size: 30px;

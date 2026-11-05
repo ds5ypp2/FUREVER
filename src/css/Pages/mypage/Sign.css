@@ -46,7 +46,33 @@
     font-weight: 700;
 }
 
-.Sign-card >h1{
+/* 입력칸을 묶는 form: 상자를 만들지 않고 안의 칸들이 카드(.Sign-card)의 줄 간격을 그대로 씀 */
+.Sign-form{
+    display: contents;
+}
+
+/* 안내·오류 문구 (가입 완료 안내는 초록, 오류는 빨강) */
+.Sign-message{
+    padding: 10px 14px;
+    background-color: #dff5e9;
+    border-radius: 14px;
+    font-size: 14px;
+    text-align: center;
+    color: #1e5a3c;
+}
+
+.Sign-message.error{
+    background-color: #fdecec;
+    color: #e53935;
+}
+
+/* 보내는 중에는 버튼을 누를 수 없음 */
+.Sign-submit:disabled{
+    opacity: 0.6;
+    cursor: default;
+}
+
+.Sign-form >h1{
     margin-top: 8px;
     font-family: 'Jua', sans-serif;
     font-size: 32px;
@@ -244,7 +270,7 @@
         border-radius: 28px;
     }
 
-    .Sign-card >h1{
+    .Sign-form >h1{
         font-size: 26px;
     }
 

@@ -1,0 +1,215 @@
+# FUREVER API 명세서
+
+- 서버: `FUREVER/server/server.js` (Express, 포트 **4000**)
+- 실행: `server` 폴더에서 `npm run dev` (화면은 FUREVER 폴더에서 따로 `npm run dev`, 5173)
+- 프론트에서 호출: `fetch('/api/...')` → Vite proxy가 `localhost:4000`으로 전달 (`vite.config.ts`, `/api/animal`·`/api/shelter`는 공공데이터로 따로 감)
+- 프론트 쪽 호출 함수: `src/api/auth.ts` (Part 1), `src/api/pets.ts` (Part 2), `src/api/favorites.ts` (Part 3), `src/api/account.ts` (Part 5)
+- 요청/응답 형식: JSON (`Content-Type: application/json`)
+- 로그인 상태는 세션 쿠키 **`furever.sid`** 로 유지 (예전 kanu의 `connect.sid`와 달라서 섞이지 않음). 세션은 DB `sessions` 표에 저장 → 서버를 다시 켜도 로그인 유지, 하루 동안 요청이 없으면 만료. 쿠키는 HttpOnly + SameSite=Lax
+- 🔒 표시 API는 로그인 필수 (안 했으면 `401 { "message": "로그인이 필요합니다" }`)
+- DB 구조 전체: **schema.sql** (HeidiSQL에서 한 번 실행 → `furever` 데이터베이스 + 표)
+- **공통 오류** (server.js 맨 끝의 오류 처리기)
+  - 요청 JSON이 깨짐 → `400 { "message": "요청 형식이 올바르지 않습니다" }`
+  - 없는 API 주소 → `404 { "message": "없는 API 주소입니다" }`
+  - 그 밖의 예상 못 한 오류 → `500 { "message": "서버에 문제가 생겼습니다…" }` (자세한 원인은 서버 터미널에만)
+- 입력칸 오류는 `{ "field": "칸 이름", "message": "문구" }` 모양 → 화면이 그 칸 아래에 붉은 글씨로 보여줌
+
+**목차**
+- [Part 1. 회원가입 · 로그인](#part-1-회원가입--로그인) (`routes/auth.js`) — check-id / check-email / signup / login / me / logout
+- [Part 5. 내 정보 (마이페이지 계정 관리)](#part-5-내-정보-마이페이지-계정-관리) (`routes/account.js`) — 내 정보 / 지역찾기 / 회원정보수정 / 비밀번호 변경 / 회원탈퇴
+- [Part 3. 찜(선호)](#part-3-찜선호) (`routes/favorites.js`) — 목록 / 찜하기 / 해제
+- [Part 7. 동물병원 목록](#part-7-동물병원-목록) (`routes/facilities.js`, `hospitalCache.js`)
+- [Part 2. 반려동물 · 기록](#part-2-반려동물--기록) (`routes/pets.js`)
+- [Part 4. 실종 등록 · 실종정보](#part-4-실종-등록--실종정보) (`routes/lost.js`)
+- TODO: Part 6 AI
+
+---
+
+# Part 1. 회원가입 · 로그인
+
+## DB: `users` 표
+
+| 칸 | 타입 | 설명 |
+|---|---|---|
+| id | INT, PK, 자동증가 | 회원 번호 |
+| username | VARCHAR(16), UNIQUE | 아이디 (영문, 숫자 4~16자) |
+| password | VARCHAR(255) | bcrypt 암호화된 비밀번호 |
+| email | VARCHAR(100), UNIQUE | 이메일 |
+| nickname | VARCHAR(20), NULL 허용 | 닉네임 (없으면 아이디로 표시) |
+| sido_code / sido_name | VARCHAR, NULL 허용 | 저장한 지역 시·도 (공공데이터 sido_v2 코드·이름) |
+| sigungu_code / sigungu_name | VARCHAR, NULL 허용 | 저장한 지역 시·군·구 |
+| agree_location | TINYINT(1), 기본 0 | 위치정보 이용 동의 (선택) |
+| role | VARCHAR(10), 기본 'user' | user / admin |
+| created_at | DATETIME | 가입일 (자동) |
+
+## GET `/api/check-id?username=hong`
+- 응답: `{ "exists": true }` / `{ "exists": false }`
+
+## GET `/api/check-email?email=a@b.com`
+- 응답: `{ "exists": true }` / `{ "exists": false }`
+
+## POST `/api/signup`
+- 요청
+  ```json
+  {
+    "username": "hong12", "password": "abcd123!", "email": "a@b.com",
+    "sidoCode": "6110000", "sidoName": "서울특별시", "sigunguCode": "3220000", "sigunguName": "강남구",
+    "agreeTerms": true, "agreePrivacy": true, "agreeLocation": false
+  }
+  ```
+  - 지역 4칸은 선택 (안 보내면 비워 둠)
+- 성공: `201 { "ok": true }`
+- 실패
+  - `400 { "field": "agree", ... }` 필수 약관 미동의
+  - `400 { "field": "username" | "password" | "email", ... }` 형식 오류 (비밀번호: 8자 이상 + 영문·숫자·특수문자 모두)
+  - `409 { "field": "username" | "email", "message": "이미 있는 아이디입니다" | "이미 가입된 이메일입니다" }`
+
+## POST `/api/login`
+- 요청: `{ "username": "hong12", "password": "abcd123!" }`
+- 성공: `200 { "id": 1, "username": "hong12", "nickname": "hong12", "role": "user", "sidoName": "서울특별시", "sigunguName": "강남구" }` + 로그인 쿠키
+  - 이 모양을 아래에서 **로그인 정보(User)** 라고 부름 (닉네임이 없으면 아이디, 지역이 없으면 null)
+- 실패: `401 { "message": "아이디 또는 비밀번호가 틀렸습니다" }`
+
+## GET `/api/me`
+- 응답: 로그인했으면 위와 같은 회원 정보, 안 했으면 `null`
+
+## POST `/api/logout`
+- 응답: `{ "ok": true }` (세션 삭제 + 쿠키 지움)
+
+## TODO
+- 아이디·비밀번호 찾기: 메일 발송 방법을 정한 뒤 작성 (예전 kanu는 메일 대신 본인 확인 방식)
+
+---
+
+# Part 5. 내 정보 (마이페이지 계정 관리)
+
+- 파일: `routes/account.js` (server.js 에서 `app.use('/api/account', ...)`)
+- 모두 🔒 로그인 필수. 바꾸는 대상은 항상 **로그인한 나**(세션의 id) — 요청에 id를 보내도 쓰지 않음
+- 화면: 마이페이지 왼쪽 메뉴 → `src/Pages/mypage/MypageAccount.tsx` (`/mypage?tab=region` · `?tab=edit` · `?tab=leave`)
+
+## 🔒 GET `/api/account`
+- 회원정보수정·지역찾기 칸에 처음 채울 값
+- 응답: `{ "username", "nickname" (없으면 null), "email", "sidoCode", "sidoName", "sigunguCode", "sigunguName" }`
+
+## 🔒 PATCH `/api/account/region` — 지역찾기
+- 요청: `{ "sidoCode": "6110000", "sidoName": "서울특별시", "sigunguCode": "3220000", "sigunguName": "강남구" }`
+  - 시·군·구는 빼도 됨, 전부 빼면 저장한 지역을 지움
+- 성공: `200` 바뀐 로그인 정보(User) → 화면은 `setUser` 로 넣어 프로필·메인 "[지역] 기준"을 바로 바꿈
+- 실패: `400 { "message": "시·도를 먼저 골라 주세요" }` (시·도 없이 시·군·구만 보냄)
+
+## 🔒 PATCH `/api/account/profile` — 회원정보수정 (닉네임 · 이메일)
+- 요청: `{ "nickname": "콩이엄마", "email": "a@b.com" }`
+  - 닉네임: 20자까지, 앞뒤 공백 제거, 비우면 null(아이디로 보임), 다른 사람과 같아도 됨
+- 성공: `200` 바뀐 로그인 정보(User) → 헤더 "[닉네임]님"이 바로 바뀜
+- 실패
+  - `400 { "field": "nickname" | "email", ... }` 형식 오류
+  - `409 { "field": "email", "message": "이미 가입된 이메일입니다" }`
+
+## 🔒 PATCH `/api/account/password` — 비밀번호 변경
+- 요청: `{ "currentPassword": "abcd123!", "newPassword": "efgh456@" }`
+- 성공: `200 { "ok": true }` (로그인은 그대로 유지)
+- 실패: `400 { "field": "currentPassword", "message": "지금 비밀번호가 틀렸어요" }` · `400 { "field": "newPassword", ... }` (규칙 위반 또는 지금과 같은 비밀번호)
+
+## 🔒 DELETE `/api/account` — 회원탈퇴
+- 요청: `{ "password": "abcd123!", "agree": true }`
+- 성공: `200 { "ok": true }` (회원 삭제 + 세션 삭제 + 쿠키 지움 = 로그아웃)
+- 실패: `400 { "field": "agree", ... }` 안내 미동의 · `400 { "field": "password", "message": "비밀번호가 틀렸어요" }`
+- 찜(favorites)은 함께 지워짐 (`ON DELETE CASCADE`)
+- TODO: 반려동물·기록·실종 표를 만들 때도 `FOREIGN KEY ... ON DELETE CASCADE` 로 함께 지워지게 (사진 파일도 삭제)
+- TODO: 다른 기기에 남은 세션은 지워지지 않음 → requireLogin 에서 회원이 아직 있는지 확인하는 방법 검토
+
+---
+
+# Part 3. 찜(선호)
+
+- 파일: `routes/favorites.js` (server.js 에서 `app.use('/api/favorites', ...)`), 모두 🔒 로그인 필수
+- 화면: 하트 버튼 `src/components/LikeButton.tsx` (동물 카드·동물세부·보호소별 탭·보호소 카드/패널·보호소세부·병원 카드/패널), 찜 보관함 `src/context/FavoritesProvider.tsx`, 마이페이지 선호 탭 `src/Pages/mypage/MypageLikes.tsx`
+- 로그인 안 하고 하트를 누르면 `/sign?next=지금 주소` (로그인 후 돌아옴)
+
+## DB: `favorites` 표
+| 칸 | 타입 | 설명 |
+|---|---|---|
+| id | INT, PK | 번호 |
+| user_id | INT, FK → users.id (ON DELETE CASCADE) | 누가 |
+| kind | VARCHAR(10) | `animal` / `shelter` / `hospital` |
+| target_id | VARCHAR(40) | 동물 desertionNo / 보호소 careRegNo / 병원 번호 (TODO: 카카오 장소 id, 지금은 예시 `example-1`) |
+| data | MEDIUMTEXT (JSON 글자) | 카드에 보여줄 정보 — 동물·보호소는 공공데이터라 찜한 순간의 값을 저장 |
+| created_at | DATETIME | 찜한 때 |
+- `UNIQUE (user_id, kind, target_id)` → 같은 것을 두 번 찜하지 않음
+
+## 🔒 GET `/api/favorites`
+- 응답: `[{ "kind": "animal", "targetId": "448123", "data": { ...공고 데이터 }, "createdAt": "2026-11-05 15:09:32" }]` (최근 것부터)
+  - data 모양: 동물 = 공고 데이터 전체(AnimalItem), 보호소·병원 = `{ "name", "area", "address"?, "tel"? }`
+
+## 🔒 POST `/api/favorites`
+- 요청: `{ "kind": "shelter", "targetId": "311322200900001", "data": { "name": "…", "area": "…" } }`
+- 성공: `201 { "ok": true }` (이미 찜했으면 data만 새로 고침)
+- 실패: `400 { "message": "찜할 수 없는 종류예요" | "찜할 대상이 올바르지 않아요" | "카드 정보가 너무 커요" }`
+
+## 🔒 DELETE `/api/favorites/:kind/:targetId`
+- 예: `DELETE /api/favorites/animal/448123` → `200 { "ok": true }` (찜하지 않은 것을 지워도 ok)
+
+---
+
+# Part 7. 동물병원 목록
+
+- 왜: 행정안전부 동물병원 API는 한 번 부르는 데 2.5~5.5초 → 서버가 **하루 한 번** 영업 중인 병원 전부(약 5,500곳)를 받아 두고 바로 돌려줌 (약 0.01초)
+- 받는 곳: `hospitalCache.js` — 서버를 켤 때 `cache/hospitals.json` 이 하루 안이면 그것을 쓰고, 아니면 새로 받음 (100곳씩 5개 동시에, 약 5초) + 하루마다 새로 받음
+- 필요: `server/.env` 의 `DATA_GO_KR_KEY` (공공데이터포털에서 "행정안전부_동물_동물병원 조회서비스" 활용신청)
+- 로그인 필요 없음 · 주소가 `/api/hospital…` 로 시작하지 않는 이유: vite.config.ts 의 `/api/hospital`(정부 API 직접) 규칙에 먼저 걸림
+
+## GET `/api/facilities/hospitals?area=서울특별시 강남구`
+- `area`: 주소 앞부분 (빼면 전국)
+- 성공: `200 { "ready": true, "updatedAt": 1762326000000, "items": [{ "id", "name", "address", "area", "tel", "lat", "lng", "allDay" }] }`
+  - `lat`·`lng`: EPSG:5174 좌표를 위도·경도로 바꾼 값 · `allDay`: 이름에 "24시"가 있으면 true · `tel`: 없으면 ""
+- 준비 전(키 없음·받는 중·실패): `503 { "ready": false }` → 화면(`src/api/hospital.ts`)은 정부 API를 직접 부름
+
+---
+
+# Part 2. 반려동물 · 기록
+
+- 파일: `routes/pets.js` (server.js 에서 `app.use('/api/pets', ...)`), 모두 🔒 로그인 필수 · 내 반려동물만 (남의 번호는 404)
+- 화면: 마이페이지 `src/Pages/mypage/MypagePets.tsx`, 실종 등록 "내 반려동물로 바로 채우기" `src/Pages/mypage/Lost.tsx`
+- 사진: `multipart/form-data` 의 `photo` 칸 1장 (jpg·png·webp, 5MB) → `server/uploads` 에 저장, 화면 주소 `/api/uploads/파일이름` (`middleware.js` 의 upload)
+- 삭제하면 기록(`pet_records`)은 ON DELETE CASCADE, 사진 파일도 지움 · 회원탈퇴하면 반려동물·기록·사진 모두 삭제
+
+## DB
+- `pets`: id, user_id(FK), name(20자), species(강아지/고양이/기타), breed, birth_date, sex(M/F/U), color, feature(200자), adopt_date, status(`plan` 입양 예정 / `together` 함께하는 중 — "사망"은 빼고 삭제 버튼으로, 사용자 결정), photo(파일 이름), created_at
+- `pet_records`: id, pet_id(FK), type(`vaccine`/`visit`/`weight`/`memo`), record_date, title(접종명), hospital, content, weight(kg), next_date(다음 접종 예정일), created_at
+
+## 반려동물
+| 주소 | 요청 | 응답 |
+|---|---|---|
+| 🔒 GET `/api/pets` | | `[{ id, name, species, breed, birthDate, sex, color, feature, adoptDate, status, photo }]` (먼저 등록한 순) |
+| 🔒 POST `/api/pets` | form-data: name*, species*, breed, birthDate, sex, color, feature, adoptDate, status, photo(파일) | `201` 반려동물 1마리 |
+| 🔒 PUT `/api/pets/:id` | POST와 같음 + `removePhoto=1`(사진 삭제) · 새 photo를 보내면 교체 | 반려동물 1마리 |
+| 🔒 PATCH `/api/pets/:id/status` | `{ "status": "plan" | "together" }` | `{ ok: true }` |
+| 🔒 DELETE `/api/pets/:id` | | `{ ok: true }` (기록·사진도 삭제) |
+
+- 실패: `400 { field, message }` (이름 없음·20자 넘음, 종, 날짜 모양) · `400 { message: "사진은 5MB까지…" }` · `404` 남의 반려동물
+
+## 기록
+| 주소 | 요청 | 응답 |
+|---|---|---|
+| 🔒 GET `/api/pets/:id/records` | | `[{ id, type, date, title, hospital, content, weight, nextDate }]` (최근 날짜부터) |
+| 🔒 POST `/api/pets/:id/records` | `{ type, date, ... }` 종류별 필수: 접종 title · 병원 방문 hospital · 체중 weight(숫자) · 메모 content | `201` 기록 1개 |
+| 🔒 DELETE `/api/pets/:id/records/:recordId` | | `{ ok: true }` |
+
+---
+
+# Part 4. 실종 등록 · 실종정보
+
+- 파일: `routes/lost.js` · 화면: `src/Pages/mypage/Lost.tsx` (실종정보 · 실종등록), 메인 "최근 실종정보", 마이페이지 실종 상자
+- **목록은 로그인 없이 누구나**, 연락처도 공개 (로그인보다 신고가 중요 — 사용자 결정, 연락처 공개 범위 칸은 뺌)
+- 품종·털색 칸은 없음 → 특징에 직접 (사용자 결정)
+- 내 반려동물로 등록하면 `pet_id` 저장 → `GET /api/pets` 의 `lost: true` → 마이페이지·메인에 "OO가 실종되었어요. 금방 찾으실 수 있을 거예요"
+
+## DB: `lost_posts`
+id, user_id(FK CASCADE), pet_id(FK SET NULL), species, sido_code·sido_name, sigungu_code·sigungu_name, place, lost_date, feature(300자), contact, photo, status(`lost` 찾는 중 / `found` 집으로 돌아왔어요), found_at, created_at
+
+| 주소 | 요청 | 응답 |
+|---|---|---|
+| GET `/api/lost` | `?sido=&sigungu=&species=&mine=1(🔒)&status=all` (기본: 찾는 중만, 최근 실종일 순, 최대 200) | `[{ id, petId, species, sidoName, sigunguName, place, lostDate, feature, contact, photo, status, mine, … }]` |
+| 🔒 POST `/api/lost` | form-data: species*, sidoCode*·sidoName*, sigunguCode·sigunguName, place, lostDate*, feature*, contact*, petId, usePetPhoto=1(반려동물 사진 복사), photo(파일) | `201` 1건 |
+| 🔒 PATCH `/api/lost/:id/status` | `{ "status": "found" | "lost" }` | `{ ok: true }` |
+| 🔒 DELETE `/api/lost/:id` | | `{ ok: true }` (사진도 삭제) |

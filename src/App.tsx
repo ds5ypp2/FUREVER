@@ -3,6 +3,7 @@ import Header from "./Header"
 import Footer from "./Footer"
 import Home from "./Home"
 import ScrollToTop from "./ScrollToTop"
+import RequireLogin from "./components/RequireLogin"
 
 /*마이페이지 */
 import Sign from "./Pages/mypage/Sign"   // 로그인 + 회원가입(탭)
@@ -40,7 +41,7 @@ function App() {
         <Route path="/sign" element={<Sign />} /> {/*로그인 + 회원가입 (회원가입 탭: /sign?tab=signup) · 파일 Sign.tsx와 주소를 맞춤 */}
         <Route path="/login" element={<LoginRedirect />} /> {/*예전 주소 → /sign */}
         <Route path="/find" element={<Find />} /> {/*아이디·비밀번호 찾기 (비밀번호 탭: /find?tab=pw) */}
-        <Route path="/mypage" element={<Mypage />} /> {/*마이페이지 */}
+        <Route path="/mypage" element={<RequireLogin><Mypage /></RequireLogin>} /> {/*마이페이지 (로그인 필요 → 안 했으면 /sign 으로) */}
         <Route path="/lost" element={<Lost />} /> {/*실종 */}
         {/*시설찾기 */}
         <Route path="/shelter" element={<Shelter />} /> {/*보호소 */}
