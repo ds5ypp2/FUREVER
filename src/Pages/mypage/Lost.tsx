@@ -106,7 +106,7 @@ function Lost() {
                     </nav>
                 </>
             ) : (
-                /* ===== 실종등록 탭: 제목 + 실종 등록 폼 (가운데 정렬) ===== */
+                /* ===== 실종등록 탭: 제목 + 실종 등록 폼 (왼쪽 정렬) ===== */
                 <div className="Lost-register">
                     <div className="Lost-head">
                         <div>

@@ -1,0 +1,19 @@
+/* ===== 데이터 상태 안내 (불러오는 중 / 없음 / 오류) ===== */
+/* 목록 칸(grid) 안에 놓여도 한 줄 전체를 차지함 */
+.DataState{
+    grid-column: 1 / -1;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    min-height: 160px;
+    padding: 24px;
+    background-color: #fff;
+    border-radius: 24px;
+    font-size: 15px;
+    text-align: center;
+    color: #707075;
+}
+
+.DataState.error{
+    color: #c2185b;
+}

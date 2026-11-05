@@ -70,6 +70,11 @@
     color: #5a5a60;
 }
 
+/* "지금 [N]마리" 숫자 */
+.Home-hero-text >p:nth-of-type(2) >b{
+    color: #2d2d32;
+}
+
 .Home-hero-text >a{
     display: flex;
         align-items: center;

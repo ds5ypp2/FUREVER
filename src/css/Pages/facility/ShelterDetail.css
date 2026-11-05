@@ -85,6 +85,12 @@
     color: #1e5a3c;
 }
 
+/* 운영 종료 · 오늘 휴무 회색 배지 */
+.ShelterDetail-badges >span.closed{
+    background-color: #f2f2f4;
+    color: #707075;
+}
+
 .ShelterDetail-like{
     flex: 0 0 52px;
     height: 52px;
@@ -274,67 +280,62 @@
     height: 16px;
 }
 
-/* ===== 품종 설명 (제목 줄 + 2×2 칸) ===== */
-.ShelterDetail-breed{
-    display: flex;
-        flex-direction: column;
-    gap: 10px;
-}
-
-.ShelterDetail-breed-head{
-    display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-    gap: 8px;
-}
-
-.ShelterDetail-breed-head >span{
-    padding: 3px 10px;
-    background-color: #ffe0ec;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #c2185b;
-}
-
-.ShelterDetail-breed-head >strong{
-    font-size: 15px;
-    color: #2d2d32;
-}
-
-.ShelterDetail-breed-grid{
-    display: grid;
-        grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-}
-
-.ShelterDetail-breed-grid >div{
-    min-width: 0;
-    display: flex;
-        flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px;
-    background-color: #fff5f8;
-    border-radius: 14px;
-}
-
-.ShelterDetail-breed-grid dt{
-    font-size: 13px;
-    font-weight: 700;
-    color: #c2185b;
-}
-
-.ShelterDetail-breed-grid dd{
-    font-size: 14px;
-    line-height: 1.5;
-    color: #5a5a60;
-}
-
 /* ===== 동물 목록 (카드는 공통 AnimalCard) ===== */
 .ShelterDetail-list{
     display: grid;
         grid-template-columns: repeat(4, 1fr);
     gap: 20px;
+}
+
+/* ===== 페이지 번호 (동물찾기와 같은 모양) ===== */
+.ShelterDetail-pages{
+    display: flex;
+        justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.ShelterDetail-pages >button{
+    width: 44px;
+    height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border: none;
+        border-radius: 50%;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2d2d32;
+    cursor: pointer;
+}
+
+.ShelterDetail-pages >button.active{
+    background-color: #ff4d8d;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* 첫 페이지의 ‹, 마지막 페이지의 › */
+.ShelterDetail-pages >button:disabled{
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ===== 보호소를 찾지 못했을 때 돌아가기 ===== */
+.ShelterDetail-back{
+    align-self: center;
+    min-height: 48px;
+    display: flex;
+        align-items: center;
+    padding: 0 28px;
+    background-color: #fff;
+    border: 2px solid #ff4d8d;
+        border-radius: 24px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2d2d32;
 }
 
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
@@ -412,14 +413,17 @@
         margin-left: 0;
     }
 
-    /* 품종 설명 칸: 320px에서도 2칸 유지 (칸 여백만 줄임) */
-    .ShelterDetail-breed-grid >div{
-        padding: 10px 12px;
-    }
-
     .ShelterDetail-list{
         grid-template-columns: repeat(2, 1fr);
         gap: 12px;
     }
 
+    .ShelterDetail-pages{
+        gap: 4px;
+    }
+
+    .ShelterDetail-pages >button{
+        width: 40px;
+        height: 40px;
+    }
 }

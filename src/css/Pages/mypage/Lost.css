@@ -167,11 +167,10 @@
 }
 
 /* ===== 실종등록 탭: 제목 + 실종 등록 폼 ===== */
-/* 제목과 폼을 같은 폭으로 묶어 가운데 정렬 (제목은 폼 왼쪽 끝에 맞춤) */
+/* 제목과 폼을 같은 폭으로 묶어 왼쪽 정렬 (탭·다른 페이지처럼 왼쪽 끝에 맞춤, 2026-11-05 결정) */
 .Lost-register{
     width: 100%;
     max-width: 672px;
-    margin: 0 auto;
     display: flex;
         flex-direction: column;
     gap: 20px;

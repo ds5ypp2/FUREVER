@@ -31,15 +31,15 @@ const recordList = ["접종", "병원 방문", "체중", "메모"]
 const recordTables: Record<string, { columns: string[], row: ReactNode[] }> = {
     "접종": {
         columns: ["날짜", "접종명", "병원", "다음 예정일"],
-        row: ["[YYYY.MM.DD]", <b>[종합백신 5차]</b>, "[병원명]", <span>D-[N]</span>],
+        row: ["[YYYY.MM.DD]", <b key="name">[종합백신 5차]</b>, "[병원명]", <span key="next">D-[N]</span>],
     },
     "병원 방문": {
         columns: ["날짜", "병원", "진료 내용"],
-        row: ["[YYYY.MM.DD]", <b>[병원명]</b>, "[진료 내용 · 예) 피부 발진 진료]"],
+        row: ["[YYYY.MM.DD]", <b key="hospital">[병원명]</b>, "[진료 내용 · 예) 피부 발진 진료]"],
     },
     "체중": {
         columns: ["날짜", "체중", "변화"],
-        row: ["[YYYY.MM.DD]", <b>[N]kg</b>, <span>+[0.2]kg</span>],
+        row: ["[YYYY.MM.DD]", <b key="weight">[N]kg</b>, <span key="change">+[0.2]kg</span>],
     },
     "메모": {
         columns: ["날짜", "내용"],

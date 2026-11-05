@@ -1,6 +1,6 @@
 import { Link } from "react-router"
 import "./css/componeent/Header.css"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const menus = [
     {title: "마이페이지",
@@ -30,6 +30,18 @@ const menus = [
 
 function Header() {
     const [openMenu, setOpenMenu] = useState<string | null>(null)
+
+    /* 메뉴가 열려 있을 때 메뉴 바깥(헤더 밖 포함)을 누르면 닫기 (휴대폰 터치에서 필요) */
+    const navRef = useRef<HTMLElement>(null)
+    useEffect(() => {
+        if (!openMenu) return
+        const closeOutside = (e: PointerEvent) => {
+            if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenMenu(null)
+        }
+        document.addEventListener("pointerdown", closeOutside)
+        return () => document.removeEventListener("pointerdown", closeOutside)
+    }, [openMenu])
+
     return (
         <header className="header">
             <div className="header-inner">
@@ -37,7 +49,7 @@ function Header() {
                 <Link to="/" className="header-logo">
                     <img src="/img/logo.png" alt="로고" />
                 </Link>
-                <nav>
+                <nav ref={navRef}>
                     <ul className="header-menu">
                         {menus.map((menu) => (
                             <li
@@ -57,7 +69,6 @@ function Header() {
                                         alt=""
                                     />
                                 </button>
-                                {/* TODO: 휴대폰에서 메뉴 바깥을 누르면 드롭다운 닫기 */}
                                 {openMenu === menu.title && (
                                     <ul className="header-dropdown">
                                         {menu.children.map((child) => (

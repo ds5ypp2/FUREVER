@@ -1,61 +1,143 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import AnimalCard from "../../components/AnimalCard"
+import DataState from "../../components/DataState"
+import BreedInfo from "../../components/BreedInfo"
+import { fetchShelter } from "../../api/shelter"
+import { cachedShelterAnimals, fetchAnimals } from "../../api/animal"
+import { breedCounts, matchesFilter, toCard, type AnimalItem } from "../../utils/animal"
+import { adoptTimeText, directionsUrl, holidayText, isOpenNow, openText, type ShelterInfo } from "../../utils/shelter"
 import "../../css/Pages/facility/ShelterDetail.css"
 
-/* 보호소 정보 예시 (추후 보호소 데이터로 교체 예정) */
-const shelter = {
-    name: "[보호소명]",
-    count: "[N]",               // TODO: 보호 중인 마릿수는 데이터 연결 후 실제 숫자로 변경 (배지·"이 보호소의 아이들"에 같이 쓰임)
-    address: "[도로명 주소]",
-    phone: "[000-0000-0000]",
-    hours: "[09:00 ~ 18:00]",
-    days: "[월 ~ 토 · 일요일·공휴일 휴무]",
-}
-
-/* 이 보호소의 동물 예시 1개 (추후 공고 데이터로 목록을 만들 예정) */
-const animal = {
-    id: 1,
-    species: "강아지",
-    dday: 2,
-    breed: "[품종]",
-    info: "[나이]살 · [성별]",
-}
+/* 한 페이지에 보여줄 동물 수 (4열 × 2줄) */
+const PAGE_SIZE = 8
 
 const speciesFilters = ["전체", "강아지", "고양이", "기타"]
 
-/* 품종 설명 예시 (2×2 칸: 크기 / 성격 / 털 빠짐 / 운동량) */
-/* TODO: 품종 설명 데이터는 직접 작성한 품종 데이터(JSON)로 연결 예정 (공공 API에 없음) */
-const breed = {
-    name: "[품종명]",
-    size: "[크기 · 예) 대형]",
-    personality: "[성격 · 예) 온순하고 사람을 좋아함]",
-    shedding: "[털 빠짐 · 예) 많음]",
-    exercise: "[운동량 · 예) 하루 1시간 이상]",
+/* 시간 범위 글자: 00:00 ~ 24:00 → 24시간 */
+function rangeText(start?: string, end?: string) {
+    if (!start || !end) return undefined
+    return start === "00:00" && end === "24:00" ? "24시간" : `${start} ~ ${end}`
 }
 
-/* 품종 설명 칸 순서 (항목이 늘어나면 배열에 추가) */
-const breedItems = [
-    { label: "크기", value: breed.size },
-    { label: "성격", value: breed.personality },
-    { label: "털 빠짐", value: breed.shedding },
-    { label: "운동량", value: breed.exercise },
-]
+/* 영업시간 줄: 평일 (+ 주말 시간이 따로 있으면 주말) */
+function hoursText(info: ShelterInfo) {
+    const week = rangeText(info.weekOprStime, info.weekOprEtime)
+    const weekend = rangeText(info.weekendOprStime, info.weekendOprEtime)
+    if (!week) return "정보 없음"
+    return weekend ? `평일 ${week} · 주말 ${weekend}` : `평일 ${week}`
+}
+
+/* 영업일 줄: 휴무 토요일 · 일요일 (휴무가 없으면 그대로) */
+function closeText(info: ShelterInfo) {
+    const holiday = holidayText(info.closeDay)
+    return holiday === "휴무 없음" || holiday === "연중무휴" ? holiday : `휴무 ${holiday}`
+}
 
 function ShelterDetail() {
-    // TODO: id로 보호소 정보와 동물 목록 불러오기 (데이터 연결 후)
-    const { id } = useParams()
+    /* 주소의 id = 보호소 번호(careRegNo) */
+    const { id = "" } = useParams()
 
-    /* 종 선택 상태 (화면 선택용) */
+    /* ===== 보호소 정보 =====
+       어떤 보호소 번호로 받은 결과인지 같이 저장 → 주소가 바뀌면 자동으로 "불러오는 중" */
+    const [shelter, setShelter] = useState<{ id: string, info?: ShelterInfo, error?: boolean } | null>(null)
+    useEffect(() => {
+        let cancelled = false        // 다른 보호소로 빨리 옮겼을 때 이전 응답은 버림
+        fetchShelter(id)
+            .then((info) => { if (!cancelled) setShelter({ id, info }) })
+            .catch(() => { if (!cancelled) setShelter({ id, error: true }) })
+        return () => { cancelled = true }
+    }, [id])
+
+    /* ===== 이 보호소의 동물 전부 =====
+       보호소찾기·동물찾기 보호소별에서 받아 둔 목록이 있으면 그걸 씀 (추가 호출 없이 바로 보임)
+       없으면(주소로 바로 들어오면) 보호소 번호로 한 번에 전부 받음 (1번 호출)
+       종·품종·페이지는 받은 뒤 화면에서 거르고 자름 (어떤 보호소 번호로 받은 결과인지 같이 저장 → 주소가 바뀌면 "불러오는 중") */
+    const [animals, setAnimals] = useState<{ id: string, items?: AnimalItem[], error?: boolean } | null>(null)
+    useEffect(() => {
+        let cancelled = false
+        cachedShelterAnimals(id)
+            .then((cached) => cached ?? fetchAnimals({ careRegNo: id, numOfRows: 1000 }).then((result) => result.items))
+            .then((items) => { if (!cancelled) setAnimals({ id, items }) })
+            .catch(() => { if (!cancelled) setAnimals({ id, error: true }) })
+        return () => { cancelled = true }
+    }, [id])
+    const current = animals?.id === id ? animals : null       // null = 불러오는 중
+    const allItems = current?.items ?? []
+
+    /* 보호 중 마릿수 (배지 · "이 보호소의 아이들") */
+    const countText = current?.items ? `${allItems.length.toLocaleString()}마리` : "…"
+
+    /* ===== 이 보호소의 아이들 (종 · 품종 · 페이지) ===== */
     const [species, setSpecies] = useState("전체")
+    const [kind, setKind] = useState("")            // 품종 코드 ("" = 전체 품종)
+    const [page, setPage] = useState(1)
+
+    /* 품종 선택칸 목록: 이 보호소에 있는 품종을 마릿수가 많은 순으로 (0마리 품종은 빠짐) */
+    const kindList = breedCounts(allItems, species)
+
+    /* 종·품종으로 거르고 이번 페이지만큼 자름 */
+    const filteredItems = allItems.filter((item) => matchesFilter(item, species, kind))
+    const pageItems = filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+    /* 종을 바꾸면 품종은 처음으로, 1페이지로 */
+    const selectSpecies = (name: string) => {
+        if (name === species) return
+        setSpecies(name)
+        setKind("")
+        setPage(1)
+    }
+
+    const selectKind = (code: string) => {
+        setKind(code)
+        setPage(1)
+    }
+
+    /* 분류 초기화: 종·품종 모두 처음으로 */
+    const resetFilter = () => {
+        setSpecies("전체")
+        setKind("")
+        setPage(1)
+    }
+
+    const kindName = kindList.find((item) => item.kindCd === kind)?.kindNm
+
+    /* 페이지 번호: 지금 페이지 주변 5개만 보여줌 */
+    const totalCount = filteredItems.length
+    const totalPages = Math.max(Math.ceil(totalCount / PAGE_SIZE), 1)
+    const firstPage = Math.max(1, Math.min(page - 2, totalPages - 4))
+    const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, index) => firstPage + index)
+
+    /* ===== 보호소 정보를 받기 전 / 못 찾았을 때 ===== */
+    const loaded = shelter?.id === id ? shelter : null
+    if (!loaded) {
+        return (
+            <div className="ShelterDetail">
+                <DataState type="loading" message="보호소 정보를 불러오고 있어요…" />
+            </div>
+        )
+    }
+    if (loaded.error || !loaded.info) {
+        return (
+            <div className="ShelterDetail">
+                {loaded.error ? (
+                    <DataState type="error" />
+                ) : (
+                    <DataState type="empty" message="보호소 정보를 찾을 수 없어요" />
+                )}
+                <Link to="/shelter" className="ShelterDetail-back">보호소 찾기로 가기</Link>
+            </div>
+        )
+    }
+    const info = loaded.info
+    const adoptTime = adoptTimeText(info)
 
     return (
-        // data-id: 지금은 id를 화면에 쓰지 않아 표시만 해 둠 (데이터 연결 후 삭제)
-        <div className="ShelterDetail" data-id={id}>
+        <div className="ShelterDetail">
             <nav className="ShelterDetail-path" aria-label="경로">
                 <Link to="/shelter">보호소 찾기</Link>
                 <span aria-hidden="true">›</span>
-                <span>{shelter.name}</span>
+                <span>{info.careNm}</span>
             </nav>
 
             {/* ===== 보호소 정보 + 지도 ===== */}
@@ -63,13 +145,12 @@ function ShelterDetail() {
                 <div className="ShelterDetail-info-text">
                     <div className="ShelterDetail-info-head">
                         <div>
-                            {/* 배지 줄 (보호소찾기 패널과 같은 색: 보호 중 분홍, 운영 중 초록) */}
+                            {/* 배지 줄 (보호소찾기 패널과 같은 색: 보호 중 분홍, 운영 중 초록, 운영 종료·휴무 회색) */}
                             <div className="ShelterDetail-badges">
-                                <span className="count">보호 중 {shelter.count}마리</span>
-                                {/* TODO: 운영 중 여부는 현재 시간과 영업시간으로 계산 */}
-                                <span className="open">지금 운영 중</span>
+                                <span className="count">보호 중 {countText}</span>
+                                <span className={isOpenNow(info) ? "open" : "closed"}>{openText(info)}</span>
                             </div>
-                            <h1>{shelter.name}</h1>
+                            <h1>{info.careNm}</h1>
                         </div>
                         {/* TODO: 선호(찜) 기능은 로그인 기능(백엔드) 생성 후 작성 */}
                         <button className="ShelterDetail-like" aria-label="선호">
@@ -78,28 +159,34 @@ function ShelterDetail() {
                     </div>
                     <dl>
                         <dt>현주소</dt>
-                        <dd>{shelter.address}</dd>
+                        <dd>{info.careAddr}</dd>
                         <dt>전화번호</dt>
-                        <dd>{shelter.phone}</dd>
+                        <dd>{info.careTel}</dd>
                         <dt>영업시간</dt>
-                        <dd>{shelter.hours}</dd>
+                        <dd>{hoursText(info)}</dd>
                         <dt>영업일</dt>
-                        <dd>{shelter.days}</dd>
+                        <dd>{closeText(info)}</dd>
+                        {adoptTime && (
+                            <>
+                                <dt>입양 상담</dt>
+                                <dd>{adoptTime}</dd>
+                            </>
+                        )}
                     </dl>
                     <div className="ShelterDetail-buttons">
-                        {/* TODO: tel: 링크 연결 */}
-                        <a href="#" className="ShelterDetail-call">
+                        <a href={`tel:${info.careTel}`} className="ShelterDetail-call">
                             <img src="/img/icons/facility/phone.svg" alt="" />
                             전화걸기
                         </a>
-                        {/* TODO: 카카오맵 길찾기 새 창으로 열기 */}
-                        <a href="#" className="ShelterDetail-route">
+                        {/* 카카오맵 길찾기 (새 창) */}
+                        <a href={directionsUrl(info)} target="_blank" rel="noopener noreferrer" className="ShelterDetail-route">
                             <img src="/img/icons/facility/navigation.svg" alt="" />
                             길찾기
                         </a>
                     </div>
                 </div>
                 {/* 지도 자리: 카카오맵으로 보호소 위치 표시 */}
+                {/* TODO: 카카오맵 API 연결 후 지도 표시 */}
                 <div className="ShelterDetail-map">
                     <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
                     <p>[카카오맵 · 보호소 위치]</p>
@@ -108,10 +195,9 @@ function ShelterDetail() {
 
             {/* ===== 이 보호소의 아이들 ===== */}
             <section className="ShelterDetail-animals">
-                <h2>이 보호소의 아이들 <span>{shelter.count}마리</span></h2>
+                <h2>이 보호소의 아이들 <span>{countText}</span></h2>
 
                 {/* 필터 항목이 늘어날 수 있어 flex-wrap으로 줄바꿈 */}
-                {/* TODO: 필터 동작은 데이터 연결 후 작성 */}
                 <div className="ShelterDetail-filter">
                     {/* 종 언더바 탭 + 바로 옆 품종 선택 (보호소찾기와 같은 줄 구성) */}
                     <div className="ShelterDetail-filter-row">
@@ -120,7 +206,7 @@ function ShelterDetail() {
                                 <button
                                     key={name}
                                     className={species === name ? "active" : ""}
-                                    onClick={() => setSpecies(name)}
+                                    onClick={() => selectSpecies(name)}
                                 >
                                     {name}
                                 </button>
@@ -128,43 +214,52 @@ function ShelterDetail() {
                         </div>
                         <label>
                             품종
-                            <select>
-                                <option>전체 품종</option>
+                            {/* 종(강아지·고양이·기타)을 고르면 그 종의 품종을 고를 수 있음 */}
+                            <select value={kind} onChange={(e) => selectKind(e.target.value)} disabled={species === "전체"}>
+                                <option value="">{species === "전체" ? "종을 먼저 골라 주세요" : "전체 품종"}</option>
+                                {kindList.map((item) => (
+                                    <option key={item.kindCd} value={item.kindCd}>{item.kindNm} ({item.count.toLocaleString()}마리)</option>
+                                ))}
                             </select>
                         </label>
-                        {/* TODO: 분류 초기화 시 품종 선택도 함께 초기화 */}
-                        <button className="ShelterDetail-reset" onClick={() => setSpecies("전체")}>
+                        <button className="ShelterDetail-reset" onClick={resetFilter}>
                             <img src="/img/icons/facility/reset.svg" alt="" />
                             분류 초기화
                         </button>
                     </div>
-                    {/* 품종을 선택하면 크기·성격·털 빠짐·운동량을 2×2 칸으로 보여줌 */}
-                    <div className="ShelterDetail-breed">
-                        <div className="ShelterDetail-breed-head">
-                            <span>품종 설명</span>
-                            <strong>{breed.name}</strong>
-                        </div>
-                        <dl className="ShelterDetail-breed-grid">
-                            {breedItems.map((item) => (
-                                <div key={item.label}>
-                                    <dt>{item.label}</dt>
-                                    <dd>{item.value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </div>
+                    {/* 품종 설명 (공통 컴포넌트) */}
+                    <BreedInfo kindName={kindName} />
                 </div>
 
                 <div className="ShelterDetail-list">
-                    {/* TODO: 동물 id는 데이터 연결 후 */}
-                    <AnimalCard
-                        to={`/animal/${animal.id}`}
-                        species={animal.species}
-                        dday={animal.dday}
-                        breed={animal.breed}
-                        info={animal.info}
-                    />
+                    {!current ? (
+                        <DataState type="loading" />
+                    ) : current.error ? (
+                        <DataState type="error" />
+                    ) : pageItems.length === 0 ? (
+                        <DataState type="empty" />
+                    ) : (
+                        pageItems.map((item) => <AnimalCard key={item.desertionNo} {...toCard(item)} />)
+                    )}
                 </div>
+
+                {/* 페이지 번호 (조건에 맞는 마릿수 ÷ 한 페이지 개수) */}
+                {totalPages > 1 && (
+                    <nav className="ShelterDetail-pages" aria-label="페이지">
+                        <button aria-label="이전 페이지" disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
+                        {pageNumbers.map((number) => (
+                            <button
+                                key={number}
+                                className={number === page ? "active" : ""}
+                                aria-current={number === page ? "page" : undefined}
+                                onClick={() => setPage(number)}
+                            >
+                                {number}
+                            </button>
+                        ))}
+                        <button aria-label="다음 페이지" disabled={page === totalPages} onClick={() => setPage(page + 1)}>›</button>
+                    </nav>
+                )}
             </section>
         </div>
     )

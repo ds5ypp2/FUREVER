@@ -1,83 +1,98 @@
-import { Link } from "react-router"
+import { useState } from "react"
+import { Link, useParams } from "react-router"
+import DataState from "../../components/DataState"
+import { findAnimal, neighborAnimals } from "../../api/animal"
+import {
+    ageText, breedText, dateText, ddayOf, ddayText, isUrgent, neuterText, noticeProgress,
+    sexText, speciesText, statusText, weightText,
+} from "../../utils/animal"
 import "../../css/Pages/animal/AnimalDetail.css"
 
-/* 동물 세부정보 예시 (추후 공고 데이터로 채울 예정) */
-const animal = {
-    species: "강아지",
-    dday: 3,
-    breed: "[품종]",
-    summary: "[나이]살 · [성별] · [체중]kg · [털색]",
-    feature: "[특징 · 예) 사람을 좋아하고 산책할 때 얌전해요]",
-}
-
-/* 정보 표 (2열) */
-const infoList = [
-    { name: "품종", value: "[품종]" },
-    { name: "나이", value: "[나이]살 (추정)" },
-    { name: "성별", value: "[성별] · 중성화 [O/X]" },
-    { name: "건강상태", value: "[건강상태 · 예) 접종 완료]" },
-    { name: "체중", value: "[체중]kg" },
-    { name: "털색", value: "[털색]" },
-]
-
-/* 성격 태그 예시 */
-const tags = ["[성격 태그]", "[성격 태그]"]
-
-/* 구조된 곳 · 공고 정보 예시 */
-const notice = {
-    place: "[구조 위치 · 시군구 동]",
-    date: "[구조일 YYYY.MM.DD]",
-    number: "[시도-시군구-YYYY-NNNNN]",
-    period: "[YYYY.MM.DD] ~ [YYYY.MM.DD]",
-    progress: 78,               /* 공고 기간이 지난 비율(%) */
-}
-
-/* 보호소 정보 예시 */
-const shelter = {
-    name: "[보호소명]",
-    address: "[주소]",
-    phone: "[전화번호]",
-    time: "운영 [영업시간] · [영업일]",
-}
-
 function AnimalDetail() {
-    /* TODO: useParams의 id로 공고 데이터 불러오기 */
+    /* 주소의 동물 고유번호로, 목록에서 받아 둔 공고 데이터를 꺼냄 */
+    /* TODO: 주소로 바로 들어오면(목록을 거치지 않으면) 데이터가 없음 → 공고번호로 다시 찾는 방법은 활용가이드 확인 후 */
+    const { id = "" } = useParams()
+    const animal = findAnimal(id)
+    const { prev, next } = neighborAnimals(id)
+
+    /* 큰 사진으로 보여줄 사진 번호 */
+    const [photoIndex, setPhotoIndex] = useState(0)
+
+    if (!animal) {
+        return (
+            <div className="AnimalDetail">
+                <DataState type="empty" message="공고 정보를 찾을 수 없어요. 동물찾기에서 다시 골라 주세요" />
+                <Link to="/animal" className="AnimalDetail-back">동물찾기로 가기</Link>
+            </div>
+        )
+    }
+
+    const breed = breedText(animal)
+    const dday = ddayOf(animal.noticeEdt)
+    const photos = [animal.popfile1, animal.popfile2].filter((photo): photo is string => Boolean(photo))
+
+    /* 정보 표 (2열) */
+    const infoList = [
+        { name: "품종", value: breed },
+        { name: "나이", value: `${ageText(animal.age)} (${animal.age.replace("(년생)", "년생")})` },
+        { name: "성별", value: `${sexText(animal.sexCd)} · 중성화 ${neuterText(animal.neuterYn)}` },
+        { name: "보호 상태", value: animal.processState },
+        { name: "체중", value: weightText(animal.weight) },
+        { name: "털색", value: animal.colorCd },
+    ]
+
     return (
         <div className="AnimalDetail">
             {/* ===== 경로 표시 ===== */}
             <nav className="AnimalDetail-path" aria-label="현재 위치">
                 <Link to="/animal">동물찾기</Link>
                 <span>›</span>
-                <strong>{animal.breed}</strong>
+                <strong>{breed}</strong>
             </nav>
 
             <div className="AnimalDetail-top">
                 {/* ===== 사진 ===== */}
                 <section className="AnimalDetail-photo">
-                    {/* 사진 자리: 공고의 동물 사진 (TODO: 여러 장 슬라이드는 추후) */}
                     <div className="AnimalDetail-photo-main">
-                        <p>[동물 사진 1 / N]</p>
-                        <span>{animal.species}</span>
+                        {photos.length > 0 ? (
+                            /* 이전글·다음글로 바뀌어 사진 수가 줄면 첫 사진 */
+                            <img src={photos[photoIndex] ?? photos[0]} alt={`${breed} 사진`} />
+                        ) : (
+                            /* 사진 자리: 공고에 사진이 없을 때 */
+                            <p>[동물 사진]</p>
+                        )}
+                        <span>{speciesText(animal)}</span>
                     </div>
-                    {/* 사진 자리: 작은 사진 목록 (TODO: 누르면 큰 사진 바뀌게, 사진 개수만큼 표시) */}
-                    <div className="AnimalDetail-photo-thumbs">
-                        <button className="active" aria-label="사진 보기">[사진]</button>
-                    </div>
+                    {/* 작은 사진을 누르면 큰 사진이 바뀜 */}
+                    {photos.length > 1 && (
+                        <div className="AnimalDetail-photo-thumbs">
+                            {photos.map((photo, index) => (
+                                <button
+                                    key={photo}
+                                    className={index === photoIndex ? "active" : ""}
+                                    aria-label={`사진 ${index + 1} 보기`}
+                                    onClick={() => setPhotoIndex(index)}
+                                >
+                                    <img src={photo} alt="" />
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </section>
 
                 {/* ===== 기본 정보 ===== */}
                 <section className="AnimalDetail-info">
                     <div className="AnimalDetail-badges">
-                        <span className="AnimalDetail-state">아직 입양되지 않았어요</span>
+                        <span className="AnimalDetail-state">{statusText(animal.processState)}</span>
                         {/* 마감 3일 이하는 분홍색으로 강조 */}
-                        <span className={animal.dday <= 3 ? "AnimalDetail-dday urgent" : "AnimalDetail-dday"}>
-                            공고 마감 D-{animal.dday}
+                        <span className={isUrgent(dday) ? "AnimalDetail-dday urgent" : "AnimalDetail-dday"}>
+                            {ddayText(dday, "공고 마감")}
                         </span>
                     </div>
                     <div className="AnimalDetail-name">
                         <div>
-                            <h1>{animal.breed}</h1>
-                            <p>{animal.summary}</p>
+                            <h1>{breed}</h1>
+                            <p>{ageText(animal.age)} · {sexText(animal.sexCd)} · {weightText(animal.weight)} · {animal.colorCd}</p>
                         </div>
                         <div className="AnimalDetail-name-buttons">
                             {/* TODO: 선호(찜) 기능 */}
@@ -98,14 +113,10 @@ function AnimalDetail() {
                             </div>
                         ))}
                     </dl>
+                    {/* 특징 (성격 태그는 API에 없어서 특징 문장만 보여줌) */}
                     <div className="AnimalDetail-feature">
                         <b>특징</b>
-                        <p>{animal.feature}</p>
-                        <div>
-                            {tags.map((tag, index) => (
-                                <span key={index}>{tag}</span>
-                            ))}
-                        </div>
+                        <p>{animal.specialMark || "등록된 특징이 없어요"}</p>
                     </div>
                     <div className="AnimalDetail-guide">
                         <img src="/img/icons/animal/notice.svg" alt="" />
@@ -123,19 +134,21 @@ function AnimalDetail() {
                             <img src="/img/icons/animal/rescue-pin.svg" alt="" />
                         </span>
                         <div>
-                            <b>{notice.place}</b>
-                            <p>{notice.date}</p>
+                            <b>{animal.happenPlace}</b>
+                            <p>{dateText(animal.happenDt)}</p>
                         </div>
                     </div>
                     <div className="AnimalDetail-notice">
                         <h3>공고 정보</h3>
-                        <p><span>공고번호</span><b>{notice.number}</b></p>
-                        <p><span>공고기간</span><b>{notice.period}</b></p>
-                        {/* TODO: 공고 기간으로 진행 막대 비율 계산 */}
+                        <p><span>공고번호</span><b>{animal.noticeNo}</b></p>
+                        <p><span>공고기간</span><b>{dateText(animal.noticeSdt)} ~ {dateText(animal.noticeEdt)}</b></p>
+                        {/* 공고 기간이 지난 비율만큼 막대가 참 */}
                         <div className="AnimalDetail-notice-bar">
-                            <div style={{ width: `${notice.progress}%` }}></div>
+                            <div style={{ width: `${noticeProgress(animal.noticeSdt, animal.noticeEdt)}%` }}></div>
                         </div>
-                        <strong>공고 마감까지 {animal.dday}일 남았어요</strong>
+                        <strong>
+                            {dday > 0 ? `공고 마감까지 ${dday}일 남았어요` : dday === 0 ? "오늘 공고가 마감돼요" : "공고는 끝났지만 아직 보호소에서 가족을 기다리고 있어요"}
+                        </strong>
                     </div>
                 </section>
 
@@ -143,47 +156,53 @@ function AnimalDetail() {
                 <section className="AnimalDetail-shelter">
                     <div className="AnimalDetail-shelter-text">
                         <h2>보호소 위치</h2>
-                        {/* TODO: id는 데이터 연결 후 */}
-                        <Link to="/shelter/1">{shelter.name} ›</Link>
+                        {/* TODO: 보호소세부 페이지 데이터 연결 후 보호소 번호로 이동 */}
+                        <Link to={`/shelter/${animal.careRegNo}`}>{animal.careNm} ›</Link>
                         <div>
-                            <p>{shelter.address}</p>
-                            <p>{shelter.phone}</p>
-                            <p>{shelter.time}</p>
+                            <p>{animal.careAddr}</p>
+                            <p>{animal.careTel}</p>
+                            {/* TODO: 운영시간은 동물보호센터 정보 API 연결 후 */}
                         </div>
                         <div className="AnimalDetail-shelter-buttons">
-                            {/* TODO: tel: 링크 연결 */}
-                            <a href="#" className="call">
+                            <a href={`tel:${animal.careTel}`} className="call">
                                 <img src="/img/icons/animal/phone.svg" alt="" />
                                 전화걸기
                             </a>
-                            {/* TODO: 카카오맵 길찾기 새 창으로 열기 */}
+                            {/* TODO: 카카오맵 길찾기 새 창으로 열기 (주소 → 좌표 변환 후) */}
                             <a href="#">길찾기</a>
                         </div>
                     </div>
-                    {/* 사진 자리: 카카오맵 보호소 위치 지도 */}
+                    {/* 지도 자리: 카카오맵 보호소 위치 (TODO: 카카오맵 API 연결) */}
                     <div className="AnimalDetail-map">
                         <p>[카카오맵 · 보호소 위치]</p>
                     </div>
                 </section>
             </div>
 
-            {/* ===== 이전글 / 다음글 ===== */}
-            {/* TODO: 이전·다음 공고 데이터 연결 후 링크 id 변경 */}
+            {/* ===== 이전글 / 다음글 (마지막으로 본 목록 순서) ===== */}
             <nav className="AnimalDetail-move" aria-label="다른 동물">
-                <Link to="/animal/1">
-                    <span>‹</span>
-                    <div>
-                        <p>이전글</p>
-                        <b>[품종] · [나이]살</b>
-                    </div>
-                </Link>
-                <Link to="/animal/1" className="next">
-                    <div>
-                        <p>다음글</p>
-                        <b>[품종] · [나이]살</b>
-                    </div>
-                    <span>›</span>
-                </Link>
+                {prev ? (
+                    <Link to={`/animal/${prev.desertionNo}`}>
+                        <span>‹</span>
+                        <div>
+                            <p>이전글</p>
+                            <b>{breedText(prev)} · {ageText(prev.age)}</b>
+                        </div>
+                    </Link>
+                ) : (
+                    <div className="empty"></div>
+                )}
+                {next ? (
+                    <Link to={`/animal/${next.desertionNo}`} className="next">
+                        <div>
+                            <p>다음글</p>
+                            <b>{breedText(next)} · {ageText(next.age)}</b>
+                        </div>
+                        <span>›</span>
+                    </Link>
+                ) : (
+                    <div className="empty"></div>
+                )}
             </nav>
         </div>
     )

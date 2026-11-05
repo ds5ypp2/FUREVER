@@ -1,0 +1,63 @@
+/* ===== 품종 설명 (공통 컴포넌트: 제목 줄 + 2×2 칸) ===== */
+.BreedInfo{
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+}
+
+.BreedInfo-head{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 8px;
+}
+
+.BreedInfo-head >span{
+    padding: 3px 10px;
+    background-color: #ffe0ec;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.BreedInfo-head >strong{
+    font-size: 15px;
+    color: #2d2d32;
+}
+
+.BreedInfo-grid{
+    display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.BreedInfo-grid >div{
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px;
+    background-color: #fff5f8;
+    border-radius: 14px;
+}
+
+.BreedInfo-grid dt{
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.BreedInfo-grid dd{
+    font-size: 14px;
+    line-height: 1.5;
+    color: #5a5a60;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+@media (max-width: 800px){
+    /* 320px에서도 2칸 유지 (칸 여백만 줄임) */
+    .BreedInfo-grid >div{
+        padding: 10px 12px;
+    }
+}

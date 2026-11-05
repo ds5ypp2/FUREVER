@@ -4,8 +4,8 @@ import "../../css/Pages/mypage/Sign.css"
 
 /* 페이지 탭 (?tab=signup 이면 회원가입, 없으면 로그인) */
 const tabs = [
-    { key: "login", name: "로그인", to: "/login" },
-    { key: "signup", name: "회원가입", to: "/login?tab=signup" },
+    { key: "login", name: "로그인", to: "/sign" },
+    { key: "signup", name: "회원가입", to: "/sign?tab=signup" },
 ]
 
 /* 약관 동의 항목 */

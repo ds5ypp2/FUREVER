@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router"
+import { Navigate, Route, Routes, useLocation } from "react-router"
 import Header from "./Header"
 import Footer from "./Footer"
 import Home from "./Home"
@@ -22,6 +22,12 @@ import AnimalDetail from "./Pages/animal/AnimalDetail"
 /*AI */
 import Ai from "./Pages/ai/Ai"
 
+/* 예전 주소 /login 으로 들어오면 /sign 으로 옮김 (?tab=signup 같은 뒤쪽 값은 그대로) */
+function LoginRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={`/sign${search}`} replace />
+}
+
 function App() {
 
   return (
@@ -31,7 +37,8 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         {/*마이페이지 */}
-        <Route path="/login" element={<Sign />} /> {/*로그인 + 회원가입 (회원가입 탭: /login?tab=signup) */}
+        <Route path="/sign" element={<Sign />} /> {/*로그인 + 회원가입 (회원가입 탭: /sign?tab=signup) · 파일 Sign.tsx와 주소를 맞춤 */}
+        <Route path="/login" element={<LoginRedirect />} /> {/*예전 주소 → /sign */}
         <Route path="/find" element={<Find />} /> {/*아이디·비밀번호 찾기 (비밀번호 탭: /find?tab=pw) */}
         <Route path="/mypage" element={<Mypage />} /> {/*마이페이지 */}
         <Route path="/lost" element={<Lost />} /> {/*실종 */}

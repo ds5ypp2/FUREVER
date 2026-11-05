@@ -25,8 +25,8 @@ const screens = [
     ["10_AI상담_대화기록", "/ai?tab=history"],
     ["10_AI상담_입양 전", "/ai?tab=adopt"],
     ["11_실종정보", "/lost"],
-    ["12_로그인", "/login"],
-    ["12_회원가입", "/login?tab=signup"],
+    ["12_로그인", "/sign"],
+    ["12_회원가입", "/sign?tab=signup"],
     ["(시안 없음)_아이디 찾기", "/find"],
     ["(시안 없음)_비밀번호 찾기", "/find?tab=pw"],
 ]

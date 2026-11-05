@@ -72,7 +72,7 @@
     cursor: pointer;
 }
 
-/* 회원탈퇴는 작게 */
+/* 회원탈퇴: 다른 메뉴와 같은 15px (2026-11-05 확정), 회색 밑줄로만 구분 */
 .Mypage-menu >button.Mypage-menu-leave{
     padding: 0 16px 10px;
     font-size: 15px;
@@ -252,12 +252,25 @@
     color: #5a5a60;
 }
 
-/* 선택된 상태 (시안의 "함께하는 중" 선택 모양) */
+/* 선택된 상태: 상태마다 색을 다르게 (선택 안 된 버튼은 테두리만)
+   함께하는 중 = 초록 (시안 모양) / 입양 예정 = 분홍 / 사망 = 회색 */
 .Mypage-pet-status button.active{
     background-color: #dff5e9;
     border: 2px solid #2e8b57;
     font-weight: 700;
     color: #1e5a3c;
+}
+
+.Mypage-pet-status button.plan.active{
+    background-color: #ffe0ec;
+    border-color: #ff4d8d;
+    color: #c2185b;
+}
+
+.Mypage-pet-status button.death.active{
+    background-color: #f2f2f4;
+    border-color: #707075;
+    color: #2d2d32;
 }
 
 .Mypage-pet-ai{

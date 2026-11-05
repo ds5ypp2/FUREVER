@@ -1,7 +1,32 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import AnimalCard from "../../components/AnimalCard"
+import DataState from "../../components/DataState"
+import BreedInfo from "../../components/BreedInfo"
+import { fetchAllAnimals, fetchAnimals, type AnimalList } from "../../api/animal"
+import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
+import { fetchShelters } from "../../api/shelter"
+import { breedCounts, ddayOf, matchesFilter, toCard, upkindCode, type AnimalItem } from "../../utils/animal"
+import { distanceKm, distanceText, type ShelterInfo } from "../../utils/shelter"
+import { getMyLocation, type MyLocation } from "../../utils/location"
 import "../../css/Pages/animal/Animal.css"
+
+/* 한 페이지에 보여줄 동물 수 (4열 × 3줄) */
+const PAGE_SIZE = 12
+
+/* 보호소별 탭: 처음에 보여줄 보호소 수 ("보호소 더 보기"를 누를 때마다 이만큼 더) */
+const GROUP_STEP = 5
+/* 보호소 하나에 보여줄 동물 카드 수 */
+const GROUP_CARDS = 4
+
+/* 보호소별로 묶은 동물 */
+type ShelterGroup = {
+    careRegNo: string
+    careNm: string
+    orgNm: string
+    items: AnimalItem[]
+    distance?: number       // 내 위치를 알 때만 (km)
+}
 
 /* 페이지 탭 (?tab=shelter 이면 보호소별, 없으면 동물별) */
 const tabs = [
@@ -12,42 +37,228 @@ const tabs = [
 /* 종 선택 탭 */
 const speciesList = ["전체", "강아지", "고양이", "기타"]
 
-/* 동물 예시 1개 (추후 공고 데이터로 목록을 만들 예정) */
-const animal = {
-    species: "강아지",
-    dday: 2,
-    breed: "[품종]",
-    info: "[나이]살 · [성별]",
-    shelter: "[보호소명] · [시군구]",
-}
-
-/* 보호소 그룹 예시 1개 (추후 보호소별 공고 데이터로 목록을 만들 예정) */
-const shelterGroup = {
-    name: "[보호소명]",
-    info: "[시군구] · [거리]km",
-    count: "[N]마리",
-}
-
 function Animal() {
     const [searchParams] = useSearchParams()
     const tab = searchParams.get("tab") === "shelter" ? "shelter" : "animal"
 
-    /* 종 선택 상태 (화면 선택용) */
-    /* TODO: 분류(지역·종·품종) 선택에 따라 공고 데이터 필터링 */
-    const [species, setSpecies] = useState("전체")
+    /* ===== 분류 (지역 · 종 · 품종) ===== */
+    const [uprCd, setUprCd] = useState("")          // 시·도 코드 ("" = 전국)
+    const [orgCd, setOrgCd] = useState("")          // 시·군·구 코드 ("" = 시·도 전체)
+    /* 메인 종별 바로가기에서 오면 ?species=강아지 처럼 종이 골라진 채로 시작 */
+    const [species, setSpecies] = useState(() => {
+        const start = searchParams.get("species") ?? ""
+        return speciesList.includes(start) ? start : "전체"
+    })
+    const [kind, setKind] = useState("")            // 품종 코드 ("" = 전체 품종)
 
-    /* 보호소 그룹 접기 상태 */
-    const [open, setOpen] = useState(true)
+    /* 선택칸 목록 */
+    const [sidoList, setSidoList] = useState<SidoItem[]>([])
+    const [sigunguList, setSigunguList] = useState<SigunguItem[]>([])
+
+    /* 시·도 목록: 처음 한 번 */
+    useEffect(() => {
+        fetchSido().then(setSidoList).catch(() => setSidoList([]))
+    }, [])
+
+    /* 시·군·구 목록: 시·도를 고르면 (가정보호는 api/filter 에서 뺌) */
+    useEffect(() => {
+        if (!uprCd) return
+        let cancelled = false        // 시·도를 빨리 바꿨을 때 이전 시·도의 목록은 버림
+        fetchSigungu(uprCd)
+            .then((items) => { if (!cancelled) setSigunguList(items) })
+            .catch(() => { if (!cancelled) setSigunguList([]) })
+        return () => { cancelled = true }
+    }, [uprCd])
+
+    /* 페이지 번호 */
+    const [page, setPage] = useState(1)
+
+    /* 공고 데이터 — 품종을 고르지 않았을 때는 공공데이터에 한 페이지씩 물어봄 (불러오는 중이면 null) */
+    const [apiList, setApiList] = useState<AnimalList | null>(null)
+    const [apiError, setApiError] = useState(false)
+
+    /* 동물별 정렬: latest = 최신순(공공데이터 순서), deadline = 마감임박순, near = 거리순 */
+    const [animalSort, setAnimalSort] = useState("latest")
+
+    /* 품종을 골랐거나 최신순이 아니면 받아 둔 목록에서 거르고 정렬함
+       (공공데이터는 최신 공고 순으로만 주고, 일부 품종은 코드가 5자리라 품종 코드로 물으면 오류가 남) */
+    const useLocal = kind !== "" || animalSort !== "latest"
+
+    /* 분류·페이지가 바뀌면 공고 데이터를 다시 불러옴 (동물별 탭, 품종을 고르지 않았을 때) */
+    useEffect(() => {
+        if (tab !== "animal" || useLocal) return
+        let cancelled = false        // 빨리 바꿨을 때 늦게 온 이전 응답은 버림
+        fetchAnimals({ pageNo: page, numOfRows: PAGE_SIZE, upkind: upkindCode[species], uprCd, orgCd })
+            .then((result) => { if (!cancelled) setApiList(result) })
+            .catch(() => { if (!cancelled) setApiError(true) })
+        return () => { cancelled = true }
+    }, [tab, species, useLocal, uprCd, orgCd, page])
+
+    /* ===== 지역 안의 보호중 동물 전부 (품종 선택칸 목록 + 보호소별 탭) =====
+       지역 안의 보호중 동물을 전부 받아 품종별 마릿수를 세고, 보호소별 탭에서는 보호소별로 묶음 (불러오는 중이면 null)
+       종·품종은 받은 뒤 화면에서 거르므로, 종·품종을 바꿔도 다시 부르지 않음 (보호소찾기와 같은 목록을 저장해 두고 같이 씀) */
+    const [groupList, setGroupList] = useState<AnimalItem[] | null>(null)
+    const [groupError, setGroupError] = useState(false)
+    const [shelterSort, setShelterSort] = useState("count")       // count = 동물 많은 순, near = 가까운 순
+    const [visibleGroups, setVisibleGroups] = useState(GROUP_STEP)
+    const [closedGroups, setClosedGroups] = useState<string[]>([])  // 접은 보호소 번호
+
+    /* 가까운 순·거리순: 내 위치 + 보호소 위치(동물보호센터 정보)
+       내 위치: undefined = 아직 안 물어봄, null = 거부·실패 */
+    const [myLocation, setMyLocation] = useState<MyLocation | null | undefined>(undefined)
+    const [shelterInfos, setShelterInfos] = useState<ShelterInfo[]>([])
+
+    /* 지역이 바뀌면 다시 불러옴 (두 탭 모두: 품종 선택칸에 마릿수가 필요해서) */
+    useEffect(() => {
+        let cancelled = false
+        fetchAllAnimals({ uprCd: uprCd || undefined, orgCd: orgCd || undefined })
+            .then((items) => { if (!cancelled) setGroupList(items) })
+            .catch(() => { if (!cancelled) setGroupError(true) })
+        return () => { cancelled = true }
+    }, [uprCd, orgCd])
+
+    /* 품종 선택칸 목록: 고른 종의 품종을 마릿수가 많은 순으로 (0마리 품종은 빠짐) */
+    const kindList = groupList ? breedCounts(groupList, species) : []
+
+    /* 동물별 탭에 보여줄 목록: 품종을 골랐으면 받아 둔 목록을 거르고 페이지만큼 자름, 아니면 공공데이터 결과 */
+    const localFiltered = useLocal && groupList ? groupList.filter((item) => matchesFilter(item, species, kind)) : null
+    if (localFiltered && animalSort === "deadline") {
+        /* 마감임박순: 공고가 남은 아이를 마감이 가까운 순으로, 공고가 끝난 아이는 그 뒤에 */
+        const rank = (item: AnimalItem) => (ddayOf(item.noticeEdt) < 0 ? Infinity : ddayOf(item.noticeEdt))
+        localFiltered.sort((a, b) => rank(a) - rank(b))
+    } else if (localFiltered && animalSort === "near" && myLocation) {
+        /* 거리순: 보호소가 가까운 순 (보호소 위치를 모르는 아이는 뒤로) */
+        const distanceOf = (item: AnimalItem) => {
+            const info = shelterInfos.find((other) => other.careRegNo === item.careRegNo)
+            return (info && distanceKm(info, myLocation)) ?? Infinity
+        }
+        localFiltered.sort((a, b) => distanceOf(a) - distanceOf(b))
+    }
+    const list: AnimalList | null = useLocal
+        ? (localFiltered ? { items: localFiltered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), totalCount: localFiltered.length } : null)
+        : apiList
+    const error = useLocal ? groupError : apiError
+
+    /* 가까운 순을 고르면 위치 권한을 묻고, 지역의 보호소 위치를 불러옴 */
+    useEffect(() => {
+        const needNear = (tab === "shelter" && shelterSort === "near") || (tab === "animal" && animalSort === "near")
+        if (!needNear) return
+        let cancelled = false
+        getMyLocation().then((location) => { if (!cancelled) setMyLocation(location) })
+        fetchShelters({ uprCd, orgCd })
+            .then((items) => { if (!cancelled) setShelterInfos(items) })
+            .catch(() => { if (!cancelled) setShelterInfos([]) })
+        return () => { cancelled = true }
+    }, [tab, shelterSort, animalSort, uprCd, orgCd])
+
+    /* 고른 종·품종에 맞는 동물만 보호소별로 묶고 정렬 */
+    const groupItems = (groupList ?? []).filter((item) => matchesFilter(item, species, kind))
+    const groups: ShelterGroup[] = []
+    groupItems.forEach((item) => {
+        let group = groups.find((other) => other.careRegNo === item.careRegNo)
+        if (!group) {
+            const info = shelterInfos.find((other) => other.careRegNo === item.careRegNo)
+            group = { careRegNo: item.careRegNo, careNm: item.careNm, orgNm: item.orgNm, items: [], distance: info ? distanceKm(info, myLocation ?? null) : undefined }
+            groups.push(group)
+        }
+        group.items.push(item)
+    })
+    if (shelterSort === "near" && myLocation) {
+        /* 위치를 모르는 보호소는 뒤로 */
+        groups.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))
+    } else {
+        groups.sort((a, b) => b.items.length - a.items.length)
+    }
+
+    /* 보호소 하나 접기·펼치기 */
+    const toggleGroup = (careRegNo: string) => {
+        setClosedGroups(closedGroups.includes(careRegNo) ? closedGroups.filter((no) => no !== careRegNo) : [...closedGroups, careRegNo])
+    }
+
+    /* 새로 불러오기 전에 목록을 비워 "불러오는 중"을 보여주고 1페이지로 */
+    const resetList = (nextPage = 1) => {
+        setApiList(null)
+        setApiError(false)
+        setPage(nextPage)
+        setVisibleGroups(GROUP_STEP)
+    }
+
+    /* 지역이 바뀔 때만 보호소별 목록을 비움 (종·품종은 받아 둔 목록에서 거름) */
+    const resetGroups = () => {
+        setGroupList(null)
+        setGroupError(false)
+    }
+
+    /* 시·도를 바꾸면 시·군·구는 처음으로 */
+    const selectSido = (code: string) => {
+        resetList()
+        resetGroups()
+        setUprCd(code)
+        setOrgCd("")
+        setSigunguList([])
+    }
+
+    const selectSigungu = (code: string) => {
+        resetList()
+        resetGroups()
+        setOrgCd(code)
+    }
+
+    /* 종을 바꾸면 품종은 처음으로 */
+    const selectSpecies = (item: string) => {
+        if (item === species) return
+        resetList()
+        setSpecies(item)
+        setKind("")
+    }
+
+    const selectKind = (code: string) => {
+        resetList()
+        setKind(code)
+    }
+
+    /* 정렬을 바꾸면 1페이지부터 */
+    const selectAnimalSort = (value: string) => {
+        resetList()
+        setAnimalSort(value)
+    }
+
+    /* 분류 초기화: 지역·종·품종 모두 처음으로 */
+    const resetFilter = () => {
+        resetList()
+        if (uprCd || orgCd) resetGroups()
+        setUprCd("")
+        setOrgCd("")
+        setSigunguList([])
+        setSpecies("전체")
+        setKind("")
+    }
+
+    /* 제목 옆에 보여줄 지역 이름 */
+    const sidoName = sidoList.find((item) => item.orgCd === uprCd)?.orgdownNm
+    const sigunguName = sigunguList.find((item) => item.orgCd === orgCd)?.orgdownNm
+    const regionName = sidoName ? [sidoName, sigunguName].filter(Boolean).join(" ") : "전국"
+    const kindName = kindList.find((item) => item.kindCd === kind)?.kindNm
+
+    /* 페이지 번호: 지금 페이지 주변 5개만 보여줌 */
+    const totalPages = list ? Math.max(Math.ceil(list.totalCount / PAGE_SIZE), 1) : 1
+    const firstPage = Math.max(1, Math.min(page - 2, totalPages - 4))
+    const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, index) => firstPage + index)
+    const movePage = (next: number) => {
+        resetList(next)
+        window.scrollTo(0, 0)
+    }
 
     return (
         <div className="Animal">
             <div className="Animal-title">
                 <h1>동물찾기</h1>
-                {/* TODO: 마리 수·보호소 수는 공고 데이터 연결 후 */}
                 {tab === "animal" ? (
-                    <p>전국 <b>[N]마리</b></p>
+                    /* 지금 분류에 맞는 전체 마릿수 */
+                    <p>{regionName} <b>{list ? `${list.totalCount.toLocaleString()}마리` : "…"}</b></p>
                 ) : (
-                    <p>[시·도] [시·군·구] · 보호소 <b>[N]곳</b>에 <b>[N]마리</b></p>
+                    /* 보호소 수와 전체 마릿수 */
+                    <p>{regionName} · 보호소 <b>{groupList ? `${groups.length.toLocaleString()}곳` : "…"}</b>에 <b>{groupList ? `${groupItems.length.toLocaleString()}마리` : "…"}</b></p>
                 )}
             </div>
 
@@ -55,13 +266,18 @@ function Animal() {
             <section className="Animal-filter">
                 <div className="Animal-filter-row">
                     <b>지역</b>
-                    <select aria-label="시·도">
-                        <option>전국</option>
-                        <option>[시·도]</option>
+                    <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
+                        <option value="">전국</option>
+                        {sidoList.map((item) => (
+                            <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
+                        ))}
                     </select>
-                    {/* TODO: 시·도를 고르면 시·군·구 선택 가능 */}
-                    <select aria-label="시·군·구" disabled>
-                        <option>시·군·구</option>
+                    {/* 시·도를 고르면 시·군·구를 고를 수 있음 */}
+                    <select aria-label="시·군·구" value={orgCd} onChange={(e) => selectSigungu(e.target.value)} disabled={!uprCd}>
+                        <option value="">{uprCd ? "전체 시·군·구" : "시·군·구"}</option>
+                        {sigunguList.map((item) => (
+                            <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
+                        ))}
                     </select>
                     <span>지역을 고르면 그 지역 동물만 보여요</span>
                 </div>
@@ -74,7 +290,7 @@ function Animal() {
                                 <button
                                     key={item}
                                     className={species === item ? "active" : ""}
-                                    onClick={() => setSpecies(item)}
+                                    onClick={() => selectSpecies(item)}
                                 >
                                     {item}
                                 </button>
@@ -83,28 +299,22 @@ function Animal() {
                     </div>
                     <label className="Animal-filter-breed">
                         품종
-                        <select>
-                            <option>[품종]</option>
-                            <option>전체 품종</option>
+                        {/* 종(강아지·고양이·기타)을 고르면 그 종의 품종을 고를 수 있음 */}
+                        <select value={kind} onChange={(e) => selectKind(e.target.value)} disabled={species === "전체"}>
+                            <option value="">{species === "전체" ? "종을 먼저 골라 주세요" : "전체 품종"}</option>
+                            {kindList.map((item) => (
+                                <option key={item.kindCd} value={item.kindCd}>{item.kindNm} ({item.count.toLocaleString()}마리)</option>
+                            ))}
                         </select>
                     </label>
-                    {/* TODO: 분류 초기화 기능 */}
-                    <button className="Animal-filter-reset">
+                    <button className="Animal-filter-reset" onClick={resetFilter}>
                         <img src="/img/icons/animal/reset.svg" alt="" />
                         분류초기화
                     </button>
                 </div>
                 {tab === "animal" && (
-                    /* TODO: 고른 품종의 설명 데이터 연결 */
-                    <div className="Animal-filter-desc">
-                        <span>
-                            <img src="/img/icons/animal/info.svg" alt="" />
-                        </span>
-                        <div>
-                            <b>[품종]은 이런 아이예요</b>
-                            <p>[품종 간략설명 1줄 · 예) 성격과 크기]<br />[품종 간략설명 2줄 · 예) 털 빠짐, 운동량]</p>
-                        </div>
-                    </div>
+                    /* 품종 설명 (공통 컴포넌트 · 보호소찾기와 같은 모양) */
+                    <BreedInfo kindName={kindName} />
                 )}
             </section>
 
@@ -117,19 +327,22 @@ function Animal() {
                         </Link>
                     ))}
                 </nav>
-                {/* TODO: 정렬 기능 */}
                 <label className="Animal-sort">
                     정렬
                     {tab === "animal" ? (
-                        <select>
-                            <option>최신순</option>
-                            <option>마감임박순</option>
-                            <option>거리순</option>
+                        /* 마감임박순·거리순은 받아 둔 보호중 동물 전체를 화면에서 정렬함 */
+                        /* 위치 권한을 거부하면 최신순으로 보여줌 (받아 둔 목록 순서 = 공공데이터 순서) */
+                        <select value={animalSort === "near" && myLocation === null ? "latest" : animalSort} onChange={(e) => selectAnimalSort(e.target.value)}>
+                            <option value="latest">최신순</option>
+                            <option value="deadline">마감임박순</option>
+                            {/* 처음 고를 때 브라우저가 위치 권한을 물어봄 · 거부하면 고를 수 없음 */}
+                            <option value="near" disabled={myLocation === null}>거리순{myLocation === null ? " (위치 권한 필요)" : ""}</option>
                         </select>
                     ) : (
-                        <select>
-                            <option>동물 많은 순</option>
-                            <option>가까운 순</option>
+                        <select value={shelterSort} onChange={(e) => { setShelterSort(e.target.value); setVisibleGroups(GROUP_STEP) }}>
+                            <option value="count">동물 많은 순</option>
+                            {/* 처음 고를 때 브라우저가 위치 권한을 물어봄 */}
+                            <option value="near">가까운 순</option>
                         </select>
                     )}
                 </label>
@@ -139,65 +352,90 @@ function Animal() {
                 /* ===== 동물별 ===== */
                 <>
                     <div className="Animal-list">
-                        {/* TODO: id는 데이터 연결 후 */}
-                        <AnimalCard
-                            to="/animal/1"
-                            species={animal.species}
-                            dday={animal.dday}
-                            breed={animal.breed}
-                            info={animal.info}
-                            shelter={animal.shelter}
-                        />
+                        {error ? (
+                            <DataState type="error" />
+                        ) : !list ? (
+                            <DataState type="loading" />
+                        ) : list.items.length === 0 ? (
+                            <DataState type="empty" />
+                        ) : (
+                            list.items.map((item) => <AnimalCard key={item.desertionNo} {...toCard(item)} />)
+                        )}
                     </div>
 
-                    {/* TODO: 페이지 번호는 공고 데이터 개수에 맞춰 만들고 이동 기능 연결 */}
-                    <nav className="Animal-pages" aria-label="페이지">
-                        <button aria-label="이전 페이지">‹</button>
-                        <button className="active">1</button>
-                        <button>2</button>
-                        <button>3</button>
-                        <button aria-label="다음 페이지">›</button>
-                    </nav>
+                    {/* 페이지 번호 (전체 마릿수 ÷ 한 페이지 개수) */}
+                    {list && list.totalCount > PAGE_SIZE && (
+                        <nav className="Animal-pages" aria-label="페이지">
+                            <button aria-label="이전 페이지" disabled={page === 1} onClick={() => movePage(page - 1)}>‹</button>
+                            {pageNumbers.map((number) => (
+                                <button
+                                    key={number}
+                                    className={number === page ? "active" : ""}
+                                    aria-current={number === page ? "page" : undefined}
+                                    onClick={() => movePage(number)}
+                                >
+                                    {number}
+                                </button>
+                            ))}
+                            <button aria-label="다음 페이지" disabled={page === totalPages} onClick={() => movePage(page + 1)}>›</button>
+                        </nav>
+                    )}
                 </>
             ) : (
                 /* ===== 보호소별 ===== */
-                <section className={open ? "Animal-group open" : "Animal-group"}>
-                    <div className="Animal-group-head">
-                        <span className="Animal-group-icon">
-                            <img src="/img/icons/facility/house.svg" alt="" />
-                        </span>
-                        <div className="Animal-group-name">
-                            {/* TODO: id는 데이터 연결 후 */}
-                            <Link to="/shelter/1">{shelterGroup.name}</Link>
-                            <p>{shelterGroup.info}</p>
-                        </div>
-                        <div className="Animal-group-count">
-                            <p>조건에 맞는 아이</p>
-                            <b>{shelterGroup.count}</b>
-                        </div>
-                        {/* TODO: 보호소 선호(찜) 기능 */}
-                        <button className="Animal-group-like" aria-label="보호소 선호">
-                            <img src="/img/icons/facility/heart-filled.svg" alt="" />
-                        </button>
-                        {/* TODO: id는 데이터 연결 후 */}
-                        <Link to="/shelter/1" className="Animal-group-button">이 보호소 동물만 보기</Link>
-                        <button className="Animal-group-button" onClick={() => setOpen(!open)}>
-                            {open ? "접기 ▲" : "펼치기 ▼"}
-                        </button>
-                    </div>
-                    {open && (
-                        <div className="Animal-group-list">
-                            {/* TODO: id는 데이터 연결 후 */}
-                            <AnimalCard
-                                to="/animal/1"
-                                dday={animal.dday}
-                                breed={animal.breed}
-                                info={animal.info}
-                                compact
-                            />
-                        </div>
+                <>
+                    {groupError ? (
+                        <DataState type="error" />
+                    ) : !groupList ? (
+                        <DataState type="loading" />
+                    ) : groups.length === 0 ? (
+                        <DataState type="empty" />
+                    ) : (
+                        groups.slice(0, visibleGroups).map((group) => {
+                            const open = !closedGroups.includes(group.careRegNo)
+                            return (
+                                <section className={open ? "Animal-group open" : "Animal-group"} key={group.careRegNo}>
+                                    <div className="Animal-group-head">
+                                        <span className="Animal-group-icon">
+                                            <img src="/img/icons/facility/house.svg" alt="" />
+                                        </span>
+                                        <div className="Animal-group-name">
+                                            <Link to={`/shelter/${group.careRegNo}`}>{group.careNm}</Link>
+                                            <p>{group.orgNm}{group.distance !== undefined && ` · ${distanceText(group.distance)}`}</p>
+                                        </div>
+                                        <div className="Animal-group-count">
+                                            <p>조건에 맞는 아이</p>
+                                            <b>{group.items.length.toLocaleString()}마리</b>
+                                        </div>
+                                        {/* TODO: 보호소 선호(찜) 기능 */}
+                                        <button className="Animal-group-like" aria-label="보호소 선호">
+                                            <img src="/img/icons/facility/heart-filled.svg" alt="" />
+                                        </button>
+                                        <Link to={`/shelter/${group.careRegNo}`} className="Animal-group-button">이 보호소 동물만 보기</Link>
+                                        <button className="Animal-group-button" onClick={() => toggleGroup(group.careRegNo)}>
+                                            {open ? "접기 ▲" : "펼치기 ▼"}
+                                        </button>
+                                    </div>
+                                    {open && (
+                                        /* 보호소마다 앞의 몇 마리만 (전체는 "이 보호소 동물만 보기") */
+                                        <div className="Animal-group-list">
+                                            {group.items.slice(0, GROUP_CARDS).map((item) => {
+                                                const card = toCard(item)
+                                                return <AnimalCard key={item.desertionNo} to={card.to} photo={card.photo} dday={card.dday} breed={card.breed} info={card.info} status={card.status} compact />
+                                            })}
+                                        </div>
+                                    )}
+                                </section>
+                            )
+                        })
                     )}
-                </section>
+
+                    {/* 보호소 더 보기 (5곳씩) */}
+                    {groups.length > visibleGroups && (
+                        <button className="Animal-more" onClick={() => setVisibleGroups(visibleGroups + GROUP_STEP)}>
+                            보호소 더 보기
+                        </button>
+                    )}                </>
             )}
         </div>
     )

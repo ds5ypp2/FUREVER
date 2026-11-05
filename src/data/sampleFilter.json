@@ -1,0 +1,16 @@
+{
+    "sido": [
+        { "orgCd": "6110000", "orgdownNm": "서울특별시" },
+        { "orgCd": "6260000", "orgdownNm": "부산광역시" },
+        { "orgCd": "6270000", "orgdownNm": "대구광역시" }
+    ],
+    "sigungu": [
+        { "uprCd": "6110000", "orgCd": "3220000", "orgdownNm": "강남구" },
+        { "uprCd": "6110000", "orgCd": "3240000", "orgdownNm": "강동구" }
+    ],
+    "kind": [
+        { "kindCd": "000245", "kindNm": "고든 세터" },
+        { "kindCd": "000054", "kindNm": "골든 리트리버" },
+        { "kindCd": "000056", "kindNm": "그레이 하운드" }
+    ]
+}

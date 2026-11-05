@@ -1,0 +1,5 @@
+[
+    { "careNm": "(사)대구수의사회", "careRegNo": "327346201500001", "orgNm": "대구광역시 수성구", "saveTrgtAnimal": "개+고양이+기타", "careAddr": "대구광역시 북구 호국로 229 (서변동) 6층", "lat": "35.922276", "lng": "128.59904", "weekOprStime": "00:00", "weekOprEtime": "24:00", "closeDay": "0", "careTel": "053-764-3708" },
+    { "careNm": "(사)동물보호관리협회", "careRegNo": "348535202400001", "orgNm": "경상남도 김해시", "saveTrgtAnimal": "개+고양이+기타", "careAddr": "부산광역시 강서구 가락대로1283번길 25-2 (봉림동)", "lat": "35.178925", "lng": "128.89975", "weekOprStime": "09:00", "weekOprEtime": "17:00", "weekCellStime": "13:00", "weekCellEtime": "15:00", "closeDay": "토요일+일요일", "careTel": "051-971-6208" },
+    { "careNm": "(사)동부동물보호협회", "careRegNo": "326331201100001", "orgNm": "부산광역시 남구", "saveTrgtAnimal": "개+고양이+기타", "careAddr": "부산광역시 해운대구 송정2로13번길 46 (송정동)", "lat": "35.181606", "lng": "129.19846", "weekOprStime": "09:00", "weekOprEtime": "18:00", "weekCellStime": "14:00", "weekCellEtime": "16:00", "weekendOprStime": "10:00", "weekendOprEtime": "14:00", "weekendCellStime": "10:00", "weekendCellEtime": "13:00", "closeDay": "일요일", "careTel": "051-701-7599" }
+]

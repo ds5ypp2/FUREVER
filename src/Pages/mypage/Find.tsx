@@ -60,7 +60,7 @@ function Find() {
                 )}
 
                 <p className="Find-links">
-                    <Link to="/login">로그인으로 돌아가기</Link>
+                    <Link to="/sign">로그인으로 돌아가기</Link>
                 </p>
             </div>
         </div>
