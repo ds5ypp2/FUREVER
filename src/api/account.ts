@@ -2,7 +2,7 @@ import { send, type User } from "./auth"
 
 /* 마이페이지 계정 관리 API (서버 server/routes/account.js, 모두 로그인 필요) */
 
-/* 회원정보수정·지역찾기 칸에 처음 채울 내 정보 */
+/* 회원정보수정(지역 설정 포함) 칸에 처음 채울 내 정보 */
 export type Account = {
     username: string
     nickname: string | null      // 정하지 않았으면 null (화면에는 아이디로 보임)

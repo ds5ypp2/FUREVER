@@ -11,10 +11,11 @@
         align-items: center;
     gap: 8px;
     background-color: #f2f2f4;
-    border-radius: 28px;
+    border: 1.5px solid #a9a9b0;          /* 테두리를 진하게 (사용자 요청 2026-11-06) */
+        border-radius: 28px;
     font-size: 16px;
     font-weight: 700;
-    color: #707075;
+    color: #5a5a60;
     cursor: default;
 }
 

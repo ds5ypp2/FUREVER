@@ -89,9 +89,10 @@
     border-radius: 29px;
 }
 
+/* 발바닥 아이콘 (글자 크기에 맞춤, 2026-11-06) */
 .Home-hero-text >a >img{
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
 }
 
 /* 사진 자리 (대표 사진) */
@@ -269,15 +270,17 @@
     color: #c2185b;
 }
 
+/* 발바닥 아이콘 (글자 크기에 맞춤, 2026-11-06) */
 .Home-member-head >a >img{
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
+/* 왼쪽(사진 + 이름 + 정보)과 오른쪽 흰 상자의 높이를 같게 (2026-11-06) */
 .Home-member-body{
     display: grid;
         grid-template-columns: 340px 1fr;
-        align-items: start;
+        align-items: stretch;
     gap: 28px;
 }
 
@@ -288,18 +291,19 @@
     gap: 6px;
 }
 
-/* 사진 자리 (위가 둥근 아치 모양) */
+/* 사진 자리 (네 모서리 모두 아래쪽 둥글기로 통일 — 사용자 요청 2026-11-06, 높이는 오른쪽 상자에 맞춰 늘어남) */
 .Home-mypet-photo{
     position: relative;          /* "함께하는 중" 배지 위치의 기준 */
-    height: 405px;
-    margin-bottom: 14px;
+    flex: 1 1 auto;
+    min-height: 300px;
+    margin-bottom: 10px;
     display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
     gap: 12px;
     background-color: #ffcadd;
-    border-radius: 170px 170px 32px 32px;
+    border-radius: 32px;
     font-size: 14px;
     color: #8e1043;
 }
@@ -346,30 +350,41 @@
     color: #c2185b;
 }
 
-/* 반려동물 이름 칩 (2마리 이상) */
+/* 반려동물 이름 밑줄 탭 (사진 아래, 예전 이름 자리 · 사용자 요청 2026-11-06)
+   한 줄로 두고 넘치면 옆으로 밀어서 봄 · 긴 이름은 … 으로 줄임 (전체 이름은 마우스를 올리면) */
 .Home-pet-names{
     display: flex;
-        flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 8px;
+    gap: 22px;
+    overflow-x: auto;
+    padding: 0 8px;
+    border-bottom: 2px solid #ffcadd;
+    scrollbar-width: none;
+}
+
+.Home-pet-names::-webkit-scrollbar{
+    display: none;
 }
 
 .Home-pet-names >button{
-    min-height: 36px;
-    padding: 0 16px;
-    background-color: #fff;
+    flex: none;
+    max-width: 180px;
+    overflow: hidden;
+    margin-bottom: -2px;
+    padding: 2px 2px 8px;
+    background: none;
     border: none;
-        border-radius: 18px;
-    font-family: inherit;
-    font-size: 14px;
-    color: #2d2d32;
+        border-bottom: 3px solid transparent;
+    font-family: 'Jua', sans-serif;
+    font-size: 28px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #c79aae;
     cursor: pointer;
 }
 
 .Home-pet-names >button.active{
-    background-color: #ff4d8d;
-    font-weight: 700;
-    color: #fff;
+    border-bottom-color: #ff4d8d;
+    color: #2d2d32;
 }
 
 /* 사진이 있으면 아치 안을 꽉 채움 */
@@ -477,7 +492,7 @@
         flex-direction: column;
     gap: 8px;
     padding: 16px;
-    background-color: #fff5f8;
+    background-color: #ffe0ec;           /* 너무 연해서 진하게 (#fff5f8 → 초록 "다음 접종" 칸과 같은 진하기의 분홍, 2026-11-06) */
     border-radius: 18px;
 }
 
@@ -645,7 +660,7 @@
 
 .Home-species-icon.pink{ background-color: #ffe0ec; }
 .Home-species-icon.green{ background-color: #dff5e9; }
-.Home-species-icon.gray{ background-color: #f2f2f4; }
+.Home-species-icon.gray{ background-color: #e4e4ea; }     /* 옅어서 진하게 (2026-11-06) */
 
 .Home-species-icon >img{
     width: 44px;
@@ -684,10 +699,27 @@
 }
 
 /* ===== 최근 실종정보 (카드는 공통 LostCard) ===== */
+/* 칸 간격도 "이런 아이는 어때요"와 같게 (PC 4열 20px · 모바일 2열 12px) */
 .Home-lost{
     display: grid;
         grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    gap: 20px;
+}
+
+/* 메인에서는 "이런 아이는 어때요" 카드(AnimalCard)와 같은 모양 (사용자 요청 2026-11-06)
+   사진 위 200px · 카드 전체 테두리(공통 LostCard large) · 모서리 24px */
+.Home-lost .LostCard.large .LostCard-photo{
+    height: 200px;
+}
+
+.Home-lost .LostCard.large .LostCard-text{
+    flex: 1 1 auto;
+    gap: 8px;
+    padding: 16px 18px 18px;
+}
+
+.Home-lost .LostCard-title >strong{
+    font-size: 17px;
 }
 
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
@@ -775,12 +807,15 @@
     }
 
     .Home-mypet-photo{
+        flex: none;
         height: 280px;
-        border-radius: 140px 140px 28px 28px;
+        min-height: 0;
+        border-radius: 28px;
     }
 
-    .Home-mypet >h2{
-        font-size: 28px;
+    .Home-mypet >h2,
+    .Home-pet-names >button{
+        font-size: 24px;
     }
 
     .Home-member-card{
@@ -845,7 +880,15 @@
     }
 
     .Home-lost{
-        grid-template-columns: 1fr;
-        gap: 10px;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .Home-lost .LostCard.large .LostCard-photo{
+        height: 140px;
+    }
+
+    .Home-lost .LostCard.large .LostCard-text{
+        padding: 12px 14px 14px;
     }
 }

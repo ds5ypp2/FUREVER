@@ -131,16 +131,20 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
   const form = readLostForm(req.body ?? {});
   if (form.error) return res.status(400).json(form.error);
   const v = form.values;
-  let photo = post.photo;
-  if (req.file || req.body.removePhoto === '1') {
-    deletePhoto(post.photo);
-    photo = await savePhoto(req.file);
+  // 사진 교체 순서: 새 사진 저장 → 표 수정 → 예전 사진 삭제 (2026-11-06 수정 — 중간에 실패해도 사진이 사라지지 않게)
+  const changePhoto = Boolean(req.file) || req.body.removePhoto === '1';
+  const photo = changePhoto ? await savePhoto(req.file) : post.photo;
+  try {
+    await db.query(
+      `UPDATE lost_posts SET species = ?, sido_code = ?, sido_name = ?, sigungu_code = ?, sigungu_name = ?, place = ?, lost_date = ?, feature = ?, contact = ?, photo = ?
+       WHERE id = ?`,
+      [v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lost_date, v.feature, v.contact, photo, post.id]
+    );
+  } catch (e) {
+    if (changePhoto) deletePhoto(photo);       // 표 수정이 실패하면 방금 저장한 새 사진만 지움 (예전 사진은 그대로)
+    throw e;
   }
-  await db.query(
-    `UPDATE lost_posts SET species = ?, sido_code = ?, sido_name = ?, sigungu_code = ?, sigungu_name = ?, place = ?, lost_date = ?, feature = ?, contact = ?, photo = ?
-     WHERE id = ?`,
-    [v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lost_date, v.feature, v.contact, photo, post.id]
-  );
+  if (changePhoto) deletePhoto(post.photo);    // 다 끝난 뒤 예전 사진 삭제
   const [rows] = await db.query('SELECT * FROM lost_posts WHERE id = ?', [post.id]);
   res.json(toPost(rows[0], req.session.user.id));
 });

@@ -1,5 +1,11 @@
-/* ===== 시설찾기 "내 위치" 줄 (보호소 · 병원 공통) ===== */
+/* ===== "내 위치" 줄 (보호소 찾기 · 병원 찾기 · 동물찾기 공통) ===== */
 .MyLocation{
+    display: flex;
+        flex-direction: column;
+    gap: 4px;
+}
+
+.MyLocation >p{
     display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -8,7 +14,7 @@
     color: #5a5a60;
 }
 
-.MyLocation >img{
+.MyLocation >p >img{
     width: 18px;
     height: 18px;
 }
@@ -17,8 +23,11 @@
     color: #c2185b;
 }
 
-.MyLocation >button{
+.MyLocation button{
     min-height: 32px;
+    display: flex;
+        align-items: center;
+    gap: 4px;
     padding: 0 14px;
     background-color: #fff;
     border: 1px solid #ffb6d1;
@@ -28,4 +37,23 @@
     font-weight: 700;
     color: #c2185b;
     cursor: pointer;
+}
+
+/* 위치 다시 찾기 (회색 · 작은 아이콘) */
+.MyLocation button.MyLocation-refresh{
+    border-color: #d9d9de;
+    color: #5a5a60;
+}
+
+.MyLocation-refresh >img{
+    width: 14px;
+    height: 14px;
+}
+
+/* 권한 안내 (작은 회색 글자) */
+.MyLocation >small{
+    padding-left: 28px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #707075;
 }

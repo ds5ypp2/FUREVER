@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import AnimalCard from "../../components/AnimalCard"
 import DataState from "../../components/DataState"
+import MyLocationBar from "../../components/MyLocation"
 import { fetchAllAnimals, fetchAnimals, rememberOrder, type AnimalList } from "../../api/animal"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
 import { fetchShelters } from "../../api/shelter"
 import { breedCounts, ddayOf, matchesFilter, toCard, upkindCode, type AnimalItem } from "../../utils/animal"
 import { distanceKm, distanceText, type ShelterInfo } from "../../utils/shelter"
-import { getMyLocation, type MyLocation } from "../../utils/location"
+import { getMyLocation, onLocationChange, type MyArea, type MyLocation } from "../../utils/location"
+import "../../css/componeent/Filter.css"
 import "../../css/Pages/animal/Animal.css"
 import LikeButton from "../../components/LikeButton"
 
@@ -60,12 +62,22 @@ function Animal() {
         fetchSido().then(setSidoList).catch(() => setSidoList([]))
     }, [])
 
+    /* "내 위치 · 선호지역으로 보기"에서 고를 시·군·구 이름 (시·군·구 목록을 받은 뒤 고름) */
+    const pendingSigungu = useRef<string | null>(null)
+
     /* 시·군·구 목록: 시·도를 고르면 (가정보호는 api/filter 에서 뺌) */
     useEffect(() => {
         if (!uprCd) return
         let cancelled = false        // 시·도를 빨리 바꿨을 때 이전 시·도의 목록은 버림
         fetchSigungu(uprCd)
-            .then((items) => { if (!cancelled) setSigunguList(items) })
+            .then((items) => {
+                if (cancelled) return
+                setSigunguList(items)
+                const wanted = pendingSigungu.current
+                pendingSigungu.current = null
+                const match = wanted ? items.find((item) => item.orgdownNm === wanted) : undefined
+                if (match) setOrgCd(match.orgCd)
+            })
             .catch(() => { if (!cancelled) setSigunguList([]) })
         return () => { cancelled = true }
     }, [uprCd])
@@ -150,11 +162,16 @@ function Animal() {
         const needNear = (tab === "shelter" && shelterSort === "near") || (tab === "animal" && animalSort === "near")
         if (!needNear) return
         let cancelled = false
-        getMyLocation().then((location) => { if (!cancelled) setMyLocation(location) })
+        const loadLocation = () => { getMyLocation().then((location) => { if (!cancelled) setMyLocation(location) }) }
+        loadLocation()
+        const stop = onLocationChange(loadLocation)          // "위치 다시 찾기"를 누르면 거리도 다시
         fetchShelters({ uprCd, orgCd })
             .then((items) => { if (!cancelled) setShelterInfos(items) })
             .catch(() => { if (!cancelled) setShelterInfos([]) })
-        return () => { cancelled = true }
+        return () => {
+            cancelled = true
+            stop()
+        }
     }, [tab, shelterSort, animalSort, uprCd, orgCd])
 
     /* 고른 종·품종에 맞는 동물만 보호소별로 묶고 정렬 */
@@ -210,6 +227,20 @@ function Animal() {
         setOrgCd(code)
     }
 
+    /* 현재지역 · 선호지역으로 보기 (공통 "내 위치" 줄, 보호소·병원 찾기와 같음 — 사용자 요청 2026-11-06)
+       이름으로 코드를 찾음 · 같은 시·도면 시·군·구만 바꿈 · 이미 그 지역이면 아무것도 안 함 */
+    const pickArea = (area: MyArea) => {
+        const sido = sidoList.find((item) => item.orgdownNm === area.sidoName)
+        if (!sido) return
+        if (sido.orgCd === uprCd) {
+            const target = area.sigunguName ? sigunguList.find((item) => item.orgdownNm === area.sigunguName)?.orgCd ?? "" : ""
+            if (target !== orgCd) selectSigungu(target)
+            return
+        }
+        pendingSigungu.current = area.sigunguName
+        selectSido(sido.orgCd)
+    }
+
     /* 종을 바꾸면 품종은 처음으로 */
     const selectSpecies = (item: string) => {
         if (item === species) return
@@ -260,16 +291,16 @@ function Animal() {
                 <h1>동물찾기</h1>
                 {tab === "animal" ? (
                     /* 지금 분류에 맞는 전체 마릿수 */
-                    <p>{regionName} <b>{list ? `${list.totalCount.toLocaleString()}마리` : "…"}</b></p>
+                    <p>{regionName} <b>{list ? `${list.totalCount.toLocaleString()}마리` : "…"}</b>가 가족을 기다리고 있어요.</p>
                 ) : (
                     /* 보호소 수와 전체 마릿수 */
-                    <p>{regionName} · 보호소 <b>{groupList ? `${groups.length.toLocaleString()}곳` : "…"}</b>에 <b>{groupList ? `${groupItems.length.toLocaleString()}마리` : "…"}</b></p>
+                    <p>{regionName} · 보호소 <b>{groupList ? `${groups.length.toLocaleString()}곳` : "…"}</b>에서 <b>{groupList ? `${groupItems.length.toLocaleString()}마리` : "…"}</b>가 가족을 기다리고 있어요.</p>
                 )}
             </div>
 
-            {/* ===== 분류 (항목이 늘어날 수 있어 줄바꿈 허용) ===== */}
-            <section className="Animal-filter">
-                <div className="Animal-filter-row">
+            {/* ===== 분류 (항목이 늘어날 수 있어 줄바꿈 허용 · 공통 css/componeent/Filter.css — 보호소·병원 찾기와 같은 모양) ===== */}
+            <section className="Filter">
+                <div className="Filter-row">
                     <b>지역</b>
                     <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
                         <option value="">전국</option>
@@ -286,11 +317,13 @@ function Animal() {
                     </select>
                     <span>지역을 고르면 그 지역 동물만 보여요</span>
                 </div>
-                <div className="Animal-filter-row">
-                    <div className="Animal-filter-species">
+                {/* 현재지역 · 선호지역 · 위치 다시 찾기 (선호동물만 보기는 넣지 않음 — 마이페이지 선호 탭과 겹쳐서, 사용자 결정 2026-11-06) */}
+                <MyLocationBar onPick={pickArea} />
+                <div className="Filter-row">
+                    <div className="Filter-species-group">
                         <b>종</b>
                         {/* 종 선택 언더바 탭 (보호소찾기·보호소세부와 같은 모양) */}
-                        <div className="Animal-species">
+                        <div className="Filter-species">
                             {speciesList.map((item) => (
                                 <button
                                     key={item}
@@ -302,7 +335,7 @@ function Animal() {
                             ))}
                         </div>
                     </div>
-                    <label className="Animal-filter-breed">
+                    <label className="Filter-breed">
                         품종
                         {/* 종(강아지·고양이·기타)을 고르면 그 종의 품종을 고를 수 있음 */}
                         <select value={kind} onChange={(e) => selectKind(e.target.value)} disabled={species === "전체"}>
@@ -312,7 +345,7 @@ function Animal() {
                             ))}
                         </select>
                     </label>
-                    <button className="Animal-filter-reset" onClick={resetFilter}>
+                    <button className="Filter-reset" onClick={resetFilter}>
                         <img src="/img/icons/animal/reset.svg" alt="" />
                         분류초기화
                     </button>
@@ -321,15 +354,15 @@ function Animal() {
             </section>
 
             {/* ===== 탭 + 정렬 ===== */}
-            <div className="Animal-bar">
-                <nav className="Animal-tabs">
+            <div className="Filter-bar">
+                <nav className="Filter-tabs">
                     {tabs.map((item) => (
                         <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
                             {item.name}
                         </Link>
                     ))}
                 </nav>
-                <label className="Animal-sort">
+                <label className="Filter-sort">
                     정렬
                     {tab === "animal" ? (
                         /* 마감임박순·거리순은 받아 둔 보호중 동물 전체를 화면에서 정렬함 */

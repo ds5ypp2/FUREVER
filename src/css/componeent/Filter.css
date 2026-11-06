@@ -1,0 +1,261 @@
+/* ===== 분류 칸 + 탭·정렬 줄 (공통 · 동물찾기 · 보호소 찾기 · 병원 찾기가 같은 모양 — 사용자 요청 2026-11-06) =====
+   구성:
+   <section class="Filter">                       흰 상자 + 연분홍 테두리
+     <div class="Filter-row"> <b>지역</b> select select <span>안내</span> </div>
+     <MyLocation />                                  내 위치 줄 (지역 칸 글자 너비만큼 들여씀)
+     <div class="Filter-row">
+       <div class="Filter-species-group"> <b>종</b> <div class="Filter-species">버튼…</div> </div>
+       <label class="Filter-breed">품종 <select/></label>
+       <button class="Filter-reset">분류초기화</button>      (줄 맨 오른쪽)
+     </div>
+   </section>
+   <div class="Filter-bar">
+     <nav class="Filter-tabs"> <a class="active"/> <a/> </nav>      (동물별|보호소별 · 보호소|병원)
+     <div class="Filter-bar-right"> (체크박스 등) <label class="Filter-sort">정렬 <select/></label> </div>
+   </div> */
+
+.Filter{
+    display: flex;
+        flex-direction: column;
+    gap: 18px;
+    padding: 24px 28px;
+    background-color: #fff;
+    border: 1px solid #ffcadd;
+        border-radius: 28px;
+}
+
+/* 지역 줄 아래 "내 위치" 줄 (공통 MyLocation) */
+.Filter >.MyLocation{
+    margin-top: -8px;
+    padding-left: 48px;
+}
+
+.Filter-row{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 14px 28px;
+}
+
+.Filter-row:first-child{
+    gap: 8px;
+}
+
+.Filter-row b{
+    width: 40px;
+    font-size: 14px;
+    color: #5a5a60;
+}
+
+.Filter-row >span{
+    font-size: 13px;
+    color: #707075;
+}
+
+.Filter select{
+    min-height: 44px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #2d2d32;
+}
+
+.Filter select:disabled{
+    background-color: #f6f6f8;
+    border-color: #e4e4e8;
+    color: #707075;
+}
+
+.Filter-species-group{
+    display: flex;
+        align-items: center;
+    gap: 6px;
+}
+
+/* 종 선택 언더바 탭 */
+.Filter-species{
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid #fbe1ea;
+}
+
+.Filter-species >button{
+    padding: 8px 2px 10px;
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #707075;
+    cursor: pointer;
+}
+
+.Filter-species >button.active{
+    color: #c2185b;
+    font-weight: 700;
+    border-bottom-color: #ff4d8d;
+}
+
+.Filter-breed{
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+/* 품종 칸은 분홍 테두리로 강조 */
+.Filter .Filter-breed >select{
+    background-color: #ffe0ec;
+    border: 2px solid #ff4d8d;
+    font-weight: 700;
+}
+
+/* 분류 초기화 (줄 맨 오른쪽) */
+.Filter-reset{
+    display: flex;
+        align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 18px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+.Filter-reset >img{
+    width: 16px;
+    height: 16px;
+}
+
+/* ===== 탭 + 정렬 줄 ===== */
+.Filter-bar{
+    display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    gap: 12px;
+}
+
+.Filter-tabs{
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background-color: #fff;
+    border-radius: 26px;
+}
+
+.Filter-tabs >a{
+    min-height: 44px;
+    display: flex;
+        align-items: center;
+    padding: 0 26px;
+    border-radius: 22px;
+    font-size: 16px;
+    color: #2d2d32;
+}
+
+.Filter-tabs >a.active{
+    background-color: #ff4d8d;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* 오른쪽 묶음 (체크박스 · 정렬) */
+.Filter-bar-right{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 10px 20px;
+    margin-left: auto;
+}
+
+/* "정렬" 글자는 왼쪽 탭(동물별 · 보호소)과 같은 크기 */
+.Filter-sort{
+    display: flex;
+        align-items: center;
+    gap: 10px;
+    font-size: 19px;
+    font-weight: 700;
+    color: #2d2d32;
+}
+
+.Filter-sort >select{
+    min-height: 44px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 22px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) ===== */
+@media (max-width: 800px){
+    .Filter{
+        gap: 14px;
+        padding: 18px 16px;
+        border-radius: 22px;
+    }
+
+    .Filter >.MyLocation{
+        padding-left: 0;
+    }
+
+    .Filter-row{
+        gap: 10px 12px;
+    }
+
+    .Filter-row b{
+        width: auto;
+    }
+
+    .Filter-row >span{
+        flex-basis: 100%;
+    }
+
+    .Filter-species-group{
+        flex-wrap: wrap;
+    }
+
+    .Filter-species{
+        gap: 16px;
+    }
+
+    .Filter-reset{
+        margin-left: 0;
+    }
+
+    .Filter-tabs{
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .Filter-tabs >a{
+        padding: 0 18px;
+        white-space: nowrap;
+    }
+
+    .Filter-tabs >a.active,
+    .Filter-sort{
+        font-size: 17px;
+    }
+
+    .Filter-bar-right{
+        margin-left: 0;
+    }
+}

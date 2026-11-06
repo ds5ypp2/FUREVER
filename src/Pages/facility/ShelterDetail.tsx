@@ -173,21 +173,22 @@ function ShelterDetail() {
                 <span>{info.careNm}</span>
             </nav>
 
-            {/* ===== 보호소 정보 + 지도 ===== */}
+            {/* ===== 보호소 이름: "가까운 동물병원" · "이 보호소의 아이들"처럼 상자 밖 왼쪽 소제목 (사용자 요청 2026-11-06) =====
+                배지 줄 (보호소찾기 패널과 같은 색: 보호 중 분홍, 운영 중 초록, 운영 종료·휴무 회색) + 이름 + 이름 높이에 맞춘 찜 버튼 */}
+            <div className="ShelterDetail-title">
+                <div className="ShelterDetail-badges">
+                    <span className="count">보호 중 {countText}</span>
+                    <span className={isOpenNow(info) ? "open" : "closed"}>{openText(info)}</span>
+                </div>
+                <div className="ShelterDetail-title-row">
+                    <h1>{info.careNm}</h1>
+                    <LikeButton kind="shelter" id={info.careRegNo} data={{ name: info.careNm, area: info.orgNm, address: info.careAddr, tel: info.careTel }} className="ShelterDetail-like" />
+                </div>
+            </div>
+
+            {/* ===== 보호소 정보 + 지도 (상자 안은 그대로) ===== */}
             <section className="ShelterDetail-info">
                 <div className="ShelterDetail-info-text">
-                    <div className="ShelterDetail-info-head">
-                        <div>
-                            {/* 배지 줄 (보호소찾기 패널과 같은 색: 보호 중 분홍, 운영 중 초록, 운영 종료·휴무 회색) */}
-                            <div className="ShelterDetail-badges">
-                                <span className="count">보호 중 {countText}</span>
-                                <span className={isOpenNow(info) ? "open" : "closed"}>{openText(info)}</span>
-                            </div>
-                            <h1>{info.careNm}</h1>
-                        </div>
-                        {/* 보호소 찜 */}
-                        <LikeButton kind="shelter" id={info.careRegNo} data={{ name: info.careNm, area: info.orgNm, address: info.careAddr, tel: info.careTel }} className="ShelterDetail-like" />
-                    </div>
                     <dl>
                         <dt>현주소</dt>
                         <dd>{info.careAddr}</dd>

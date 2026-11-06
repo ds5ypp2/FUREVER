@@ -8,9 +8,9 @@ import DataState from "../../components/DataState"
 import { EMAIL_RULE, NICKNAME_MAX, PASSWORD_GUIDE, isGoodPassword } from "../../utils/rules"
 import "../../css/Pages/mypage/MypageAccount.css"
 
-/* 마이페이지 왼쪽 메뉴의 계정 관리 화면 3개 (Mypage.tsx 오른쪽 내용 칸에 들어감)
-   - 지역찾기     /mypage?tab=region
-   - 회원정보수정 /mypage?tab=edit   (닉네임 · 이메일 · 비밀번호 변경)
+/* 마이페이지 왼쪽 메뉴의 계정 관리 화면 2개 (Mypage.tsx 오른쪽 내용 칸에 들어감)
+   - 회원정보수정 /mypage?tab=edit   (맨 위 지역 설정 · 닉네임 · 이메일 · 비밀번호 변경)
+     ※ 예전 "지역찾기" 메뉴는 없애고 지역 설정을 이 화면 맨 위로 옮김 (사용자 요청 2026-11-06, 예전 주소 ?tab=region 도 여기로)
    - 회원탈퇴     /mypage?tab=leave */
 
 /* 저장 결과 안내 (성공은 초록, 실패는 빨강) */
@@ -21,7 +21,7 @@ const errorText = (error: unknown, fallback: string) => (error instanceof ApiErr
 /* 칸 이름이 같은 오류만 꺼냄 (서버가 보낸 field 기준) */
 const fieldOf = (error: ApiError | null, field: string) => (error?.field === field ? error.message : undefined)
 
-/* 처음 채울 내 정보를 불러온 뒤 폼을 그림 (지역찾기·회원정보수정 공통)
+/* 처음 채울 내 정보를 불러온 뒤 폼을 그림 (지역 설정·회원정보 공통)
    불러오는 중·실패는 여기서 보여주고, 폼은 다 불러온 정보를 처음 값으로 받음 */
 function WithAccount({ children }: { children: (account: Account) => ReactNode }) {
     const [account, setAccount] = useState<Account | null>(null)
@@ -39,11 +39,7 @@ function NoticeBox({ notice }: { notice: Notice }) {
     return <p className={`Account-notice ${notice.type}`}>{notice.text}</p>
 }
 
-/* ===== 지역찾기 ===== */
-export function MypageRegion() {
-    return <WithAccount>{(account) => <RegionForm account={account} />}</WithAccount>
-}
-
+/* ===== 지역 설정 (회원정보수정 맨 위 상자) ===== */
 function RegionForm({ account }: { account: Account }) {
     const { setUser } = useAuth()
 
@@ -99,8 +95,8 @@ function RegionForm({ account }: { account: Account }) {
     return (
         <section className="Mypage-box Account">
             <div className="Account-head">
-                <h1>지역찾기</h1>
-                <p>저장한 지역을 기준으로 메인의 최근 실종정보를 보여드려요</p>
+                <h1>회원정보수정</h1>
+                <p>지역 설정 · 저장한 지역을 기준으로 메인의 최근 실종정보·근처 병원과 시설찾기의 "선호지역으로 보기"를 보여드려요</p>
             </div>
             <form className="Account-form" onSubmit={submit}>
                 <div className="Account-field">
@@ -128,9 +124,18 @@ function RegionForm({ account }: { account: Account }) {
     )
 }
 
-/* ===== 회원정보수정 (닉네임 · 이메일 + 비밀번호 변경) ===== */
+/* ===== 회원정보수정 (지역 설정 + 닉네임 · 이메일 + 비밀번호 변경) ===== */
 export function MypageEdit() {
-    return <WithAccount>{(account) => <EditForm account={account} />}</WithAccount>
+    return (
+        <WithAccount>
+            {(account) => (
+                <>
+                    <RegionForm account={account} />
+                    <EditForm account={account} />
+                </>
+            )}
+        </WithAccount>
+    )
 }
 
 function EditForm({ account }: { account: Account }) {
@@ -201,7 +206,7 @@ function EditForm({ account }: { account: Account }) {
         <>
             <section className="Mypage-box Account">
                 <div className="Account-head">
-                    <h1>회원정보수정</h1>
+                    <h2>닉네임 · 이메일</h2>
                 </div>
                 <form className="Account-form" onSubmit={submitProfile}>
                     <div className="Account-field">

@@ -1,9 +1,45 @@
 /* ===== 마이페이지 반려동물: 추가·수정 양식, 수정·삭제 버튼, 기록 추가 =====
    카드·칩·표 모양은 Mypage.css, 입력칸 모양은 MypageAccount.css(Account-field) 를 같이 씀 */
 
-/* 이름 칩 (두 마리 이상일 때) */
+/* 이름 밑줄 탭 (두 마리 이상일 때 · 메인 로그인 화면 Home-pet-names 와 같은 모양, 사용자 요청 2026-11-06)
+   한 줄로 두고 넘치면 옆으로 밀어서 봄 · 긴 이름은 … (전체 이름은 마우스를 올리면) */
 .Pet-names{
-    margin-bottom: -4px;
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    border-bottom: 2px solid #ffe0ec;
+    scrollbar-width: none;
+}
+
+.Pet-names::-webkit-scrollbar{
+    display: none;
+}
+
+.Pet-names >button{
+    flex: none;
+    max-width: 200px;
+    overflow: hidden;
+    margin-bottom: -2px;
+    padding: 2px 2px 8px;
+    background: none;
+    border: none;
+        border-bottom: 3px solid transparent;
+    font-family: 'Jua', sans-serif;
+    font-size: 24px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #c79aae;
+    cursor: pointer;
+}
+
+.Pet-names >button.active{
+    border-bottom-color: #ff4d8d;
+    color: #2d2d32;
+}
+
+/* 반려동물 정보 칸과 기록(접종·체중·메모 등) 사이를 더 띄움 (사용자 요청 2026-11-06) */
+.Mypage-pet >.Mypage-record{
+    margin-top: 20px;
 }
 
 /* 사진 (사진이 있으면 칸을 꽉 채움) */

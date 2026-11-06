@@ -4,25 +4,21 @@ import { useAuth } from "../../context/authContext"
 import LostCard from "../../components/LostCard"
 import DataState from "../../components/DataState"
 import { getLostPosts, lostCardProps, type LostPost } from "../../api/lost"
-import { MypageEdit, MypageLeave, MypageRegion } from "./MypageAccount"
+import { MypageEdit, MypageLeave } from "./MypageAccount"
 import MypageLikes from "./MypageLikes"
 import MypagePets from "./MypagePets"
 import "../../css/Pages/mypage/Mypage.css"
 
-/* 왼쪽 메뉴의 계정 관리 (누르면 오른쪽 내용 칸이 바뀜, 화면은 MypageAccount.tsx) */
-const accountMenus = [
-    { key: "region", name: "지역찾기", to: "/mypage?tab=region" },
+/* 왼쪽 메뉴 (위에서부터 반려동물 · 선호 · 회원정보수정, 회원탈퇴는 따로 맨 아래 — 사용자 요청 2026-11-06)
+   ※ "지역찾기" 메뉴는 없앰 → 지역 설정은 회원정보수정 맨 위 (예전 주소 ?tab=region 은 회원정보수정으로 열림) */
+const menus = [
+    { key: "pet", name: "반려동물", to: "/mypage" },
+    { key: "like", name: "선호", to: "/mypage?tab=like" },
     { key: "edit", name: "회원정보수정", to: "/mypage?tab=edit" },
 ]
 
 /* 주소의 ?tab= 로 쓸 수 있는 값 (그 밖의 값이나 없으면 반려동물) */
-const TAB_KEYS = ["pet", "like", "region", "edit", "leave"]
-
-/* 페이지 탭 (?tab=like 이면 선호, 없으면 반려동물) - 왼쪽 메뉴에 들어감 */
-const tabs = [
-    { key: "pet", name: "반려동물", to: "/mypage" },
-    { key: "like", name: "선호", to: "/mypage?tab=like" },
-]
+const TAB_KEYS = ["pet", "like", "edit", "leave"]
 
 /* 반려동물 · 기록은 MypagePets.tsx (서버 연결됨) */
 
@@ -51,7 +47,8 @@ function Mypage() {
     /* (로그아웃은 헤더의 로그아웃 버튼으로, 사용자 결정) */
     const { user } = useAuth()
     const [searchParams] = useSearchParams()
-    const tabParam = searchParams.get("tab") ?? ""
+    const rawTab = searchParams.get("tab") ?? ""
+    const tabParam = rawTab === "region" ? "edit" : rawTab      // 예전 지역찾기 주소 → 회원정보수정
     const tab = TAB_KEYS.includes(tabParam) ? tabParam : "pet"
 
     /* 저장한 지역 (가입 때 고르지 않았으면 안내) */
@@ -70,27 +67,19 @@ function Mypage() {
                     <span>{region}</span>
                 </div>
                 <nav className="Mypage-menu">
-                    {/* 지역찾기 · 회원정보수정 · 회원탈퇴: 누르면 오른쪽 내용 칸이 바뀜 */}
-                    {accountMenus.map((item) => (
+                    {/* 누르면 오른쪽 내용 칸이 바뀜 */}
+                    {menus.map((item) => (
                         <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
                             {item.name}
                         </Link>
                     ))}
-                    {/* 반려동물·선호는 페이지 탭 역할 */}
-                    {tabs.map((item) => (
-                        <Link to={item.to} key={item.key} className={tab === item.key ? "active" : ""}>
-                            {item.name}
-                        </Link>
-                    ))}
-                    {/* 회원탈퇴는 맨 아래 (사용자 결정) */}
+                    {/* 회원탈퇴는 다른 메뉴와 헷갈리지 않게 줄로 나눠 맨 아래 (사용자 결정) */}
                     <Link to="/mypage?tab=leave" className={`Mypage-menu-leave${tab === "leave" ? " active" : ""}`}>회원탈퇴</Link>
                 </nav>
             </aside>
 
             <div className="Mypage-content">
-                {tab === "region" ? (
-                    <MypageRegion />
-                ) : tab === "edit" ? (
+                {tab === "edit" ? (
                     <MypageEdit />
                 ) : tab === "leave" ? (
                     <MypageLeave />

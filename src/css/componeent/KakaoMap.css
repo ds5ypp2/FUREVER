@@ -107,3 +107,30 @@
         border-radius: 50%;
     box-shadow: 0 0 0 6px rgba(47, 128, 237, 0.25);
 }
+
+/* "원래 위치로" 버튼 (지도를 움직였을 때 왼쪽 위에 · 사용자 요청 2026-11-06) */
+.KakaoMap-reset{
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    min-height: 34px;
+    display: flex;
+        align-items: center;
+    gap: 4px;
+    padding: 0 12px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 17px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}
+
+.KakaoMap-reset >img{
+    width: 14px;
+    height: 14px;
+}

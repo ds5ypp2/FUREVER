@@ -8,7 +8,8 @@ import "../css/componeent/KakaoMap.css"
    - address: 좌표가 없을 때 주소로 찾아서 main 핀 하나 (동물세부의 보호소 주소)
    - me: 내 위치 (파란 점) — 핀과 30km 안이면 같이 보이게 화면을 맞춤
    - onPick: 있으면 지도를 눌러 위치를 고름 (실종 등록), picked: 고른 위치 핀
-   - 키가 없거나 불러오지 못하면 지도 대신 안내 글자 */
+   - 키가 없거나 불러오지 못하면 지도 대신 안내 글자
+   - 지도를 끌어 옮기거나 확대·축소하면 "원래 위치로" 버튼이 보이고, 누르면 처음 맞춘 화면으로 돌아감 (사용자 요청 2026-11-06) */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type MapMarker = LatLng & { label: string, kind?: "main" | "hospital" }
@@ -56,6 +57,10 @@ function KakaoMap({ className, markers = [], address, addressLabel = "", me, onP
     const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading")
     /* 주소로 찾은 좌표 (어떤 주소의 결과인지 같이 저장) */
     const [found, setFound] = useState<{ address: string, point: LatLng | null } | null>(null)
+    /* 처음 맞춘 화면으로 돌아가는 함수 (3번에서 만듦) · 사용자가 지도를 움직였는지 */
+    const fitRef = useRef<(() => void) | null>(null)
+    const fittingRef = useRef(false)            // 프로그램이 화면을 맞추는 중 (이때 바뀐 것은 "움직임"으로 안 셈)
+    const [moved, setMoved] = useState(false)
 
     /* 1. 지도 만들기 (한 번) */
     useEffect(() => {
@@ -68,6 +73,9 @@ function KakaoMap({ className, markers = [], address, addressLabel = "", me, onP
             kakao.maps.event.addListener(map, "click", (event: any) => {
                 pickRef.current?.({ lat: event.latLng.getLat(), lng: event.latLng.getLng() })
             })
+            /* 사용자가 끌어 옮기거나 확대·축소하면 "원래 위치로" 버튼을 보여줌 */
+            kakao.maps.event.addListener(map, "dragend", () => setMoved(true))
+            kakao.maps.event.addListener(map, "zoom_changed", () => { if (!fittingRef.current) setMoved(true) })
             mapRef.current = map
             setStatus("ready")
         })
@@ -110,19 +118,26 @@ function KakaoMap({ className, markers = [], address, addressLabel = "", me, onP
             overlaysRef.current.push(overlay)
         }
 
-        /* 화면 맞추기: 핀(+ 가까운 내 위치)이 모두 보이게, 하나면 그 자리로 */
+        /* 화면 맞추기: 핀(+ 가까운 내 위치)이 모두 보이게, 하나면 그 자리로 ("원래 위치로" 버튼도 이 함수를 씀) */
         const points: LatLng[] = [...list, ...(pickedPoint ? [pickedPoint] : [])]
         if (myPoint && (points.length === 0 || points.some((point) => km(point, myPoint) < 30))) points.push(myPoint)
-        map.relayout()
-        if (points.length >= 2) {
-            const bounds = new kakao.maps.LatLngBounds()
-            points.forEach((point) => bounds.extend(new kakao.maps.LatLng(point.lat, point.lng)))
-            map.setBounds(bounds, 60, 40, 40, 40)
-        } else {
-            const only = points[0] ?? centerPoint ?? SEOUL
-            map.setLevel(points[0] ? 4 : 6)
-            map.setCenter(new kakao.maps.LatLng(only.lat, only.lng))
+        const fit = () => {
+            fittingRef.current = true
+            map.relayout()
+            if (points.length >= 2) {
+                const bounds = new kakao.maps.LatLngBounds()
+                points.forEach((point) => bounds.extend(new kakao.maps.LatLng(point.lat, point.lng)))
+                map.setBounds(bounds, 60, 40, 40, 40)
+            } else {
+                const only = points[0] ?? centerPoint ?? SEOUL
+                map.setLevel(points[0] ? 4 : 6)
+                map.setCenter(new kakao.maps.LatLng(only.lat, only.lng))
+            }
+            fittingRef.current = false
+            setMoved(false)
         }
+        fitRef.current = fit
+        fit()
     }, [status, drawKey])
 
     /* 4. 상자 크기가 바뀌면(모바일 · 패널) 지도 다시 맞추기 */
@@ -142,6 +157,13 @@ function KakaoMap({ className, markers = [], address, addressLabel = "", me, onP
                     <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
                     <p>{status === "loading" ? "지도를 불러오고 있어요…" : `${placeholder} 지도를 불러오지 못했어요`}</p>
                 </div>
+            )}
+            {/* 원래 위치로 (지도를 움직였을 때만) */}
+            {status === "ready" && moved && (
+                <button type="button" className="KakaoMap-reset" onClick={() => fitRef.current?.()}>
+                    <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
+                    원래 위치로
+                </button>
             )}
             {needAddress && found && found.address === address && !found.point && status === "ready" && (
                 <p className="KakaoMap-note">주소로 위치를 찾지 못했어요</p>

@@ -1,10 +1,12 @@
 /* ===== 동물 카드 (공통 · 기본 값은 Home-recommend-card 값) ===== */
+/* 카드 전체(사진까지)를 진한 분홍 테두리로 — 보호소 찾기 "길찾기" 버튼과 같은 2px #ff4d8d (사용자 요청 2026-11-06, 이 카드를 쓰는 모든 곳) */
 .AnimalCard{
     overflow: hidden;
     display: flex;
         flex-direction: column;
     background-color: #fff;
-    border-radius: 24px;
+    border: 2px solid #ff4d8d;
+        border-radius: 24px;
     color: #2d2d32;
 }
 
@@ -83,7 +85,9 @@
     background-color: #ffb6d1;
 }
 
+/* 글 칸 (테두리는 카드 전체에 있음 · 안쪽 여백은 그대로) */
 .AnimalCard-body{
+    flex: 1 1 auto;
     display: flex;
         flex-direction: column;
         align-items: flex-start;

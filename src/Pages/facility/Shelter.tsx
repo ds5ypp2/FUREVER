@@ -5,11 +5,12 @@ import { fetchShelters } from "../../api/shelter"
 import { fetchAllAnimals } from "../../api/animal"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
 import { breedCounts, countByShelter, matchesFilter, type AnimalItem } from "../../utils/animal"
-import { getMyLocation, type MyLocation } from "../../utils/location"
+import { getMyLocation, onLocationChange, type MyLocation } from "../../utils/location"
 import {
     directionsUrl, distanceKm, distanceText, holidayText, isOpenNow, openText,
     todayIndex, todayText, weekHours, type ShelterInfo,
 } from "../../utils/shelter"
+import "../../css/componeent/Filter.css"
 import "../../css/Pages/facility/Shelter.css"
 import LikeButton from "../../components/LikeButton"
 import MyLocationBar from "../../components/MyLocation"
@@ -37,6 +38,8 @@ function Shelter() {
     const [sort, setSort] = useState("거리순")
     /* 보호 중인 아이가 있는 곳만 (기본 켜짐 · 끄면 0마리 보호소도 보임 → 신고·연락처 확인용) */
     const [onlyWithAnimals, setOnlyWithAnimals] = useState(true)
+    /* 지금 운영 중인 곳만 (기본 꺼짐 · 평일/주말 운영시간과 휴무 요일로 판단, 공휴일·임시 휴무는 데이터에 없음 — 사용자 결정 2026-11-06) */
+    const [onlyOpen, setOnlyOpen] = useState(false)
 
     /* 선택칸 목록 */
     const [sidoList, setSidoList] = useState<SidoItem[]>([])
@@ -68,10 +71,12 @@ function Shelter() {
         return () => { cancelled = true }
     }, [uprCd])
 
-    /* 내 위치 (undefined = 아직 묻는 중, null = 거부·실패 → 거리 없이 보여줌) */
+    /* 내 위치 (undefined = 아직 묻는 중, null = 거부·실패 → 거리 없이 보여줌) · "위치 다시 찾기"를 누르면 다시 받음 */
     const [me, setMe] = useState<MyLocation | null | undefined>(undefined)
     useEffect(() => {
-        getMyLocation().then(setMe)
+        const load = () => { getMyLocation().then(setMe) }
+        load()
+        return onLocationChange(load)
     }, [])
 
     /* ===== 보호소 목록 (불러오는 중이면 null) ===== */
@@ -101,6 +106,18 @@ function Shelter() {
             .catch(() => { if (!cancelled) setAnimalError(true) })
         return () => { cancelled = true }
     }, [uprCd, orgCd])
+
+    /* 시·군·구 선택칸의 마릿수용: 고른 시·도 전체의 동물 (시·군·구를 골라도 다른 시·군·구 마릿수가 보이게)
+       시·군·구를 고르기 전에는 위 목록과 같은 요청이라 저장된 것을 그대로 씀 (추가 호출 없음) */
+    const [sidoAnimals, setSidoAnimals] = useState<{ uprCd: string, items: AnimalItem[] } | null>(null)
+    useEffect(() => {
+        if (!uprCd) return
+        let cancelled = false
+        fetchAllAnimals({ uprCd })
+            .then((items) => { if (!cancelled) setSidoAnimals({ uprCd, items }) })
+            .catch(() => {})            // 실패하면 마릿수만 안 보임
+        return () => { cancelled = true }
+    }, [uprCd])
 
     /* 목록이 바뀌면 처음 6곳부터, 첫 번째 보호소를 고른 상태로 */
     const resetView = () => {
@@ -173,11 +190,17 @@ function Shelter() {
         setKind("")
         setSort("거리순")
         setOnlyWithAnimals(true)
+        setOnlyOpen(false)
     }
 
     const toggleOnlyWithAnimals = () => {
         resetView()
         setOnlyWithAnimals(!onlyWithAnimals)
+    }
+
+    const toggleOnlyOpen = () => {
+        resetView()
+        setOnlyOpen(!onlyOpen)
     }
 
     /* 거리순은 내 위치를 알 때만 (모르면 이름순) */
@@ -197,6 +220,7 @@ function Shelter() {
     /* 아이가 있는 곳만: 고른 종·품종의 아이를 실제로 보호 중인 보호소만 (아니면 전부) */
     const filtered = (shelters ?? [])
         .filter((info) => !hideEmpty || animalError || (counts[info.careRegNo] ?? 0) > 0)
+        .filter((info) => !onlyOpen || isOpenNow(info))
         .sort((a, b) => {
             if (sortBy === "거리순") return (distanceOf(a) ?? Infinity) - (distanceOf(b) ?? Infinity)
             if (sortBy === "보호 동물 많은 순") return (counts[b.careRegNo] ?? 0) - (counts[a.careRegNo] ?? 0)
@@ -219,6 +243,16 @@ function Shelter() {
 
     /* 개수 줄의 지역 이름 */
     const sidoName = sidoList.find((item) => item.orgCd === uprCd)?.orgdownNm
+
+    /* 시·군·구 선택칸의 마릿수 (품종 선택칸처럼 "강남구 (12마리)" · 고른 종·품종에 맞는 보호 중 동물 · 사용자 요청 2026-11-06)
+       동물의 관할(orgNm, 예: "서울특별시 강남구")이 그 시·군·구로 시작하면 그 시·군·구로 셈 */
+    const sigunguAnimals = sidoAnimals?.uprCd === uprCd ? sidoAnimals.items.filter((item) => matchesFilter(item, species, kind)) : null
+    const sigunguCount = (name: string) => {
+        if (!sigunguAnimals || !sidoName) return undefined
+        const key = `${sidoName} ${name}`
+        return sigunguAnimals.filter((item) => item.orgNm === key || item.orgNm?.startsWith(`${key} `)).length
+    }
+    const withCount = (label: string, count: number | undefined) => (count === undefined ? label : `${label} (${count.toLocaleString()}마리)`)
     const sigunguName = sigunguList.find((item) => item.orgCd === orgCd)?.orgdownNm
     const regionName = sidoName ? [sidoName, sigunguName].filter(Boolean).join(" ") : "전국"
 
@@ -226,72 +260,53 @@ function Shelter() {
 
     return (
         <div className="Shelter">
-            {/* ===== 제목 + 보호소|병원 전환 ===== */}
+            {/* ===== 제목 + 개수 (동물찾기와 같은 모양: 제목 아래 줄에 "[지역] 보호소 N곳") ===== */}
             <div className="Shelter-head">
                 <div>
                     <h1>보호소 찾기</h1>
-                    <p>가까운 보호소를 찾고, 보호 중인 아이들을 만나보세요</p>
+                    <p>{regionName} 보호소 <b>{!listLoading ? `${filtered.length.toLocaleString()}곳` : "…"}</b>에서 아이들이 기다리고 있어요.</p>
                 </div>
-                <nav className="Shelter-tabs">
-                    {tabs.map((item) => (
-                        <Link to={item.to} key={item.key} className={item.key === "shelter" ? "active" : ""}>
-                            {item.name}
-                        </Link>
-                    ))}
-                </nav>
             </div>
 
-            {/* ===== 필터 (두 줄 구성 · 항목은 나중에 추가될 수 있고, 좁은 화면에서는 자동으로 다음 줄로 넘어감) ===== */}
-            <div className="Shelter-filter">
-                {/* 1줄: 지역 (왼쪽) … 추천순서 · 분류 초기화 (오른쪽) */}
-                <div className="Shelter-filter-row">
-                    <div className="Shelter-filter-group">
-                        <span>지역</span>
-                        <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
-                            <option value="">전국</option>
-                            {sidoList.map((item) => (
-                                <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
-                            ))}
-                        </select>
-                        {/* 시·도를 고르면 시·군·구를 고를 수 있음 */}
-                        <select aria-label="시·군·구" value={orgCd} onChange={(e) => selectSigungu(e.target.value)} disabled={!uprCd}>
-                            <option value="">{uprCd ? "전체 시·군·구" : "시·군·구"}</option>
-                            {sigunguList.map((item) => (
-                                <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="Shelter-filter-right">
-                        <label className="Shelter-filter-group">
-                            <span>추천순서</span>
-                            <select value={sortBy} onChange={(e) => selectSort(e.target.value)}>
-                                {/* 위치 권한을 거부하면 거리순은 고를 수 없음 (이름순으로 보여줌) */}
-                                <option value="거리순" disabled={me === null}>거리순</option>
-                                <option value="보호 동물 많은 순">보호 동물 많은 순</option>
-                                <option value="이름순">이름순</option>
-                            </select>
-                        </label>
-                        <button className="Shelter-filter-reset" onClick={resetFilter}>
-                            <img src="/img/icons/facility/reset.svg" alt="" />
-                            분류 초기화
-                        </button>
-                    </div>
-                </div>
-                {/* 2줄: 종별 언더바 탭 + 바로 옆 품종 선택 */}
-                <div className="Shelter-filter-row">
-                    <div className="Shelter-species">
-                        {speciesList.map((item) => (
-                            <button
-                                key={item}
-                                className={species === item ? "active" : ""}
-                                onClick={() => selectSpecies(item)}
-                            >
-                                {item}
-                            </button>
+            {/* ===== 분류 (동물찾기와 같은 공통 Filter 모양 — 사용자 요청 2026-11-06) =====
+                1줄 지역 · 내 위치 줄 · 2줄 종 + 품종 + 분류초기화 */}
+            <section className="Filter">
+                <div className="Filter-row">
+                    <b>지역</b>
+                    <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
+                        <option value="">전국</option>
+                        {sidoList.map((item) => (
+                            <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
                         ))}
+                    </select>
+                    {/* 시·도를 고르면 시·군·구를 고를 수 있음 (마릿수 = 고른 종·품종의 보호 중 동물) */}
+                    <select aria-label="시·군·구" value={orgCd} onChange={(e) => selectSigungu(e.target.value)} disabled={!uprCd}>
+                        <option value="">{uprCd ? withCount("전체 시·군·구", sigunguAnimals?.length) : "시·군·구"}</option>
+                        {sigunguList.map((item) => (
+                            <option key={item.orgCd} value={item.orgCd}>{withCount(item.orgdownNm, sigunguCount(item.orgdownNm))}</option>
+                        ))}
+                    </select>
+                    <span>지역을 고르면 그 지역 보호소만 보여요</span>
+                </div>
+                {/* 현재지역 · 선호지역 · 위치 다시 찾기 */}
+                <MyLocationBar onPick={pickArea} />
+                <div className="Filter-row">
+                    <div className="Filter-species-group">
+                        <b>종</b>
+                        <div className="Filter-species">
+                            {speciesList.map((item) => (
+                                <button
+                                    key={item}
+                                    className={species === item ? "active" : ""}
+                                    onClick={() => selectSpecies(item)}
+                                >
+                                    {item}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                    <label className="Shelter-filter-group">
-                        <span>품종</span>
+                    <label className="Filter-breed">
+                        품종
                         {/* 종(강아지·고양이·기타)을 고르면 그 종의 품종을 고를 수 있음 → 그 품종을 보호 중인 보호소만 보임 */}
                         <select value={kind} onChange={(e) => selectKind(e.target.value)} disabled={species === "전체"}>
                             <option value="">{species === "전체" ? "종을 먼저 골라 주세요" : "전체 품종"}</option>
@@ -300,28 +315,59 @@ function Shelter() {
                             ))}
                         </select>
                     </label>
+                    <button className="Filter-reset" onClick={resetFilter}>
+                        <img src="/img/icons/animal/reset.svg" alt="" />
+                        분류초기화
+                    </button>
+                </div>
+                {/* 3줄: 조건 체크박스 (분류 맨 아래 — 사용자 요청 2026-11-06) */}
+                <div className="Filter-row">
+                    <b>조건</b>
+                    {/* 종·품종을 고르면 이미 아이가 있는 곳만 보이므로 흐리게(고를 수 없게) */}
+                    <label className={filtering ? "Shelter-only disabled" : "Shelter-only"}>
+                        <input
+                            type="checkbox"
+                            checked={hideEmpty}
+                            disabled={filtering}
+                            onChange={toggleOnlyWithAnimals}
+                        />
+                        보호 중인 아이가 있는 곳만
+                    </label>
+                    {/* 지금 운영 중인 곳만 (공휴일은 데이터에 없어 반영되지 않음 — 작은 글자로 안내) */}
+                    <label className="Shelter-only" title="평일·주말 운영시간과 휴무 요일로 판단해요">
+                        <input type="checkbox" checked={onlyOpen} onChange={toggleOnlyOpen} />
+                        지금 운영 중인 곳만
+                        <small>공휴일은 반영되지 않아요</small>
+                    </label>
                 </div>
                 {/* (품종 설명은 데이터가 없어서 뺌 — 사용자 결정 2026-11-05, 동물찾기에서도 2026-11-06 제외) */}
+            </section>
+
+            {/* ===== 탭 + 정렬 (동물찾기의 동물별|보호소별 · 정렬 줄과 같은 모양) ===== */}
+            <div className="Filter-bar">
+                <nav className="Filter-tabs">
+                    {tabs.map((item) => (
+                        <Link to={item.to} key={item.key} className={item.key === "shelter" ? "active" : ""}>
+                            {item.name}
+                        </Link>
+                    ))}
+                </nav>
+                <div className="Filter-bar-right">
+                    <label className="Filter-sort">
+                        정렬
+                        <select value={sortBy} onChange={(e) => selectSort(e.target.value)}>
+                            {/* 위치 권한을 거부하면 거리순은 고를 수 없음 (이름순으로 보여줌) */}
+                            <option value="거리순" disabled={me === null}>거리순</option>
+                            <option value="보호 동물 많은 순">보호 동물 많은 순</option>
+                            <option value="이름순">이름순</option>
+                        </select>
+                    </label>
+                </div>
             </div>
 
             {/* ===== 목록 + 오른쪽 패널 ===== */}
             <div className="Shelter-content">
                 <div className="Shelter-list">
-                    {/* 내 위치 (사용자 요청 2026-11-06) */}
-                    <MyLocationBar onPick={pickArea} />
-                    <div className="Shelter-count">
-                        <p>보호소 <strong>{!listLoading ? `${filtered.length.toLocaleString()}곳` : "…"}</strong> · {regionName} 기준</p>
-                        {/* 종·품종을 고르면 이미 아이가 있는 곳만 보이므로 흐리게(고를 수 없게) */}
-                        <label className={filtering ? "Shelter-only disabled" : "Shelter-only"}>
-                            <input
-                                type="checkbox"
-                                checked={hideEmpty}
-                                disabled={filtering}
-                                onChange={toggleOnlyWithAnimals}
-                            />
-                            보호 중인 아이가 있는 곳만
-                        </label>
-                    </div>
 
                     {error ? (
                         <DataState type="error" />

@@ -100,7 +100,7 @@ function Home() {
     const petBadge = !pet ? "" : pet.lost ? "실종되었어요" : pet.status === "plan" ? planText(pet) : together ? `함께하는 중 · ${together}일째` : "함께하는 중"
 
     /* ===== 근처 병원 (실제 병원 데이터, 2026-11-06) =====
-       지역: 저장한 지역(마이페이지 지역찾기) → 없으면 내 위치의 지역 · 순서: 내 위치를 알면 가까운 순, 모르면 이름순 (영업·24시 정보는 없어서 쓰지 않음) */
+       지역: 저장한 지역(마이페이지 회원정보수정) → 없으면 내 위치의 지역 · 순서: 내 위치를 알면 가까운 순, 모르면 이름순 (영업·24시 정보는 없어서 쓰지 않음) */
     const [myPoint, setMyPoint] = useState<MyLocation | null>(null)
     const [myAreaText, setMyAreaText] = useState<string | null | undefined>(undefined)   // 내 위치의 지역 (undefined = 찾는 중, null = 모름)
     const [nearList, setNearList] = useState<{ area: string, list: Hospital[] } | null>(null)
@@ -128,7 +128,7 @@ function Home() {
             : a.item.name.localeCompare(b.item.name, "ko"))
         .slice(0, NEAR_HOSPITALS)
 
-    /* ===== 최근 실종정보 (저장한 지역 먼저, 없으면 전국 최근) ===== */
+    /* ===== 최근 실종정보 (내가 등록한 글 맨 앞 → 저장한 지역, 없으면 전국 최근) ===== */
     const [lostPosts, setLostPosts] = useState<LostPost[] | null>(null)
     const [lostError, setLostError] = useState(false)
     useEffect(() => {
@@ -138,7 +138,9 @@ function Home() {
     const inRegion = (lostPosts ?? []).filter((post) =>
         member?.sidoName && post.sidoName === member.sidoName && (!member.sigunguName || post.sigunguName === member.sigunguName))
     const showRegion = Boolean(region) && inRegion.length > 0
-    const recentLost = (showRegion ? inRegion : lostPosts ?? []).slice(0, LOST_SIZE)
+    /* 내가 등록한 찾는 중인 글은 지역과 상관없이 맨 왼쪽에 (사용자 요청 2026-11-06) */
+    const myLost = (lostPosts ?? []).filter((post) => post.mine)
+    const recentLost = [...myLost, ...(showRegion ? inRegion : lostPosts ?? []).filter((post) => !post.mine)].slice(0, LOST_SIZE)
 
     /* 최근 공고 데이터 (불러오는 중이면 null) */
     const [list, setList] = useState<AnimalList | null>(null)
@@ -211,8 +213,9 @@ function Home() {
                                     <b>{list ? `${list.totalCount.toLocaleString()}마리` : "…"}</b>가 가족을 기다리고 있어요.
                                 </p>
                             </div>
+                            {/* 아이콘은 발바닥 (하트는 사이트에서 "찜"이라 헷갈리지 않게, 사용자 결정 2026-11-06) */}
                             <Link to="/animal">
-                                <img src="/img/icons/heart-title.svg" alt="" />
+                                <img src="/img/icons/mypage/profile-paw.svg" alt="" />
                                 동물 찾아보기
                             </Link>
                         </div>
@@ -226,24 +229,8 @@ function Home() {
                         )}
 
                         <div className="Home-member-body">
-                            {/* 왼쪽: 내 반려동물 (2마리 이상이면 이름 칩) */}
+                            {/* 왼쪽: 내 반려동물 — 사진 아래에 이름 밑줄 탭 (사용자 요청 2026-11-06: 이름이 길거나 여러 마리여도 모양이 깨지지 않게, 넘치면 옆으로 밀어서 봄) */}
                             <div className="Home-mypet">
-                                {pets && pets.length > 1 && (
-                                    <div className="Home-pet-names" role="tablist">
-                                        {pets.map((item) => (
-                                            <button
-                                                type="button"
-                                                role="tab"
-                                                aria-selected={item.id === pet?.id}
-                                                key={item.id}
-                                                className={item.id === pet?.id ? "active" : ""}
-                                                onClick={() => setPetId(item.id)}
-                                            >
-                                                {item.name}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
                                 {/* 사진 (누르면 마이페이지, 반려동물이 없으면 등록 안내) */}
                                 <Link to="/mypage" className={pet?.photo ? "Home-mypet-photo has-photo" : "Home-mypet-photo"}>
                                     {pet?.photo ? (
@@ -256,7 +243,25 @@ function Home() {
                                     )}
                                     {petBadge && <span className={pet?.lost ? "lost" : ""}>{petBadge}</span>}
                                 </Link>
-                                <h2>{pet ? pet.name : "내 반려동물"}</h2>
+                                {pets && pets.length > 0 ? (
+                                    <div className="Home-pet-names" role="tablist">
+                                        {pets.map((item) => (
+                                            <button
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={item.id === pet?.id}
+                                                key={item.id}
+                                                className={item.id === pet?.id ? "active" : ""}
+                                                title={item.name}
+                                                onClick={() => setPetId(item.id)}
+                                            >
+                                                {item.name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <h2>내 반려동물</h2>
+                                )}
                                 <p className="Home-mypet-info">
                                     <span>{pet ? petInfoText(pet) : "마이페이지에서 반려동물을 등록해 보세요"}</span>
                                     <Link to="/mypage">{pet ? "기록 관리 →" : "등록하기 →"}</Link>
@@ -297,7 +302,7 @@ function Home() {
                                     <Link to="/hospital">더 보기</Link>
                                 </div>
                                 {nearArea === null ? (
-                                    <p className="Home-hospital-empty">마이페이지 지역찾기에서 지역을 저장하거나 위치 권한을 허용하면 근처 병원을 보여드려요</p>
+                                    <p className="Home-hospital-empty">마이페이지 회원정보수정에서 지역을 저장하거나 위치 권한을 허용하면 근처 병원을 보여드려요</p>
                                 ) : !nearLoaded ? (
                                     <p className="Home-hospital-empty">근처 병원을 찾고 있어요…</p>
                                 ) : nearHospitals.length === 0 ? (
@@ -329,7 +334,7 @@ function Home() {
                                 {list && <><br/> 지금 <b>{list.totalCount.toLocaleString()}마리</b>가 가족을 기다리고 있어요.</>}
                             </p>
                             <Link to="/animal">
-                                <img src="/img/icons/heart-button.svg" alt="" />
+                                <img src="/img/icons/paw-button.svg" alt="" />
                                 동물 찾아보기
                             </Link>
                         </div>
@@ -428,10 +433,8 @@ function Home() {
                     <DataState type="empty" message="지금 찾는 중인 실종정보가 없어요" />
                 ) : (
                     <div className="Home-lost">
-                        {recentLost.map((post) => {
-                            const card = lostCardProps(post)
-                            return <LostCard key={post.id} {...card} info={`${card.place} · ${card.date}`} />
-                        })}
+                        {/* "이런 아이는 어때요" 카드와 같은 세로 카드 (사진 위, 글 아래 · 사용자 요청 2026-11-06) — 연락처는 실종정보 페이지에서 */}
+                        {recentLost.map((post) => <LostCard key={post.id} {...lostCardProps(post)} large />)}
                     </div>
                 )}
             </section>

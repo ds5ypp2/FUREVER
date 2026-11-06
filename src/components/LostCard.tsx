@@ -43,13 +43,16 @@ function LostCard({ species, title, info, place, placeDetail, date, feature, pho
                     <span>{badge}</span>
                 </div>
                 <div className="LostCard-text">
-                    <strong>{title}</strong>
+                    {/* 제목(강아지 · 강남구) 바로 옆에 실종일을 진하게 (사용자 요청 2026-11-06) */}
+                    <div className="LostCard-title">
+                        <strong>{title}</strong>
+                        {date && <b>실종일 {date}</b>}
+                    </div>
                     <p className="LostCard-place">
                         <img src="/img/icons/mypage/lost-pin.svg" alt="" />
                         {place}
                     </p>
                     {placeDetail && <p className="LostCard-place-detail">{placeDetail}</p>}
-                    <p>실종일 {date}</p>
                     <p className="LostCard-feature">{feature}</p>
                     {/* 보셨다면 바로 연락 (연락처 공개, 사용자 결정) */}
                     {contact && <a className="LostCard-contact" href={`tel:${contact}`}>연락하기 {contact}</a>}

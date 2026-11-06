@@ -117,17 +117,21 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
   if (!pet) return;
   const form = readPetForm(req.body ?? {});
   if (form.error) return res.status(400).json(form.error);
-  let photo = pet.photo;
-  if (req.file || req.body.removePhoto === '1') {
-    deletePhoto(pet.photo);                    // 예전 사진 삭제
-    photo = await savePhoto(req.file);
-  }
+  // 사진 교체 순서: 새 사진 저장 → 표 수정 → 예전 사진 삭제 (2026-11-06 수정 — 중간에 실패해도 사진이 사라지지 않게)
+  const changePhoto = Boolean(req.file) || req.body.removePhoto === '1';
+  const photo = changePhoto ? await savePhoto(req.file) : pet.photo;
   const v = form.values;
-  await db.query(
-    `UPDATE pets SET name = ?, species = ?, breed = ?, birth_date = ?, sex = ?, color = ?, feature = ?, adopt_date = ?, status = ?, photo = ?
-     WHERE id = ?`,
-    [v.name, v.species, v.breed, v.birth_date, v.sex, v.color, v.feature, v.adopt_date, v.status, photo, pet.id]
-  );
+  try {
+    await db.query(
+      `UPDATE pets SET name = ?, species = ?, breed = ?, birth_date = ?, sex = ?, color = ?, feature = ?, adopt_date = ?, status = ?, photo = ?
+       WHERE id = ?`,
+      [v.name, v.species, v.breed, v.birth_date, v.sex, v.color, v.feature, v.adopt_date, v.status, photo, pet.id]
+    );
+  } catch (e) {
+    if (changePhoto) deletePhoto(photo);       // 표 수정이 실패하면 방금 저장한 새 사진만 지움 (예전 사진은 그대로)
+    throw e;
+  }
+  if (changePhoto) deletePhoto(pet.photo);     // 다 끝난 뒤 예전 사진 삭제
   const [rows] = await db.query('SELECT * FROM pets WHERE id = ?', [pet.id]);
   res.json(toPet(rows[0]));
 });

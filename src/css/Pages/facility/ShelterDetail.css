@@ -40,24 +40,29 @@
     gap: 18px;
 }
 
-.ShelterDetail-info-head{
-    display: flex;
-        align-items: flex-start;
-    gap: 16px;
-}
-
-.ShelterDetail-info-head >div{
-    flex: 1;
+/* 보호소 이름: 상자 밖 소제목 ("가까운 동물병원"과 같은 글자 · 사용자 요청 2026-11-06) */
+.ShelterDetail-title{
     display: flex;
         flex-direction: column;
         align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
+    margin-bottom: -4px;
 }
 
-.ShelterDetail-info-head h1{
+.ShelterDetail-title-row{
+    display: flex;
+        align-items: center;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ShelterDetail-title-row >h1{
+    min-width: 0;
     font-family: 'Jua', sans-serif;
-    font-size: 40px;
+    font-size: 32px;
     font-weight: 400;
+    line-height: 1.25;
 }
 
 /* 배지 줄 (보호소찾기 패널과 같은 색) */
@@ -91,21 +96,22 @@
     color: #707075;
 }
 
+/* 찜 버튼: 이름 글자 높이(40px)에 맞춤, 이름 바로 옆 (사용자 요청 2026-11-06) */
 .ShelterDetail-like{
-    flex: 0 0 52px;
-    height: 52px;
+    flex: 0 0 40px;
+    height: 40px;
     display: flex;
         justify-content: center;
         align-items: center;
-    background-color: #ffe0ec;
-    border: none;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
         border-radius: 50%;
     cursor: pointer;
 }
 
 .ShelterDetail-like >img{
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
 }
 
 .ShelterDetail-info-text >dl{
@@ -281,10 +287,12 @@
 }
 
 /* ===== 동물 목록 (카드는 공통 AnimalCard) ===== */
+/* 동물 목록: 위 분류 칸의 안쪽 여백(22px)에 맞춰 들여서 정렬 (사용자 요청 2026-11-06) */
 .ShelterDetail-list{
     display: grid;
         grid-template-columns: repeat(4, 1fr);
     gap: 20px;
+    padding: 0 22px;
 }
 
 /* ===== 페이지 번호 (동물찾기와 같은 모양) ===== */
@@ -339,10 +347,11 @@
 }
 
 /* ===== 가까운 동물병원 (보호소에서 가까운 3곳) ===== */
+/* 제목과 병원 목록 사이를 좁힘 (20 → 12px, 사용자 요청 2026-11-06) */
 .ShelterDetail-hospitals{
     display: flex;
         flex-direction: column;
-    gap: 20px;
+    gap: 12px;
 }
 
 .ShelterDetail-hospitals-head{
@@ -388,9 +397,10 @@
     border-radius: 24px;
 }
 
+/* 아이콘 · 이름 · 찜을 위쪽에 맞춤 (사용자 요청 2026-11-06) */
 .ShelterDetail-hospital-title{
     display: flex;
-        align-items: center;
+        align-items: flex-start;
     gap: 12px;
 }
 
@@ -434,14 +444,15 @@
 }
 
 .ShelterDetail-hospital-icon >img{
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
 }
 
+/* 찜 버튼: 병원 이름 줄만큼 크게 (40 → 44px, 아이콘 칸과 같은 높이) */
 .ShelterDetail-hospital-like{
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     display: flex;
         justify-content: center;
         align-items: center;
@@ -452,8 +463,8 @@
 }
 
 .ShelterDetail-hospital-like >img{
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
 }
 
 .ShelterDetail-hospital-address{
@@ -486,9 +497,11 @@
     color: #fff;
 }
 
+/* 전화번호 없음: 테두리를 진하게 (사용자 요청 2026-11-06 · 병원 찾기 패널과 같은 색) */
 .ShelterDetail-hospital-buttons >span{
     background-color: #f2f2f4;
-    color: #707075;
+    border: 1.5px solid #a9a9b0;
+    color: #5a5a60;
 }
 
 .ShelterDetail-hospital-buttons >a:last-child{
@@ -524,13 +537,18 @@
         flex: none;
     }
 
-    .ShelterDetail-info-head h1{
-        font-size: 30px;
+    .ShelterDetail-title-row >h1{
+        font-size: 24px;
     }
 
     .ShelterDetail-like{
-        flex-basis: 44px;
-        height: 44px;
+        flex-basis: 34px;
+        height: 34px;
+    }
+
+    .ShelterDetail-like >img{
+        width: 18px;
+        height: 18px;
     }
 
     .ShelterDetail-info-text >dl{
@@ -584,6 +602,7 @@
     .ShelterDetail-list{
         grid-template-columns: repeat(2, 1fr);
         gap: 12px;
+        padding: 0;
     }
 
     .ShelterDetail-pages{

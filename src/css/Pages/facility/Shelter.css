@@ -35,131 +35,13 @@
     color: #707075;
 }
 
-/* ===== 보호소|병원 전환 (사이트 공통 탭 모양) ===== */
-.Shelter-tabs{
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    background-color: #fff;
-    border-radius: 26px;
-}
-
-.Shelter-tabs >a{
-    min-height: 44px;
-    display: flex;
-        align-items: center;
-    padding: 0 26px;
-    border-radius: 22px;
-    font-size: 16px;
+.Shelter-head p >b{
     color: #2d2d32;
 }
 
-.Shelter-tabs >a.active{
-    background-color: #ff4d8d;
-    color: #fff;
-    font-size: 19px;
-    font-weight: 700;
-}
+/* ===== 분류 · 보호소|병원 탭 · 정렬 → 공통 css/componeent/Filter.css (동물찾기와 같은 모양, 2026-11-06) ===== */
 
-/* ===== 필터 ===== */
-.Shelter-filter{
-    display: flex;
-        flex-direction: column;
-    gap: 16px;
-    padding: 20px 22px;
-    background-color: #fff;
-    border-radius: 24px;
-}
-
-.Shelter-filter-row{
-    display: flex;
-        flex-wrap: wrap;         /* 필터 항목이 늘어나면 다음 줄로 */
-        align-items: center;
-    gap: 14px 24px;
-}
-
-.Shelter-filter-group{
-    display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #5a5a60;
-}
-
-.Shelter-filter-group >span{
-    margin-right: 2px;
-}
-
-.Shelter-filter-group >select{
-    min-height: 44px;
-    padding: 0 14px;
-    background-color: #fff;
-    border: 1px solid #ffb6d1;
-        border-radius: 22px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    color: #2d2d32;
-}
-
-/* 종별 언더바 탭 (동물찾기·보호소세부와 같은 모양) */
-.Shelter-species{
-    display: flex;
-    gap: 20px;
-    border-bottom: 1px solid #fbe1ea;
-}
-
-.Shelter-species >button{
-    padding: 8px 2px 10px;
-    border: none;
-    background: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    font-family: inherit;
-    font-size: 15px;
-    color: #707075;
-    cursor: pointer;
-}
-
-.Shelter-species >button.active{
-    color: #c2185b;
-    font-weight: 700;
-    border-bottom-color: #ff4d8d;
-}
-
-/* 1줄 오른쪽 묶음 (추천순서 + 분류 초기화) */
-.Shelter-filter-right{
-    display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-    gap: 14px;
-    margin-left: auto;
-}
-
-/* 분류 초기화 */
-.Shelter-filter-reset{
-    min-height: 44px;
-    display: flex;
-        align-items: center;
-    gap: 6px;
-    padding: 0 16px;
-    background-color: #fff5f8;
-    border: none;
-        border-radius: 22px;
-    font-family: inherit;
-    font-size: 14px;
-    color: #5a5a60;
-    cursor: pointer;
-}
-
-.Shelter-filter-reset >img{
-    width: 16px;
-    height: 16px;
-}
-
-/* ===== 목록 + 오른쪽 패널 ===== */
+/* ===== 목록 + 오른쪽 패널 (분류 칸 아래 탭·정렬 줄 다음) ===== */
 .Shelter-content{
     display: flex;
         align-items: flex-start;
@@ -174,22 +56,7 @@
     gap: 12px;
 }
 
-/* 개수 줄: 왼쪽 "보호소 N곳 · 지역 기준" … 오른쪽 체크박스 (좁으면 다음 줄로) */
-.Shelter-count{
-    display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-    gap: 6px 12px;
-    font-size: 14px;
-    color: #707075;
-}
-
-.Shelter-count strong{
-    color: #2d2d32;
-}
-
-/* 보호 중인 아이가 있는 곳만 (체크박스) */
+/* 체크박스 (보호 중인 아이가 있는 곳만 · 지금 운영 중인 곳만) — 분류 칸 맨 아래 "조건" 줄 */
 .Shelter-only{
     display: flex;
         align-items: center;
@@ -215,6 +82,12 @@
 
 .Shelter-only.disabled >input{
     cursor: default;
+}
+
+/* 체크박스 옆 작은 안내 (공휴일은 반영되지 않아요) */
+.Shelter-only >small{
+    font-size: 12px;
+    color: #9a9aa0;
 }
 
 /* ===== 목록 카드 ===== */
@@ -295,10 +168,11 @@
     color: #1e5a3c;
 }
 
+/* 찜 버튼 (더 크게, 사용자 요청 2026-11-06 · 병원 찾기 목록도 같음) */
 .Shelter-card-like{
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     display: flex;
         justify-content: center;
         align-items: center;
@@ -309,8 +183,8 @@
 }
 
 .Shelter-card-like >img{
-    width: 22px;
-    height: 22px;
+    width: 26px;
+    height: 26px;
 }
 
 /* 보호소 더 보기 (6곳씩 더) */
@@ -338,7 +212,6 @@
     display: flex;
         flex-direction: column;
     gap: 18px;
-    margin-top: 32px;            /* 개수 줄 아래 카드와 높이를 맞춤 */
     padding: 28px;
     background-color: #fff;
     border-radius: 32px;
@@ -550,26 +423,6 @@
         font-size: 30px;
     }
 
-    .Shelter-tabs{
-        max-width: 100%;
-        overflow-x: auto;
-    }
-
-    .Shelter-tabs >a{
-        padding: 0 18px;
-        white-space: nowrap;
-    }
-
-    .Shelter-tabs >a.active{
-        font-size: 17px;
-    }
-
-    .Shelter-filter{
-        gap: 12px;
-        padding: 16px;
-        border-radius: 20px;
-    }
-
     .Shelter-content{
         flex-direction: column;
         align-items: stretch;
@@ -651,18 +504,5 @@
 
     .Shelter-panel-map{
         min-height: 160px;
-    }
-
-    .Shelter-filter-row{
-        gap: 12px;
-    }
-
-    .Shelter-filter-right{
-        margin-left: 0;
-        gap: 12px;
-    }
-
-    .Shelter-species{
-        gap: 16px;
     }
 }

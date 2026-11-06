@@ -8,10 +8,11 @@ import type { MyArea } from "../../utils/location"
 import { fetchHospitals } from "../../api/hospital"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
 import { useAuth } from "../../context/authContext"
-import { getMyLocation, type MyLocation } from "../../utils/location"
+import { getMyLocation, onLocationChange, type MyLocation } from "../../utils/location"
 import { distanceText } from "../../utils/shelter"
 import { hospitalDirectionsUrl, hospitalDistance, hospitalLike, type Hospital as HospitalInfo } from "../../utils/hospital"
 /* 보호소 찾기와 같은 모양 → 보호소 CSS(Shelter-*)를 같이 쓰고, 병원에만 있는 것만 Hospital.css */
+import "../../css/componeent/Filter.css"
 import "../../css/Pages/facility/Shelter.css"
 import "../../css/Pages/facility/Hospital.css"
 
@@ -73,10 +74,12 @@ function Hospital() {
         return () => { cancelled = true }
     }, [uprCd])
 
-    /* 내 위치 (undefined = 아직 묻는 중, null = 거부·실패 → 이름순) */
+    /* 내 위치 (undefined = 아직 묻는 중, null = 거부·실패 → 이름순) · "위치 다시 찾기"를 누르면 다시 받음 */
     const [me, setMe] = useState<MyLocation | null | undefined>(undefined)
     useEffect(() => {
-        getMyLocation().then(setMe)
+        const load = () => { getMyLocation().then(setMe) }
+        load()
+        return onLocationChange(load)
     }, [])
 
     /* 지역 이름 (병원 주소 앞부분으로 찾음: "서울특별시 강남구") */
@@ -103,6 +106,25 @@ function Hospital() {
             .catch(() => { if (!cancelled) setErrorArea(area) })
         return () => { cancelled = true }
     }, [area, areaReady])
+
+    /* 시·군·구 선택칸의 병원 수 ("강남구 (99곳)" · 보호소 찾기의 마릿수와 같은 모양, 사용자 요청 2026-11-06)
+       고른 시·도 전체 병원을 받아(서버가 받아 둔 목록이라 빠름, 같은 지역은 저장해 두고 다시 씀) 주소 앞부분으로 셈 */
+    const [sidoHospitals, setSidoHospitals] = useState<{ sidoName: string, list: HospitalInfo[] } | null>(null)
+    useEffect(() => {
+        if (!sidoName) return
+        let cancelled = false
+        fetchHospitals(sidoName)
+            .then((list) => { if (!cancelled) setSidoHospitals({ sidoName, list }) })
+            .catch(() => {})            // 실패하면 병원 수만 안 보임
+        return () => { cancelled = true }
+    }, [sidoName])
+    const sidoHospitalList = sidoHospitals && sidoHospitals.sidoName === sidoName ? sidoHospitals.list : null
+    const hospitalCount = (name: string) => {
+        if (!sidoHospitalList) return undefined
+        const key = `${sidoName} ${name}`
+        return sidoHospitalList.filter((item) => item.address === key || item.address.startsWith(`${key} `)).length
+    }
+    const withCount = (label: string, count: number | undefined) => (count === undefined ? label : `${label} (${count.toLocaleString()}곳)`)
 
     /* 지금 고른 지역의 결과만 씀 (지역을 바꾸면 이전 결과는 "불러오는 중"으로) */
     const list = hospitals?.area === area ? hospitals.list : null
@@ -174,64 +196,70 @@ function Hospital() {
 
     return (
         <div className="Shelter Hospital">
-            {/* ===== 제목 + 보호소|병원 전환 ===== */}
+            {/* ===== 제목 + 개수 (동물찾기·보호소 찾기와 같은 모양: 제목 아래 줄에 "[지역] 동물병원 N곳") ===== */}
             <div className="Shelter-head">
                 <div>
                     <h1>병원 찾기</h1>
-                    <p>우리 아이를 진료할 수 있는 가까운 동물병원을 찾아보세요</p>
+                    <p>
+                        {area
+                            ? <>{area} 동물병원 <b>{list ? `${list.length.toLocaleString()}곳` : "…"}</b>이 있어요.</>
+                            : "시·도를 고르면 가까운 동물병원을 보여드려요."}
+                    </p>
                 </div>
-                <nav className="Shelter-tabs">
+            </div>
+
+            {/* ===== 분류 (동물찾기와 같은 공통 Filter 모양 — 사용자 요청 2026-11-06) =====
+                1줄 지역 + 분류초기화 · 내 위치 줄 (병원에는 종·품종이 없어서 2줄은 없음) */}
+            <section className="Filter">
+                <div className="Filter-row">
+                    <b>지역</b>
+                    {/* 병원이 많아서(전국 5,495곳) 전국은 없고 시·도를 골라야 보임 (사용자 결정) */}
+                    <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
+                        <option value="">시·도 선택</option>
+                        {sidoList.map((item) => (
+                            <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
+                        ))}
+                    </select>
+                    <select aria-label="시·군·구" value={orgCd} onChange={(e) => selectSigungu(e.target.value)} disabled={!uprCd}>
+                        <option value="">{uprCd ? withCount("전체 시·군·구", sidoHospitalList?.length) : "시·군·구"}</option>
+                        {sigunguItems.map((item) => (
+                            <option key={item.orgCd} value={item.orgCd}>{withCount(item.orgdownNm, hospitalCount(item.orgdownNm))}</option>
+                        ))}
+                    </select>
+                    <span>병원이 많아서 시·도를 고르면 보여드려요</span>
+                    <button className="Filter-reset" onClick={resetFilter}>
+                        <img src="/img/icons/animal/reset.svg" alt="" />
+                        분류초기화
+                    </button>
+                </div>
+                {/* 현재지역 · 선호지역 · 위치 다시 찾기 */}
+                <MyLocationBar onPick={pickArea} />
+            </section>
+
+            {/* ===== 탭 + 정렬 (동물찾기의 동물별|보호소별 · 정렬 줄과 같은 모양) ===== */}
+            <div className="Filter-bar">
+                <nav className="Filter-tabs">
                     {tabs.map((item) => (
                         <Link to={item.to} key={item.key} className={item.key === "hospital" ? "active" : ""}>
                             {item.name}
                         </Link>
                     ))}
                 </nav>
-            </div>
-
-            {/* ===== 필터 (보호소 찾기 1줄과 같은 모양: 지역 … 추천순서 · 분류 초기화) ===== */}
-            <div className="Shelter-filter">
-                <div className="Shelter-filter-row">
-                    <div className="Shelter-filter-group">
-                        <span>지역</span>
-                        <select aria-label="시·도" value={uprCd} onChange={(e) => selectSido(e.target.value)}>
-                            <option value="">시·도 선택</option>
-                            {sidoList.map((item) => (
-                                <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
-                            ))}
+                <div className="Filter-bar-right">
+                    <label className="Filter-sort">
+                        정렬
+                        <select value={sortBy} onChange={(e) => selectSort(e.target.value)}>
+                            {/* 위치 권한을 거부하면 거리순은 고를 수 없음 (이름순으로 보여줌) */}
+                            <option value="거리순" disabled={me === null}>거리순</option>
+                            <option value="이름순">이름순</option>
                         </select>
-                        <select aria-label="시·군·구" value={orgCd} onChange={(e) => selectSigungu(e.target.value)} disabled={!uprCd}>
-                            <option value="">{uprCd ? "전체 시·군·구" : "시·군·구"}</option>
-                            {sigunguItems.map((item) => (
-                                <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="Shelter-filter-right">
-                        <label className="Shelter-filter-group">
-                            <span>추천순서</span>
-                            <select value={sortBy} onChange={(e) => selectSort(e.target.value)}>
-                                {/* 위치 권한을 거부하면 거리순은 고를 수 없음 (이름순으로 보여줌) */}
-                                <option value="거리순" disabled={me === null}>거리순</option>
-                                <option value="이름순">이름순</option>
-                            </select>
-                        </label>
-                        <button className="Shelter-filter-reset" onClick={resetFilter}>
-                            <img src="/img/icons/facility/reset.svg" alt="" />
-                            분류 초기화
-                        </button>
-                    </div>
+                    </label>
                 </div>
             </div>
 
             {/* ===== 목록 + 오른쪽 패널 ===== */}
             <div className="Shelter-content">
                 <div className="Shelter-list">
-                    {/* 내 위치 (사용자 요청 2026-11-06) */}
-                    <MyLocationBar onPick={pickArea} />
-                    <div className="Shelter-count">
-                        <p>병원 <strong>{list ? `${list.length.toLocaleString()}곳` : "…"}</strong>{area && ` · ${area} 기준`}</p>
-                    </div>
 
                     {!area ? (
                         <DataState type="empty" message="지역을 골라 주세요 (병원이 많아서 시·도를 고르면 보여드려요)" />

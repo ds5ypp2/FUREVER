@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   username       VARCHAR(16)  NOT NULL UNIQUE,          -- 아이디 (영문, 숫자 4~16자)
   password       VARCHAR(255) NOT NULL,                 -- bcrypt 암호화된 비밀번호
   email          VARCHAR(100) NOT NULL UNIQUE,          -- 이메일 (아이디·비밀번호 찾기에 씀)
-  nickname       VARCHAR(20)  NULL,                     -- 닉네임 (TODO: 회원정보수정에서 입력, 없으면 아이디로 표시)
+  nickname       VARCHAR(20)  NULL,                     -- 닉네임 (마이페이지 회원정보수정에서 입력, 없으면 아이디로 표시)
   sido_code      VARCHAR(10)  NULL,                     -- 저장한 지역: 시·도 코드 (공공데이터 sido_v2 의 orgCd)
   sido_name      VARCHAR(30)  NULL,
   sigungu_code   VARCHAR(10)  NULL,                     -- 저장한 지역: 시·군·구 코드 (sigungu_v2 의 orgCd)
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS favorites (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   user_id    INT          NOT NULL,                     -- 누가 (users.id)
   kind       VARCHAR(10)  NOT NULL,                     -- animal / shelter / hospital
-  target_id  VARCHAR(40)  NOT NULL,                     -- 무엇을: 동물 desertionNo / 보호소 careRegNo / 병원 번호 (TODO: 카카오 장소 id)
+  target_id  VARCHAR(40)  NOT NULL,                     -- 무엇을: 동물 desertionNo / 보호소 careRegNo / 병원 관리번호 MNG_NO (공공데이터 동물병원)
   data       MEDIUMTEXT   NOT NULL,                     -- 카드에 보여줄 정보 (JSON 글자)
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY one_like (user_id, kind, target_id),      -- 같은 것을 두 번 찜하지 않음
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS photo_chunks (
 );
 
 -- ===== 반려동물 =====
--- 마이페이지 반려동물 (여러 마리 가능), 사진은 server/uploads 에 저장하고 파일 이름만 기록
+-- 마이페이지 반려동물 (여러 마리 가능), 사진은 위 photos 표에 저장하고 여기에는 사진 이름만 기록
 CREATE TABLE IF NOT EXISTS pets (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT          NOT NULL,                    -- 누구의 반려동물 (users.id)
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS pets (
   feature     VARCHAR(200) NULL,                        -- 특징 (예: 빨간 목줄, 왼쪽 귀 접힘 — 실종 등록에 씀)
   adopt_date  DATE         NULL,                        -- 입양일 (함께한 날 계산)
   status      VARCHAR(10)  NOT NULL DEFAULT 'together', -- plan 입양 예정 / together 함께하는 중 ("사망"은 빼고 삭제 버튼으로, 사용자 결정)
-  photo       VARCHAR(100) NULL,                        -- 사진 파일 이름 (server/uploads)
+  photo       VARCHAR(100) NULL,                        -- 사진 이름 (photos.name)
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE      -- 회원탈퇴하면 함께 삭제
 );
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS lost_posts (
   lost_date    DATE         NOT NULL,                   -- 실종일
   feature      VARCHAR(300) NOT NULL,                   -- 특징 (품종·털색·목줄 등 직접 입력)
   contact      VARCHAR(20)  NOT NULL,                   -- 연락처 (공개)
-  photo        VARCHAR(100) NULL,                       -- 사진 파일 이름 (server/uploads)
+  photo        VARCHAR(100) NULL,                       -- 사진 이름 (photos.name)
   status       VARCHAR(10)  NOT NULL DEFAULT 'lost',    -- lost 찾는 중 / found 집으로 돌아왔어요
   found_at     DATETIME     NULL,                       -- 되찾은 때
   created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

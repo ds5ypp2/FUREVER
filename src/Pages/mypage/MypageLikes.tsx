@@ -12,11 +12,11 @@ import "../../css/Pages/mypage/MypageLikes.css"
 /* 마이페이지 선호 탭 (/mypage?tab=like) — 하트를 누른 동물·병원·보호소 (최근에 누른 것부터)
    하트를 다시 누르면 찜이 해제되고 목록에서 빠짐 */
 
-/* 선호 칩 */
-const likeList: { name: string, kind: FavoriteKind, empty: string }[] = [
-    { name: "선호동물", kind: "animal", empty: "아직 찜한 동물이 없어요. 동물찾기에서 하트를 눌러 보세요" },
-    { name: "병원", kind: "hospital", empty: "아직 찜한 병원이 없어요. 병원찾기에서 하트를 눌러 보세요" },
-    { name: "보호소", kind: "shelter", empty: "아직 찜한 보호소가 없어요. 보호소찾기에서 하트를 눌러 보세요" },
+/* 선호 칩 (찜이 없으면 그 페이지로 바로 가는 버튼 — 사용자 요청 2026-11-06) */
+const likeList: { name: string, kind: FavoriteKind, empty: string, to: string, go: string }[] = [
+    { name: "선호동물", kind: "animal", empty: "아직 찜한 동물이 없어요. 동물찾기에서 하트를 눌러 보세요", to: "/animal", go: "동물찾기로 가기" },
+    { name: "병원", kind: "hospital", empty: "아직 찜한 병원이 없어요. 병원찾기에서 하트를 눌러 보세요", to: "/hospital", go: "병원찾기로 가기" },
+    { name: "보호소", kind: "shelter", empty: "아직 찜한 보호소가 없어요. 보호소찾기에서 하트를 눌러 보세요", to: "/shelter", go: "보호소찾기로 가기" },
 ]
 
 function MypageLikes() {
@@ -53,7 +53,10 @@ function MypageLikes() {
             {loading ? (
                 <DataState type="loading" message="찜한 목록을 불러오고 있어요…" />
             ) : items.length === 0 ? (
-                <DataState type="empty" message={current.empty} />
+                <div className="Mypage-like-empty">
+                    <DataState type="empty" message={current.empty} />
+                    <Link to={current.to} className="Mypage-line-button">{current.go} →</Link>
+                </div>
             ) : likeTab === "animal" ? (
                 /* 동물: 동물찾기와 같은 카드 (마감일은 오늘 기준으로 다시 계산, 상태는 찜한 때의 값) */
                 <div className="Mypage-like-list">

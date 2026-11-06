@@ -105,9 +105,9 @@ function MypagePets() {
                 <DataState type="empty" message="아직 등록한 반려동물이 없어요. + 반려동물 추가를 눌러 등록해 주세요" />
             ) : (
                 <>
-                    {/* 두 마리 이상이면 이름 칩으로 고름 */}
+                    {/* 두 마리 이상이면 이름 밑줄 탭으로 고름 (메인 로그인 화면과 같은 모양, 사용자 요청 2026-11-06) */}
                     {pets.length > 1 && (
-                        <div className="Mypage-chips Pet-names" role="tablist">
+                        <div className="Pet-names" role="tablist">
                             {pets.map((pet) => (
                                 <button
                                     type="button"
@@ -115,6 +115,7 @@ function MypagePets() {
                                     aria-selected={pet.id === selected.id}
                                     key={pet.id}
                                     className={pet.id === selected.id ? "active" : ""}
+                                    title={pet.name}
                                     onClick={() => setSelectedId(pet.id)}
                                 >
                                     {pet.name}

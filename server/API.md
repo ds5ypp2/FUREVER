@@ -2,8 +2,9 @@
 
 - 서버: `FUREVER/server/server.js` (Express, 포트 **4000**)
 - 실행: `server` 폴더에서 `npm run dev` (화면은 FUREVER 폴더에서 따로 `npm run dev`, 5173)
-- 프론트에서 호출: `fetch('/api/...')` → Vite proxy가 `localhost:4000`으로 전달 (`vite.config.ts`, `/api/animal`·`/api/shelter`는 공공데이터로 따로 감)
-- 프론트 쪽 호출 함수: `src/api/auth.ts` (Part 1), `src/api/pets.ts` (Part 2), `src/api/favorites.ts` (Part 3), `src/api/account.ts` (Part 5)
+- 최종 갱신: 2026-11-06 (지금 코드에 맞춤)
+- 프론트에서 호출: `fetch('/api/...')` → Vite proxy가 `localhost:4000`으로 전달 (`vite.config.ts`, `/api/animal`·`/api/shelter`·`/api/hospital`은 공공데이터로 따로 감)
+- 프론트 쪽 호출 함수: `src/api/auth.ts` (Part 1), `src/api/find.ts` (Part 1 찾기), `src/api/pets.ts` (Part 2), `src/api/favorites.ts` (Part 3), `src/api/lost.ts` (Part 4), `src/api/account.ts` (Part 5), `src/api/ai.ts` (Part 6), `src/api/hospital.ts` (Part 7)
 - 요청/응답 형식: JSON (`Content-Type: application/json`)
 - 로그인 상태는 세션 쿠키 **`furever.sid`** 로 유지 (예전 kanu의 `connect.sid`와 달라서 섞이지 않음). 세션은 DB `sessions` 표에 저장 → 서버를 다시 켜도 로그인 유지, 하루 동안 요청이 없으면 만료. 쿠키는 HttpOnly + SameSite=Lax
 - 🔒 표시 API는 로그인 필수 (안 했으면 `401 { "message": "로그인이 필요합니다" }`)
@@ -44,9 +45,11 @@
 
 ## GET `/api/check-id?username=hong`
 - 응답: `{ "exists": true }` / `{ "exists": false }`
+- ※ 지금 화면에서는 부르지 않음 (가입할 때 겹치면 signup 이 409 로 알려 줌). 중복확인 버튼을 다시 만들 때 쓰려고 남겨 둠
 
 ## GET `/api/check-email?email=a@b.com`
 - 응답: `{ "exists": true }` / `{ "exists": false }`
+- ※ check-id 와 같이 지금은 쓰지 않음
 
 ## POST `/api/signup`
 - 요청
@@ -117,9 +120,9 @@
 - 요청: `{ "password": "abcd123!", "agree": true }`
 - 성공: `200 { "ok": true }` (회원 삭제 + 세션 삭제 + 쿠키 지움 = 로그아웃)
 - 실패: `400 { "field": "agree", ... }` 안내 미동의 · `400 { "field": "password", "message": "비밀번호가 틀렸어요" }`
-- 찜(favorites)은 함께 지워짐 (`ON DELETE CASCADE`)
-- TODO: 반려동물·기록·실종 표를 만들 때도 `FOREIGN KEY ... ON DELETE CASCADE` 로 함께 지워지게 (사진 파일도 삭제)
-- TODO: 다른 기기에 남은 세션은 지워지지 않음 → requireLogin 에서 회원이 아직 있는지 확인하는 방법 검토
+- 함께 지워지는 것 (`ON DELETE CASCADE`): 찜(favorites) · 반려동물(pets) → 기록(pet_records) · 실종글(lost_posts) · AI 대화(ai_chats) → 메시지(ai_messages)
+- 사진: 지우기 전에 반려동물·실종글의 사진 이름을 모아 두었다가 `photos` 표에서 삭제 (조각 `photo_chunks` 도 CASCADE)
+- 다른 기기에 남은 세션은 지워지지 않음 (수업 과제 규모라 보완하지 않기로 결정, 2026-11-06)
 
 ---
 
@@ -135,7 +138,7 @@
 | id | INT, PK | 번호 |
 | user_id | INT, FK → users.id (ON DELETE CASCADE) | 누가 |
 | kind | VARCHAR(10) | `animal` / `shelter` / `hospital` |
-| target_id | VARCHAR(40) | 동물 desertionNo / 보호소 careRegNo / 병원 번호 (TODO: 카카오 장소 id, 지금은 예시 `example-1`) |
+| target_id | VARCHAR(40) | 동물 desertionNo / 보호소 careRegNo / 병원 관리번호 `MNG_NO` (공공데이터 동물병원, 예: `322000001020260008`) |
 | data | MEDIUMTEXT (JSON 글자) | 카드에 보여줄 정보 — 동물·보호소는 공공데이터라 찜한 순간의 값을 저장 |
 | created_at | DATETIME | 찜한 때 |
 - `UNIQUE (user_id, kind, target_id)` → 같은 것을 두 번 찜하지 않음
@@ -166,6 +169,13 @@
 - 성공: `200 { "ready": true, "updatedAt": 1762326000000, "items": [{ "id", "name", "address", "area", "tel", "lat", "lng" }] }`
   - `lat`·`lng`: EPSG:5174 좌표를 위도·경도로 바꾼 값 · `tel`: 없으면 "" · (24시·영업 중 표시는 영업 정보가 없어서 쓰지 않음, 2026-11-06)
 - 준비 전(키 없음·받는 중·실패): `503 { "ready": false }` → 화면(`src/api/hospital.ts`)은 정부 API를 직접 부름
+- 지금 화면은 항상 지역을 넣어 부름 (`area`를 빼면 전국 약 5,500곳을 한 번에 보냄)
+
+## GET `/api/facilities/where?lat=37.5&lng=127.0` — 내 위치의 지역
+- 쓰는 곳: 병원 찾기·보호소 찾기·메인의 "내 위치: 서울특별시 강남구 근처" (위도·경도는 화면이 브라우저에서 받음, 서버에 저장하지 않음)
+- 방법: 받아 둔 병원 중 **가장 가까운 병원의 주소**에서 시·도와 시·군·구를 꺼냄 (주소로 바꿔 주는 지도 키 없이 — 병원이 전국에 촘촘해서 거의 내 지역)
+- 성공: `200 { "sidoName": "서울특별시", "sigunguName": "강남구" }` · 가장 가까운 병원이 20km 넘게 멀면 `200 null` (모름)
+- 실패: `400 { "message": "위치가 올바르지 않아요" }` (숫자가 아님) · `503` 병원 목록 준비 전
 
 ---
 
@@ -174,10 +184,10 @@
 - 파일: `routes/pets.js` (server.js 에서 `app.use('/api/pets', ...)`), 모두 🔒 로그인 필수 · 내 반려동물만 (남의 번호는 404)
 - 화면: 마이페이지 `src/Pages/mypage/MypagePets.tsx`, 실종 등록 "내 반려동물로 바로 채우기" `src/Pages/mypage/Lost.tsx`
 - 사진: `multipart/form-data` 의 `photo` 칸 1장 (jpg·png·webp, 5MB · 화면에서 긴 쪽 1280px로 줄여 보냄 `src/utils/image.ts`) → **DB `photos` + `photo_chunks` 표에 저장** (2026-11-06, 예전 server/uploads 폴더 대신 — 다른 PC에서도 같은 사진). 수업 DB `max_allowed_packet` 이 1MB라 256KB 조각으로 나눔. 화면 주소 `GET /api/uploads/사진이름` (server.js, 브라우저 1년 캐시)
-- 삭제하면 기록(`pet_records`)은 ON DELETE CASCADE, 사진 파일도 지움 · 회원탈퇴하면 반려동물·기록·사진 모두 삭제
+- 삭제하면 기록(`pet_records`)은 ON DELETE CASCADE, 사진(`photos`)도 지움 · 회원탈퇴하면 반려동물·기록·사진 모두 삭제
 
 ## DB
-- `pets`: id, user_id(FK), name(20자), species(강아지/고양이/기타), breed, birth_date, sex(M/F/U), color, feature(200자), adopt_date, status(`plan` 입양 예정 / `together` 함께하는 중 — "사망"은 빼고 삭제 버튼으로, 사용자 결정), photo(파일 이름), created_at
+- `pets`: id, user_id(FK), name(20자), species(강아지/고양이/기타), breed, birth_date, sex(M/F/U), color, feature(200자), adopt_date, status(`plan` 입양 예정 / `together` 함께하는 중 — "사망"은 빼고 삭제 버튼으로, 사용자 결정), photo(사진 이름 = photos.name), created_at
 - `pet_records`: id, pet_id(FK), type(`vaccine`/`visit`/`weight`/`memo`), record_date, title(접종명), hospital, content, weight(kg), next_date(다음 접종 예정일), created_at
 
 ## 반려동물
@@ -185,7 +195,7 @@
 |---|---|---|
 | 🔒 GET `/api/pets` | | `[{ id, name, species, breed, birthDate, sex, color, feature, adoptDate, status, photo }]` (먼저 등록한 순) |
 | 🔒 POST `/api/pets` | form-data: name*, species*, breed, birthDate, sex, color, feature, adoptDate, status, photo(파일) | `201` 반려동물 1마리 |
-| 🔒 PUT `/api/pets/:id` | POST와 같음 + `removePhoto=1`(사진 삭제) · 새 photo를 보내면 교체 | 반려동물 1마리 |
+| 🔒 PUT `/api/pets/:id` | POST와 같음 + `removePhoto=1`(사진 삭제) · 새 photo를 보내면 교체 (순서: 새 사진 저장 → 수정 → 예전 사진 삭제, 2026-11-06) | 반려동물 1마리 |
 | 🔒 PATCH `/api/pets/:id/status` | `{ "status": "plan" | "together" }` | `{ ok: true }` |
 | 🔒 DELETE `/api/pets/:id` | | `{ ok: true }` (기록·사진도 삭제) |
 
@@ -214,6 +224,7 @@ id, user_id(FK CASCADE), pet_id(FK SET NULL), species, sido_code·sido_name, sig
 |---|---|---|
 | GET `/api/lost` | `?sido=&sigungu=&species=&mine=1(🔒)&status=all` (기본: 찾는 중만, 최근 실종일 순, 최대 200) | `[{ id, petId, species, sidoName, sigunguName, place, lostDate, feature, contact, photo, status, mine, … }]` |
 | 🔒 POST `/api/lost` | form-data: species*, sidoCode*·sidoName*, sigunguCode·sigunguName, place, lostDate*, feature*, contact*, petId, usePetPhoto=1(반려동물 사진 복사), photo(파일) | `201` 1건 |
+| 🔒 PUT `/api/lost/:id` — 실종글 수정 (실종정보의 "수정" 버튼) | form-data: POST와 같은 칸 (petId·usePetPhoto는 수정에서 안 씀) + `removePhoto=1`(사진 삭제) · 새 photo를 보내면 교체 (순서는 반려동물 수정과 같음) | 바뀐 1건 · `400 { field, message }` 입력 오류 · `404` 남의 글 |
 | 🔒 PATCH `/api/lost/:id/status` | `{ "status": "found" | "lost" }` | `{ ok: true }` |
 | 🔒 DELETE `/api/lost/:id` | | `{ ok: true }` (사진도 삭제) |
 
@@ -239,5 +250,7 @@ id, user_id(FK CASCADE), pet_id(FK SET NULL), species, sido_code·sido_name, sig
 | 🔒 DELETE `/api/ai/chats/:id` | | `{ ok: true }` |
 | 🔒 POST `/api/ai/chat` | `{ chatId?, petId?, message }` (1000자) | `text/event-stream`: `start {chatId}` → `delta {text}` … → `done {hospital, text}` / `error {message}` (거절이면 `replace {text}`) |
 
-- 실패: 400 빈 질문·1000자 넘음 · 404 남의 대화 · 429 하루 제한 · 503 키 없음 · 답을 못 받으면 방금 저장한 질문을 지움(새 대화면 대화째)
+- 실패: 400 빈 질문·1000자 넘음 · 404 남의 대화 · 429 하루 제한 · 503 키 없음 · AI 쪽 오류로 답을 못 받으면 방금 저장한 질문을 지움(새 대화면 대화째)
+- 답을 받는 중에 화면을 닫아도 서버는 답을 끝까지 받아 저장함 → 대화기록에서 볼 수 있음 (2026-11-06)
+- "하루"는 한국 시간 0시 기준 (DB 서버 시간대와 상관없이, 2026-11-06)
 - 시험: 가짜 Claude 서버를 `ANTHROPIC_BASE_URL` 로 지정하면 요금 없이 스트리밍을 시험할 수 있음

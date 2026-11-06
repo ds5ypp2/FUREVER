@@ -99,10 +99,13 @@ router.post('/chat', async (req, res) => {
   if (message.length > QUESTION_MAX) return res.status(400).json({ message: `질문은 ${QUESTION_MAX}자까지 쓸 수 있어요` });
   if (!client) return res.status(503).json({ message: 'AI 키가 없어요 (server/.env 의 ANTHROPIC_API_KEY)' });
 
-  // 하루 질문 수 제한
+  // 하루 질문 수 제한 — "하루"는 한국 시간 0시부터 (2026-11-06 수정)
+  //   DB 서버 시간대가 한국이 아니어도 맞게: 한국 날짜의 0시(UTC로는 전날 15시)를 DB 서버 시간으로 바꿔서 비교
+  //   (지금 수업 DB 는 KST 라서 CURDATE() 와 같은 값)
   const [[today]] = await db.query(
     `SELECT COUNT(*) n FROM ai_messages m JOIN ai_chats c ON c.id = m.chat_id
-     WHERE c.user_id = ? AND m.role = 'user' AND m.created_at >= CURDATE()`,
+     WHERE c.user_id = ? AND m.role = 'user'
+       AND m.created_at >= DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR) - INTERVAL 9 HOUR + INTERVAL TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW()) SECOND`,
     [userId]
   );
   if (today.n >= DAILY_LIMIT) return res.status(429).json({ message: `오늘은 질문을 ${DAILY_LIMIT}번까지 할 수 있어요. 내일 다시 물어봐 주세요` });
@@ -129,7 +132,9 @@ router.post('/chat', async (req, res) => {
   // ===== 스트리밍 응답 시작 =====
   res.set({ 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
-  const send = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
+  // 화면이 닫혀도 답은 끝까지 받아서 대화기록에 저장 (2026-11-06 수정 — 예전에는 중단하고 질문까지 지웠음)
+  //   → 화면이 닫힌 뒤에는 화면으로 보내는 것만 건너뜀
+  const send = (data) => { if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(data)}\n\n`); };
   send({ type: 'start', chatId: chat.id });
 
   const stream = client.messages.stream({
@@ -139,8 +144,6 @@ router.post('/chat', async (req, res) => {
     system: context ? [{ type: 'text', text: RULES }, { type: 'text', text: context.text }] : RULES,
     messages,
   });
-  res.on('close', () => { if (!res.writableEnded) stream.abort(); });     // 화면을 닫으면 중단
-
   try {
     for await (const event of stream) {
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') send({ type: 'delta', text: event.delta.text });
@@ -161,7 +164,6 @@ router.post('/chat', async (req, res) => {
     await db.query('DELETE FROM ai_messages WHERE chat_id = ? AND role = ? ORDER BY id DESC LIMIT 1', [chat.id, 'user']);
     const [[left]] = await db.query('SELECT COUNT(*) n FROM ai_messages WHERE chat_id = ?', [chat.id]);
     if (!left.n) await db.query('DELETE FROM ai_chats WHERE id = ?', [chat.id]);
-    if (res.writableEnded || res.destroyed) return;            // 화면을 닫아서 중단된 경우
     let msg = 'AI가 답하지 못했어요. 잠시 후 다시 시도해 주세요';
     if (e instanceof Anthropic.AuthenticationError) msg = 'AI 키가 올바르지 않아요 (server/.env 의 ANTHROPIC_API_KEY)';
     else if (e instanceof Anthropic.RateLimitError) msg = '지금 질문이 많아요. 잠시 후 다시 시도해 주세요';

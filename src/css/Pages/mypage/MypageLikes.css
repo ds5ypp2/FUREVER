@@ -1,6 +1,20 @@
 /* ===== 마이페이지 선호 탭: 찜한 병원·보호소 카드 =====
    (동물 카드는 공통 AnimalCard, 제목·칩·동물 목록 칸은 Mypage.css) */
 
+/* 찜이 없을 때: 안내 글 + 그 페이지로 가는 버튼 (가운데) */
+.Mypage-like-empty{
+    display: flex;
+        flex-direction: column;
+        align-items: center;
+    gap: 4px;
+    padding: 36px 0 32px;
+}
+
+.Mypage-like-empty >.DataState{
+    min-height: 0;
+    padding: 0 0 14px;
+}
+
 .Mypage-place-list{
     display: grid;
         grid-template-columns: repeat(2, 1fr);
