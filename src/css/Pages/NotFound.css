@@ -1,0 +1,302 @@
+/* ===== 없는 주소 (404) — 사용자 디자인 "23. 404 페이지" ===== */
+.NotFound{
+    display: flex;
+        flex-direction: column;
+    gap: 48px;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 48px 104px 80px;
+    word-break: keep-all;
+}
+
+/* 분홍 큰 상자 */
+.NotFound-hero{
+    display: flex;
+        align-items: center;
+    gap: 40px;
+    padding: 56px;
+    background-color: #ffe0ec;
+    border-radius: 40px;
+}
+
+.NotFound-text{
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    gap: 18px;
+}
+
+/* "404 · 페이지를 찾을 수 없어요" 흰 알약 */
+.NotFound-chip{
+    padding: 6px 14px;
+    background-color: #fff;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.NotFound-text >h1{
+    font-family: 'Jua', sans-serif;
+    font-size: 48px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: #ff4d8d;
+}
+
+.NotFound-text >p{
+    font-size: 16px;
+    line-height: 1.8;
+    color: #5a5a60;
+}
+
+/* 초록 안내 상자 */
+.NotFound-text >p.NotFound-notice{
+    display: flex;
+        align-items: flex-start;
+    gap: 10px;
+    padding: 18px 20px;
+    background-color: #dff5e9;
+    border-radius: 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #1e5a3c;
+}
+
+.NotFound-notice >svg{
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.NotFound-buttons{
+    display: flex;
+        flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.NotFound-buttons >a{
+    min-height: 58px;
+    display: flex;
+        align-items: center;
+    gap: 8px;
+    padding: 0 30px;
+    border-radius: 29px;
+    font-weight: 700;
+}
+
+.NotFound-home{
+    background-color: #ff4d8d;
+    font-size: 19px;
+    color: #fff;
+}
+
+.NotFound-animal{
+    background-color: #fff;
+    border: 2px solid #ff4d8d;
+    font-size: 16px;
+    color: #c2185b;
+}
+
+.NotFound-animal >img{
+    width: 16px;
+    height: 16px;
+}
+
+/* 404 그림 (위가 둥근 아치) */
+.NotFound-art{
+    flex: 0 1 540px;
+    min-width: 0;
+    height: 380px;
+    display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    gap: 28px;
+    background-color: #ffcadd;
+    border-radius: 190px 190px 32px 32px;
+}
+
+.NotFound-number{
+    display: flex;
+        align-items: center;
+    gap: 14px;
+}
+
+.NotFound-number >b{
+    font-family: 'Jua', sans-serif;
+    font-size: 150px;
+    font-weight: 400;
+    line-height: 1;
+    color: #ff4d8d;
+}
+
+.NotFound-number >span{
+    width: 140px;
+    height: 140px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff;
+    border-radius: 50%;
+}
+
+.NotFound-number >span >img{
+    width: 76px;
+    height: 76px;
+}
+
+/* 발자국 (작고 흐리게, 가운데가 조금 아래) */
+.NotFound-steps{
+    display: flex;
+        align-items: flex-start;
+    gap: 30px;
+}
+
+.NotFound-steps >img{
+    width: 22px;
+    height: 22px;
+    opacity: 0.45;
+}
+
+.NotFound-steps >img:nth-child(2){
+    margin-top: 12px;
+}
+
+/* ===== 이런 곳은 어때요? ===== */
+.NotFound-more{
+    display: flex;
+        flex-direction: column;
+    gap: 22px;
+}
+
+.NotFound-more >h2{
+    font-family: 'Jua', sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+    color: #2d2d32;
+}
+
+.NotFound-cards{
+    display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.NotFound-card{
+    min-width: 0;
+    display: flex;
+        align-items: center;
+    gap: 16px;
+    padding: 22px;
+    background-color: #fff;
+    border-radius: 24px;
+    color: #2d2d32;
+}
+
+.NotFound-card-icon{
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    border-radius: 18px;
+}
+
+.NotFound-card-icon.pink{
+    background-color: #ffe0ec;
+    color: #ff4d8d;
+}
+
+.NotFound-card-icon.green{
+    background-color: #dff5e9;
+    color: #2e8b57;
+}
+
+.NotFound-card-icon >img{
+    width: 24px;
+    height: 24px;
+}
+
+.NotFound-card strong{
+    display: block;
+    margin-bottom: 4px;
+    font-size: 17px;
+}
+
+.NotFound-card p{
+    font-size: 13px;
+    color: #707075;
+}
+
+/* ===== 모바일 (화면 너비 800px 이하) ===== */
+@media (max-width: 800px){
+    .NotFound{
+        gap: 32px;
+        padding: 20px 16px 48px;
+    }
+
+    /* 그림이 위, 안내가 아래 */
+    .NotFound-hero{
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 24px;
+        padding: 28px 20px;
+        border-radius: 28px;
+    }
+
+    .NotFound-text >h1{
+        font-size: 34px;
+    }
+
+    .NotFound-art{
+        flex: none;
+        height: 240px;
+        border-radius: 120px 120px 24px 24px;
+    }
+
+    .NotFound-number >b{
+        font-size: 96px;
+    }
+
+    .NotFound-number >span{
+        width: 90px;
+        height: 90px;
+    }
+
+    .NotFound-number >span >img{
+        width: 48px;
+        height: 48px;
+    }
+
+    .NotFound-buttons >a{
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 52px;
+        padding: 0 20px;
+    }
+
+    .NotFound-more >h2{
+        font-size: 26px;
+    }
+
+    .NotFound-cards{
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+
+/* 태블릿 폭에서는 바로가기 2열 */
+@media (min-width: 801px) and (max-width: 1200px){
+    .NotFound{
+        padding: 40px 48px 72px;
+    }
+
+    .NotFound-cards{
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

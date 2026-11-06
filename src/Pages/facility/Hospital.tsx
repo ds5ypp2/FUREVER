@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import DataState from "../../components/DataState"
 import LikeButton from "../../components/LikeButton"
+import MyLocationBar from "../../components/MyLocation"
+import KakaoMap from "../../components/KakaoMap"
+import type { MyArea } from "../../utils/location"
 import { fetchHospitals } from "../../api/hospital"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
 import { useAuth } from "../../context/authContext"
@@ -23,6 +26,7 @@ const tabs = [
 
 /* 병원 찾기 (행정안전부 동물병원 조회 서비스)
    ※ 데이터에 영업시간·휴무일·진료 가능한 동물이 없어서 그 칸과 필터는 뺌 (사용자 결정 2026-11-05)
+   ※ 24시 배지 · 영업 중 배지 · 영업시간 안내도 뺌 (영업 정보가 없어서, 2026-11-06)
    ※ 병원이 많아서(전국 5,495곳) 전국은 보여주지 않고 시·도를 골라야 보임 */
 function Hospital() {
     const { user } = useAuth()
@@ -48,12 +52,23 @@ function Hospital() {
     const savedOrgCd = user?.sigunguName ? sigunguItems.find((item) => item.orgdownNm === user.sigunguName)?.orgCd ?? "" : ""
     const orgCd = picked ? pickedOrgCd : savedOrgCd
 
+    /* "내 위치: … 근처 · 이 지역으로 보기"에서 고를 시·군·구 이름 (시·군·구 목록을 받은 뒤 고름) */
+    const pendingSigungu = useRef<string | null>(null)
+
     /* 시·군·구 목록: 시·도가 정해지면 */
     useEffect(() => {
         if (!uprCd) return
         let cancelled = false
         fetchSigungu(uprCd)
-            .then((items) => { if (!cancelled) setSigunguList({ uprCd, items }) })
+            .then((items) => {
+                if (cancelled) return
+                setSigunguList({ uprCd, items })
+                /* "이 지역으로 보기"로 바꿨으면 그 시·군·구도 골라 둠 */
+                const wanted = pendingSigungu.current
+                pendingSigungu.current = null
+                const match = wanted ? items.find((item) => item.orgdownNm === wanted) : undefined
+                if (match) setOrgCd(match.orgCd)
+            })
             .catch(() => { if (!cancelled) setSigunguList({ uprCd, items: [] }) })
         return () => { cancelled = true }
     }, [uprCd])
@@ -102,6 +117,25 @@ function Hospital() {
         resetView()
         setPicked(true)
         setUprCd(code)
+        setOrgCd("")
+    }
+
+    /* 내 위치 지역으로 보기 (이름으로 코드를 찾음, 같은 시·도면 바로 시·군·구만) */
+    const pickArea = (area: MyArea) => {
+        const sido = sidoList.find((item) => item.orgdownNm === area.sidoName)
+        if (!sido) return
+        /* 이미 그 지역이면 아무것도 안 함 */
+        const sameSigungu = area.sigunguName ? sigunguItems.find((item) => item.orgdownNm === area.sigunguName)?.orgCd === orgCd : orgCd === ""
+        if (sido.orgCd === uprCd && sameSigungu) return
+        resetView()
+        setPicked(true)
+        if (sido.orgCd === uprCd && sigunguItems.length > 0) {
+            setUprCd(uprCd)
+            setOrgCd(sigunguItems.find((item) => item.orgdownNm === area.sigunguName)?.orgCd ?? "")
+            return
+        }
+        pendingSigungu.current = area.sigunguName
+        setUprCd(sido.orgCd)
         setOrgCd("")
     }
 
@@ -193,6 +227,8 @@ function Hospital() {
             {/* ===== 목록 + 오른쪽 패널 ===== */}
             <div className="Shelter-content">
                 <div className="Shelter-list">
+                    {/* 내 위치 (사용자 요청 2026-11-06) */}
+                    <MyLocationBar onPick={pickArea} />
                     <div className="Shelter-count">
                         <p>병원 <strong>{list ? `${list.length.toLocaleString()}곳` : "…"}</strong>{area && ` · ${area} 기준`}</p>
                     </div>
@@ -221,8 +257,6 @@ function Hospital() {
                                     <div className="Shelter-card-text">
                                         <div className="Shelter-card-title">
                                             <strong>{hospital.name}</strong>
-                                            {/* 24시: 이름에 "24시"가 있을 때만 (영업시간 데이터 없음) */}
-                                            {hospital.allDay && <span className="Shelter-badge Hospital-allday">24시</span>}
                                         </div>
                                         <p>{hospital.area}{distance && <> · <b>{distance}</b></>}</p>
                                         <p>{hospital.tel || "등록된 전화번호가 없어요"}</p>
@@ -244,11 +278,8 @@ function Hospital() {
                 {selected && (
                     <aside className="Shelter-panel">
                         <div className="Shelter-panel-head">
+                            {/* (영업 중 · 24시 배지는 뺌 — 병원 영업 정보가 없어서, 사용자 결정 2026-11-06) */}
                             <div>
-                                <div className="Shelter-panel-badges">
-                                    <span className="open">영업 중</span>
-                                    {selected.allDay && <span className="Hospital-allday">24시</span>}
-                                </div>
                                 <h2>{selected.name}</h2>
                             </div>
                             <LikeButton kind="hospital" id={selected.id} data={hospitalLike(selected)} className="Shelter-panel-like" />
@@ -260,8 +291,6 @@ function Hospital() {
                             <dt>전화번호</dt>
                             <dd>{selected.tel || "등록된 전화번호가 없어요"}</dd>
                         </dl>
-                        {/* 영업시간·진료 동물은 데이터가 없어서 안내만 */}
-                        <p className="Hospital-note">영업시간과 진료 가능한 동물은 방문 전에 병원에 전화로 확인해 주세요</p>
 
                         <div className="Shelter-panel-buttons">
                             {/* 전화번호가 없으면 누를 수 없게 (흐리게) */}
@@ -276,17 +305,19 @@ function Hospital() {
                                     전화번호 없음
                                 </span>
                             )}
-                            <a href={hospitalDirectionsUrl(selected)} target="_blank" rel="noopener noreferrer" className="route">
+                            <a href={hospitalDirectionsUrl(selected, me)} target="_blank" rel="noopener noreferrer" className="route">
                                 <img src="/img/icons/facility/navigation.svg" alt="" />
                                 길찾기
                             </a>
                         </div>
-                        {/* 지도 자리: 선택한 병원 위치 */}
-                        {/* TODO: 카카오맵 API 연결 후 지도 표시 (위도·경도는 utils/hospital 에서 바꿔 둠) */}
-                        <div className="Shelter-panel-map">
-                            <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
-                            <p>[카카오맵 · 병원 위치]</p>
-                        </div>
+                        {/* 카카오맵: 고른 병원 핀 (좌표가 없는 병원은 주소로 찾음) · 내 위치 점은 뺌 (보호소 찾기와 같음, 사용자 결정) */}
+                        <KakaoMap
+                            className="Shelter-panel-map"
+                            markers={selected.lat !== undefined && selected.lng !== undefined ? [{ lat: selected.lat, lng: selected.lng, label: selected.name }] : []}
+                            address={selected.address}
+                            addressLabel={selected.name}
+                            placeholder="병원 위치"
+                        />
                     </aside>
                 )}
             </div>

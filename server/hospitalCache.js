@@ -33,7 +33,6 @@ function toHospital(item) {
     tel: String(item.TELNO ?? '').replace(/\s/g, ''),
     lat,
     lng,
-    allDay: /24\s?시/.test(item.BPLC_NM),
   };
 }
 
@@ -108,4 +107,23 @@ function find(area) {
   return key ? state.items.filter((item) => item.address.startsWith(key)) : state.items;
 }
 
-module.exports = { start, find, isReady: () => state.ready, updatedAt: () => state.updatedAt };
+// 내 위치(위도·경도)에서 가장 가까운 병원 → 그 병원 주소의 시·도 시·군·구 (주소로 바꾸는 키 없이 "내 위치: 서울특별시 강남구 근처"를 보여주려고)
+// 병원이 전국에 촘촘해서(5,500곳) 가장 가까운 병원의 지역이 거의 내 지역 · 너무 멀면(20km 넘음) 모름
+function areaNear(lat, lng) {
+  const toRad = (value) => (value * Math.PI) / 180;
+  let best = null;
+  let bestKm = Infinity;
+  state.items.forEach((item) => {
+    if (item.lat === undefined || item.lng === undefined) return;
+    const dLat = toRad(item.lat - lat);
+    const dLng = toRad(item.lng - lng);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(item.lat)) * Math.sin(dLng / 2) ** 2;
+    const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    if (km < bestKm) { bestKm = km; best = item; }
+  });
+  if (!best || bestKm > 20) return null;
+  const [sidoName, sigunguName] = best.address.split(' ');
+  return { sidoName, sigunguName: sigunguName ?? null };
+}
+
+module.exports = { start, find, areaNear, isReady: () => state.ready, updatedAt: () => state.updatedAt };

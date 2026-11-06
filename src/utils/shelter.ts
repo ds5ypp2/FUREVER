@@ -1,3 +1,4 @@
+import { kakaoRouteUrl } from "./kakaoMap"
 /* 동물보호센터 정보(공공데이터포털 shelterInfo_v2)에서 받은 값을 화면 글자로 바꾸는 함수 모음
    사용하는 곳: Shelter(보호소찾기), ShelterDetail(보호소세부), Animal(보호소별 탭) */
 
@@ -127,8 +128,7 @@ export function distanceText(km?: number) {
     return km === undefined ? undefined : `${km.toFixed(1)}km`
 }
 
-/* 카카오맵 길찾기 (새 창, API 키 필요 없음) */
-export function directionsUrl(info: ShelterInfo) {
-    if (!info.lat || !info.lng) return `https://map.kakao.com/?q=${encodeURIComponent(info.careAddr)}`
-    return `https://map.kakao.com/link/to/${encodeURIComponent(info.careNm)},${info.lat},${info.lng}`
+/* 카카오맵 길찾기 (새 창) — from: 내 위치를 알면 출발지로 (utils/kakaoMap 의 kakaoRouteUrl) */
+export function directionsUrl(info: ShelterInfo, from?: { lat: number, lng: number } | null) {
+    return kakaoRouteUrl({ name: info.careNm, lat: info.lat ? Number(info.lat) : undefined, lng: info.lng ? Number(info.lng) : undefined, address: info.careAddr }, from)
 }

@@ -1,3 +1,4 @@
+import { kakaoRouteUrl } from "./kakaoMap"
 /* 행정안전부 동물병원 조회 서비스(/api/hospital/info)에서 받은 값을 화면에 쓰는 함수 모음
    사용하는 곳: Hospital(병원 찾기), ShelterDetail(가까운 병원)
    ※ 이 데이터는 인허가 정보라 영업시간·휴무일·진료 동물이 없음 (사용자 결정: 화면에서 뺌) */
@@ -24,7 +25,6 @@ export type Hospital = {
     tel: string                 // 없으면 ""
     lat?: number
     lng?: number
-    allDay: boolean             // 이름에 "24시"가 들어 있으면 true (영업시간 데이터가 없어서 이름으로만 판단)
 }
 
 /* 정부 API 원래 값 → Hospital 바꾸기(좌표 변환 포함)는 hospitalConvert.ts (서버가 준비되지 않았을 때만 불러옴) */
@@ -39,10 +39,9 @@ export function hospitalDistance(hospital: Hospital, from: { lat: number, lng: n
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-/* 카카오맵 길찾기 (새 창, API 키 필요 없음) */
-export function hospitalDirectionsUrl(hospital: Hospital) {
-    if (hospital.lat === undefined || hospital.lng === undefined) return `https://map.kakao.com/?q=${encodeURIComponent(hospital.address)}`
-    return `https://map.kakao.com/link/to/${encodeURIComponent(hospital.name)},${hospital.lat},${hospital.lng}`
+/* 카카오맵 길찾기 (새 창) — from: 내 위치를 알면 출발지로 (utils/kakaoMap 의 kakaoRouteUrl) */
+export function hospitalDirectionsUrl(hospital: Hospital, from?: { lat: number, lng: number } | null) {
+    return kakaoRouteUrl({ name: hospital.name, lat: hospital.lat, lng: hospital.lng, address: hospital.address }, from)
 }
 
 /* 찜할 때 저장하는 정보 (마이페이지 선호 > 병원 카드) */

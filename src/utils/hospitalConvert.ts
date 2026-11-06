@@ -26,7 +26,6 @@ export function toHospital(item: HospitalItem): Hospital {
         area: address.split(" ").slice(0, 2).join(" "),
         tel: (item.TELNO ?? "").replace(/\s/g, ""),
         ...toLatLng(item.CRD_INFO_X, item.CRD_INFO_Y),
-        allDay: /24\s?시/.test(item.BPLC_NM),
     }
 }
 

@@ -9,9 +9,13 @@ import { toCard, upkindCode, type AnimalItem } from "./utils/animal"
 import { deadlineOrder, recommendAnimals, topLikedBreed } from "./utils/recommend"
 import { useAuth } from "./context/authContext"
 import { useFavorites } from "./context/favoritesContext"
-import { getPets, type Pet } from "./api/pets"
+import { getPets, getRecords, type Pet, type PetRecord } from "./api/pets"
 import { getLostPosts, lostCardProps, type LostPost } from "./api/lost"
-import { LOST_MESSAGE, daysTogether, petInfoText, planText, withJosa } from "./utils/pet"
+import { LOST_MESSAGE, dateDot, daysTogether, healthStats, petInfoText, planText, withJosa } from "./utils/pet"
+import { fetchHospitals } from "./api/hospital"
+import { hospitalDistance, type Hospital } from "./utils/hospital"
+import { distanceText } from "./utils/shelter"
+import { getMyArea, getMyLocation, type MyLocation } from "./utils/location"
 import "./css/componeent/Home.css"
 
 /* 추천에 보여줄 동물 수 (4열 1줄) */
@@ -24,31 +28,17 @@ const LOST_SIZE = 4
 
 /* 내 반려동물은 마이페이지에 등록한 반려동물 (2마리 이상이면 이름 칩으로 골라 봄) */
 
-/* 근처 병원 예시 1곳 */
-/* TODO: 카카오 로컬 API 연결 후 내 위치 기준 가까운 병원 목록으로 교체 (배지: 진료 중 / 야간 / 24시) */
-const hospital = {
-    name: "[병원명]",
-    badge: "진료 중",
-    time: "오늘 09:00–19:00",
-    distance: "[거리]km",
-}
+/* 근처 병원 수 (02 흰 상자, 3칸) */
+const NEAR_HOSPITALS = 3
 
-/* AI 건강 요약 예시 */
-/* TODO: AI·기록 데이터 연결 후 기록란 정보를 바탕으로 만든 요약과 다음 접종 일정으로 교체 */
-const healthSummary = {
-    date: "[날짜]",
-    text: "최근 기록상 체중이 안정적이에요. 지난 병원 방문 후 특이사항은 없어요. 산책량을 조금 늘려 보면 좋아요.",
-    stats: [
-        { label: "체중", value: "[N]kg · 안정" },
-        { label: "다음 접종", value: "[종합백신] D-[N]" },
-        { label: "마지막 병원 방문", value: "[N]일 전" },
-    ],
-}
+/* AI 건강 요약 글 예시 (체중·다음 접종·마지막 병원 방문 3칸은 실제 기록으로 — utils/pet.ts 의 healthStats)
+   TODO: AI 연결 후 기록을 바탕으로 만든 요약 글로 교체 */
+const AI_SUMMARY_EXAMPLE = "최근 기록상 체중이 안정적이에요. 지난 병원 방문 후 특이사항은 없어요. 산책량을 조금 늘려 보면 좋아요."
 
 const speciesList = [
-    { name: "강아지", icon: "/img/icons/paw-dog.svg", color: "pink", desc: "사람을 잘 따르고 산책이 필요해요" },
-    { name: "고양이", icon: "/img/icons/paw-cat.svg", color: "green", desc: "독립적이고 실내 생활에 잘 맞아요" },
-    { name: "기타", icon: "/img/icons/paw-etc.svg", color: "gray", desc: "토끼, 기니피그 등 소동물" },
+    { name: "강아지", icon: "/img/icons/species-dog.svg", color: "pink", desc: "사람을 잘 따르고 산책이 필요해요" },
+    { name: "고양이", icon: "/img/icons/species-cat.svg", color: "green", desc: "독립적이고 실내 생활에 잘 맞아요" },
+    { name: "기타", icon: "/img/icons/species-etc.svg", color: "gray", desc: "토끼, 기니피그 등 소동물" },
 ]
 
 function Home() {
@@ -90,9 +80,53 @@ function Home() {
     const pets = myPets && myPets.userId === petUserId ? myPets.list : null
     const pet = pets?.find((item) => item.id === petId) ?? pets?.[0] ?? null
     const petName = pet?.name ?? "반려동물"
+
+    /* 고른 반려동물의 기록 (체중 · 접종 · 병원 방문 → 건강 요약 3칸) — 어느 반려동물의 기록인지 같이 저장 */
+    const [records, setRecords] = useState<{ petId: number, list: PetRecord[] } | null>(null)
+    const recordPetId = pet?.id
+    useEffect(() => {
+        if (recordPetId === undefined) return
+        let cancelled = false
+        getRecords(recordPetId)
+            .then((list) => { if (!cancelled) setRecords({ petId: recordPetId, list }) })
+            .catch(() => { if (!cancelled) setRecords({ petId: recordPetId, list: [] }) })
+        return () => { cancelled = true }
+    }, [recordPetId])
+    const petRecords = records && records.petId === recordPetId ? records.list : null      // null = 불러오는 중
+    const health = healthStats(petRecords ?? [])
+    const loadingStat = !pet ? "-" : !petRecords ? "…" : null
     /* 사진 아래 배지: 실종 > 입양 예정 > 함께하는 중 · N일째 */
     const together = pet ? daysTogether(pet.adoptDate) : null
     const petBadge = !pet ? "" : pet.lost ? "실종되었어요" : pet.status === "plan" ? planText(pet) : together ? `함께하는 중 · ${together}일째` : "함께하는 중"
+
+    /* ===== 근처 병원 (실제 병원 데이터, 2026-11-06) =====
+       지역: 저장한 지역(마이페이지 지역찾기) → 없으면 내 위치의 지역 · 순서: 내 위치를 알면 가까운 순, 모르면 이름순 (영업·24시 정보는 없어서 쓰지 않음) */
+    const [myPoint, setMyPoint] = useState<MyLocation | null>(null)
+    const [myAreaText, setMyAreaText] = useState<string | null | undefined>(undefined)   // 내 위치의 지역 (undefined = 찾는 중, null = 모름)
+    const [nearList, setNearList] = useState<{ area: string, list: Hospital[] } | null>(null)
+    const savedArea = member?.sidoName ? [member.sidoName, member.sigunguName].filter(Boolean).join(" ") : ""
+    const nearUserId = member?.id
+    useEffect(() => {
+        if (nearUserId === undefined) return
+        getMyLocation().then(setMyPoint)
+        if (!savedArea) getMyArea().then((area) => setMyAreaText(area ? [area.sidoName, area.sigunguName].filter(Boolean).join(" ") : null))
+    }, [nearUserId, savedArea])
+    const nearArea = savedArea || myAreaText
+    useEffect(() => {
+        if (!nearArea) return
+        let cancelled = false
+        fetchHospitals(nearArea)
+            .then((list) => { if (!cancelled) setNearList({ area: nearArea, list }) })
+            .catch(() => { if (!cancelled) setNearList({ area: nearArea, list: [] }) })
+        return () => { cancelled = true }
+    }, [nearArea])
+    const nearLoaded = nearList && nearList.area === nearArea ? nearList.list : null
+    const nearHospitals = (nearLoaded ?? [])
+        .map((item) => ({ item, km: hospitalDistance(item, myPoint) }))
+        .sort((a, b) => (a.km !== undefined || b.km !== undefined)
+            ? (a.km ?? Infinity) - (b.km ?? Infinity)
+            : a.item.name.localeCompare(b.item.name, "ko"))
+        .slice(0, NEAR_HOSPITALS)
 
     /* ===== 최근 실종정보 (저장한 지역 먼저, 없으면 전국 최근) ===== */
     const [lostPosts, setLostPosts] = useState<LostPost[] | null>(null)
@@ -236,15 +270,18 @@ function Home() {
                                         <img src="/img/icons/sparkle.svg" alt="" />
                                         {petName}의 AI 건강 요약
                                     </h3>
-                                    <span>{healthSummary.date} 기록 기준</span>
+                                    <span>{health.latestDate ? `${dateDot(health.latestDate)} 기록 기준` : "기록이 없어요"}</span>
                                 </div>
-                                <p className="Home-health-text">{healthSummary.text}</p>
+                                {/* 기록이 있으면 요약 글(AI 전 예시), 없으면 기록 안내 */}
+                                <p className="Home-health-text">
+                                    {health.latestDate ? AI_SUMMARY_EXAMPLE : pet ? "아직 기록이 없어요. 마이페이지에서 체중·접종·병원 방문을 기록하면 여기에 보여요." : "반려동물을 등록하고 기록을 남기면 건강 요약을 볼 수 있어요."}
+                                </p>
                                 {/* 체중 · 다음 접종(초록) · 마지막 병원 방문 */}
                                 <ul className="Home-health-stats">
-                                    {healthSummary.stats.map((stat) => (
+                                    {health.stats.map((stat) => (
                                         <li key={stat.label} className={stat.label === "다음 접종" ? "green" : ""}>
                                             <p>{stat.label}</p>
-                                            <b>{stat.value}</b>
+                                            <b>{loadingStat ?? stat.value}</b>
                                         </li>
                                     ))}
                                 </ul>
@@ -259,15 +296,23 @@ function Home() {
                                     <h3>{withJosa(petName, "이", "가")} 갈 수 있는 근처 병원</h3>
                                     <Link to="/hospital">더 보기</Link>
                                 </div>
-                                <div className="Home-hospitals">
-                                    <Link to="/hospital" className="Home-hospital">
-                                        {/* 배지 색: 진료 중 초록 / 야간 검정 / 24시 분홍 (CSS의 green·night·allday) */}
-                                        <span className="green">{hospital.badge}</span>
-                                        <b>{hospital.name}</b>
-                                        <p>{hospital.time}</p>
-                                        <p>{hospital.distance}</p>
-                                    </Link>
-                                </div>
+                                {nearArea === null ? (
+                                    <p className="Home-hospital-empty">마이페이지 지역찾기에서 지역을 저장하거나 위치 권한을 허용하면 근처 병원을 보여드려요</p>
+                                ) : !nearLoaded ? (
+                                    <p className="Home-hospital-empty">근처 병원을 찾고 있어요…</p>
+                                ) : nearHospitals.length === 0 ? (
+                                    <p className="Home-hospital-empty">{nearArea}에 등록된 동물병원이 없어요</p>
+                                ) : (
+                                    <div className="Home-hospitals">
+                                        {nearHospitals.map(({ item, km }) => (
+                                            <Link to="/hospital" className="Home-hospital" key={item.id}>
+                                                <b>{item.name}</b>
+                                                <p>{km !== undefined ? `내 위치에서 ${distanceText(km)}` : item.area}</p>
+                                                <p>{item.tel || "전화번호 없음"}</p>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </section>
@@ -276,7 +321,7 @@ function Home() {
                 <main>
                     <section className="Home-hero">
                         <div className="Home-hero-text">
-                            <p>유기견·유기묘</p>
+                            <p>입양을 기다리는 아이들</p>
                             <h1>사랑스러운 <br/> <span>가족을 기다려요 <img src="/img/icons/heart-title.svg" alt="" /></span></h1>
                             <p>
                                 전국 보호소의 아이들을 한곳에서 찾고, <br/> 입양 후 궁금한 건 AI에게 물어보세요.

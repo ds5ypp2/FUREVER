@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import KakaoMap from "../../components/KakaoMap"
+import { latLngToPlace, type LatLng } from "../../utils/kakaoMap"
+import { getMyLocation } from "../../utils/location"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import LostCard from "../../components/LostCard"
 import DataState from "../../components/DataState"
@@ -7,9 +10,10 @@ import { ApiError } from "../../api/auth"
 import { getPets, type Pet } from "../../api/pets"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
 import {
-    addLostPost, deleteLostPost, getLostPosts, lostCardProps, updateLostStatus,
+    addLostPost, deleteLostPost, getLostPosts, lostCardProps, updateLostPost, updateLostStatus,
     type LostForm, type LostPost, type LostStatus,
 } from "../../api/lost"
+import { shrinkImage } from "../../utils/image"
 import "../../css/Pages/mypage/Lost.css"
 
 /* 페이지 탭 (?tab=register 이면 실종등록, 없으면 실종정보) — 시설찾기처럼 제목 오른쪽 (사용자 결정 2026-11-05) */
@@ -36,23 +40,56 @@ function useRegion() {
     useEffect(() => {
         fetchSido().then(setSidoList).catch(() => setSidoList([]))
     }, [])
+    /* 이름으로 고를 시·군·구 (시·군·구 목록을 받은 뒤 고름 — 지도에서 위치를 골랐을 때) */
+    const pendingSigungu = useRef<string | null>(null)
     useEffect(() => {
         if (!uprCd) return
         let cancelled = false
         fetchSigungu(uprCd)
-            .then((items) => { if (!cancelled) setSigunguList({ uprCd, items }) })
+            .then((items) => {
+                if (cancelled) return
+                setSigunguList({ uprCd, items })
+                const wanted = pendingSigungu.current
+                pendingSigungu.current = null
+                const match = wanted ? findSigungu(items, wanted) : undefined
+                if (match) setOrgCd(match.orgCd)
+            })
             .catch(() => { if (!cancelled) setSigunguList({ uprCd, items: [] }) })
         return () => { cancelled = true }
     }, [uprCd])
 
     const sigunguItems = sigunguList?.uprCd === uprCd ? sigunguList.items : []
+
+    /* 시·도 / 시·군·구 이름으로 고르기 (카카오 지역 이름 → 공공데이터 코드) */
+    const pickByName = (sidoName: string, sigunguName: string) => {
+        const sido = sidoList.find((item) => item.orgdownNm === sidoName)
+        if (!sido) return false
+        if (sido.orgCd === uprCd && sigunguItems.length > 0) {
+            setOrgCd(findSigungu(sigunguItems, sigunguName)?.orgCd ?? "")
+        } else {
+            pendingSigungu.current = sigunguName
+            setUprCd(sido.orgCd)
+            setOrgCd("")
+        }
+        return true
+    }
     return {
         sidoList, sigunguItems, uprCd, orgCd,
         sidoName: sidoList.find((item) => item.orgCd === uprCd)?.orgdownNm ?? "",
         sigunguName: sigunguItems.find((item) => item.orgCd === orgCd)?.orgdownNm ?? "",
         selectSido: (code: string) => { setUprCd(code); setOrgCd("") },
         selectSigungu: setOrgCd,
+        setRegion: (sido: string, sigungu: string) => { setUprCd(sido); setOrgCd(sigungu) },
+        pickByName,
     }
+}
+
+/* 시·군·구 이름 맞추기: "수원시 팔달구"처럼 두 단어면 그대로 → 앞 단어(수원시) → 뒤 단어(팔달구) 순서로 찾음 */
+function findSigungu(items: SigunguItem[], name: string) {
+    const words = name.split(" ")
+    return items.find((item) => item.orgdownNm === name)
+        ?? items.find((item) => item.orgdownNm === words[0])
+        ?? items.find((item) => item.orgdownNm === words[words.length - 1])
 }
 
 function Lost() {
@@ -167,6 +204,15 @@ function LostInfo() {
 }
 
 /* ===== 실종등록 탭: 내 실종 등록(상태 바꾸기) + 등록 양식 ===== */
+/* 연락처는 010-0000-0000 모양으로 고정 (사용자 결정 2026-11-06): 숫자만 받아서 자동으로 - 를 넣음 */
+const CONTACT_RULE = /^010-\d{4}-\d{4}$/
+function formatContact(value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 11)
+    if (digits.length <= 3) return digits
+    if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+}
+
 const emptyForm = { species: "강아지", place: "", lostDate: "", feature: "", contact: "" }
 
 function LostRegister() {
@@ -174,7 +220,7 @@ function LostRegister() {
     const navigate = useNavigate()
     const region = useRegion()
 
-    /* 내 반려동물 (바로 채우기) · 내 실종 등록 (되찾았어요 · 삭제) */
+    /* 내 반려동물 (바로 채우기) · 내 실종 등록 (되찾았어요 · 수정) */
     const [myPets, setMyPets] = useState<{ userId: number, list: Pet[] } | null>(null)
     const [pickedPetId, setPickedPetId] = useState<number | null>(null)
     const [myPosts, setMyPosts] = useState<{ userId: number, list: LostPost[] } | null>(null)
@@ -197,6 +243,28 @@ function LostRegister() {
     const [error, setError] = useState<ApiError | null>(null)
     const [notice, setNotice] = useState("")
     const [sending, setSending] = useState(false)
+    /* 수정 중인 내 실종 등록 (null = 새로 등록) · 지금 사진을 지울지 */
+    const [editing, setEditing] = useState<LostPost | null>(null)
+    const [removePhoto, setRemovePhoto] = useState(false)
+    /* 지도에서 고른 실종 위치 (핀) · 지도 처음 위치(내 위치) · 위치 안내 */
+    const [picked, setPicked] = useState<LatLng | null>(null)
+    const [mapCenter, setMapCenter] = useState<LatLng | null>(null)
+    const [pickNote, setPickNote] = useState("")
+    useEffect(() => {
+        getMyLocation().then(setMapCenter)
+    }, [])
+
+    /* 지도를 누르면: 핀 → 그 자리의 지역(시·도/시·군·구 선택칸) + 주소(상세 주소 칸, 고쳐 쓸 수 있음) */
+    const pickOnMap = async (point: LatLng) => {
+        setPicked(point)
+        setPickNote("위치를 확인하고 있어요…")
+        const place = await latLngToPlace(point)
+        if (!place) return setPickNote("이 위치의 주소를 찾지 못했어요. 지역을 직접 골라 주세요")
+        const ok = region.pickByName(place.sidoName, place.sigunguName)
+        if (place.address) setForm((current) => ({ ...current, place: place.address }))
+        setPickNote(ok ? `${place.sidoName} ${place.sigunguName}을(를) 골랐어요. 상세 주소는 고쳐 쓸 수 있어요` : "지역 목록에 없는 곳이에요. 지역을 직접 골라 주세요")
+    }
+    const formRef = useRef<HTMLFormElement>(null)
 
     /* 고른 사진 미리보기 주소는 바꾸거나 닫으면 지움 */
     useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
@@ -212,15 +280,43 @@ function LostRegister() {
         setNotice("")
     }
 
-    const pickPhoto = (file: File | undefined) => {
-        if (!file) return
+    /* 사진 고르기: 올리기 전에 줄임 (긴 쪽 1280px, utils/image.ts) → 줄인 뒤 5MB를 넘으면 안내 */
+    const pickPhoto = async (picked: File | undefined) => {
+        if (!picked) return
+        const file = await shrinkImage(picked)
         if (file.size > 5 * 1024 * 1024) return setError(new ApiError("사진은 5MB까지 올릴 수 있어요", 400, "photo"))
         setError(null)
         setPhoto(file)
         setPreview(URL.createObjectURL(file))
+        setRemovePhoto(false)
     }
 
-    const shownPhoto = preview ?? filledPet?.photo ?? null
+    /* 보여줄 사진: 새로 고른 사진 > (수정 중) 저장된 사진 > (새 등록) 바로 채운 반려동물 사진 */
+    const shownPhoto = preview ?? (editing ? (removePhoto ? null : editing.photo) : filledPet?.photo ?? null)
+
+    /* 양식 비우기 (등록·수정이 끝났거나 취소했을 때) */
+    const resetForm = () => {
+        setForm(emptyForm)
+        region.setRegion("", "")
+        setFilledPet(null)
+        setPhoto(null)
+        setPreview(null)
+        setRemovePhoto(false)
+        setEditing(null)
+        setError(null)
+        setPicked(null)
+        setPickNote("")
+    }
+
+    /* 수정 시작: 저장된 정보를 양식에 채우고 양식으로 이동 */
+    const startEdit = (post: LostPost) => {
+        resetForm()
+        setEditing(post)
+        setForm({ species: post.species, place: post.place ?? "", lostDate: post.lostDate, feature: post.feature, contact: post.contact })
+        region.setRegion(post.sidoCode, post.sigunguCode ?? "")
+        setNotice("")
+        formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    }
 
     const submit = async (e: FormEvent) => {
         e.preventDefault()
@@ -236,27 +332,34 @@ function LostRegister() {
         }
         /* 화면에서 먼저 확인 (서버도 한 번 더 확인함) */
         if (!lostForm.sidoCode) return setError(new ApiError("실종 위치의 시·도를 골라 주세요", 400, "sido"))
+        /* 수정할 때 시·군·구 목록을 아직 받는 중이면 이름을 몰라서 잠시 기다림 */
+        if (lostForm.sigunguCode && !lostForm.sigunguName) return setError(new ApiError("지역 목록을 불러오는 중이에요. 잠시 후 다시 눌러 주세요", 400, "sido"))
         if (!lostForm.lostDate) return setError(new ApiError("실종일을 골라 주세요", 400, "lostDate"))
         if (!lostForm.feature.trim()) return setError(new ApiError("특징을 입력해 주세요 (품종·털색·목줄 등)", 400, "feature"))
-        if (!lostForm.contact.trim()) return setError(new ApiError("연락처를 입력해 주세요", 400, "contact"))
+        if (!CONTACT_RULE.test(lostForm.contact)) return setError(new ApiError("연락처를 010-0000-0000 모양으로 입력해 주세요", 400, "contact"))
         setError(null)
         setSending(true)
         try {
-            const post = await addLostPost(lostForm, photo)
-            setMyPosts((current) => (userId !== undefined ? { userId, list: [post, ...(current?.list ?? [])] } : current))
-            setForm(emptyForm)
-            setFilledPet(null)
-            setPhoto(null)
-            setPreview(null)
-            setNotice("실종 등록을 했어요. 실종정보에 바로 보여요. 꼭 다시 만나길 바라요")
+            if (editing) {
+                /* 수정 (서버가 내 글인지 확인 — 남의 글은 404) */
+                const post = await updateLostPost(editing.id, lostForm, photo, removePhoto)
+                setMyPosts((current) => current && { ...current, list: current.list.map((item) => (item.id === post.id ? post : item)) })
+                resetForm()
+                setNotice("실종 정보를 수정했어요")
+            } else {
+                const post = await addLostPost(lostForm, photo)
+                setMyPosts((current) => (userId !== undefined ? { userId, list: [post, ...(current?.list ?? [])] } : current))
+                resetForm()
+                setNotice("실종 등록을 했어요. 실종정보에 바로 보여요. 꼭 다시 만나길 바라요")
+            }
         } catch (err) {
-            setError(err instanceof ApiError ? err : new ApiError("등록하지 못했어요", 0))
+            setError(err instanceof ApiError ? err : new ApiError(editing ? "수정하지 못했어요" : "등록하지 못했어요", 0))
         } finally {
             setSending(false)
         }
     }
 
-    /* 내 실종 등록: 상태 바꾸기 · 삭제 */
+    /* 내 실종 등록: 상태 바꾸기 · 삭제 (삭제는 수정 양식 안에) */
     const changeStatus = async (post: LostPost, status: LostStatus) => {
         try {
             await updateLostStatus(post.id, status)
@@ -270,6 +373,8 @@ function LostRegister() {
         try {
             await deleteLostPost(post.id)
             setMyPosts((current) => current && { ...current, list: current.list.filter((item) => item.id !== post.id) })
+            resetForm()
+            setNotice("실종 등록을 삭제했어요")
         } catch (err) {
             alert(errorText(err, "삭제하지 못했어요"))
         }
@@ -279,7 +384,7 @@ function LostRegister() {
 
     return (
         <div className="Lost-register">
-            {/* ===== 내 실종 등록 (되찾았어요 · 집으로 돌아왔어요 · 삭제) ===== */}
+            {/* ===== 내 실종 등록 (되찾았어요 · 집으로 돌아왔어요 · 수정 — 내가 등록한 것만 보임) ===== */}
             {user && posts && posts.length > 0 && (
                 <section className="Lost-mine">
                     <h2>내 실종 등록</h2>
@@ -292,7 +397,10 @@ function LostRegister() {
                                     ) : (
                                         <button type="button" onClick={() => changeStatus(post, "lost")}>다시 찾는 중으로</button>
                                     )}
-                                    <button type="button" className="delete" onClick={() => remove(post)}>삭제</button>
+                                    {/* 삭제 대신 수정 (사용자 요청 2026-11-06), 삭제는 수정 양식 맨 아래 */}
+                                    <button type="button" className={editing?.id === post.id ? "edit active" : "edit"} onClick={() => startEdit(post)}>
+                                        {editing?.id === post.id ? "수정 중" : "수정"}
+                                    </button>
                                 </div>
                             </LostCard>
                         ))}
@@ -300,9 +408,14 @@ function LostRegister() {
                 </section>
             )}
 
-            <form className="Lost-form" onSubmit={submit}>
-                {/* 내 반려동물로 바로 채우기 (로그인 · 반려동물 등록 여부에 따라 안내가 다름) */}
-                {!user ? (
+            <form className="Lost-form" onSubmit={submit} ref={formRef}>
+                {editing ? (
+                    /* 수정 중 */
+                    <div className="Lost-form-editing">
+                        <p>실종 정보 수정 중 · {editing.species} · {editing.sigunguName ?? editing.sidoName}</p>
+                        <button type="button" onClick={resetForm}>수정 취소</button>
+                    </div>
+                ) : !user ? (
                     <p className="Lost-form-notice">
                         등록은 로그인 후 가능해요 · <Link to={`/sign?next=${encodeURIComponent("/lost?tab=register")}`}>로그인하기</Link>
                     </p>
@@ -337,11 +450,14 @@ function LostRegister() {
                     ) : (
                         <>
                             <img src="/img/icons/mypage/lost-camera.svg" alt="" />
-                            <span>사진 올리기 (1장 · 5MB까지)</span>
+                            <span>사진 올리기 (1장 · 큰 사진은 자동으로 줄여요)</span>
                         </>
                     )}
                     <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
                 </label>
+                {editing && shownPhoto && (
+                    <button type="button" className="Lost-form-photo-clear" onClick={() => { setPhoto(null); setPreview(null); setRemovePhoto(true) }}>사진 지우기</button>
+                )}
                 {fieldError("photo") && <p className="Lost-form-error">{fieldError("photo")}</p>}
 
                 <label className="Lost-form-field">
@@ -353,7 +469,7 @@ function LostRegister() {
                     </select>
                 </label>
 
-                {/* 실종 위치: 시·도 · 시·군·구 + 자세한 위치 (사용자 요청) */}
+                {/* 실종 위치: 시·도 · 시·군·구 / 상세 주소는 한 줄 아래 따로 (사용자 요청 2026-11-06) */}
                 <div className="Lost-form-field">
                     <p>실종 위치</p>
                     <div className="Lost-form-row">
@@ -366,9 +482,18 @@ function LostRegister() {
                             {region.sigunguItems.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
                         </select>
                     </div>
-                    {/* TODO: 카카오맵에서 위치 고르기는 지도 연결 때 */}
-                    <input type="text" maxLength={100} placeholder="자세한 위치 · 예) OO공원 정문 앞" value={form.place} onChange={(e) => setField("place", e.target.value)} />
                     {fieldError("sido") && <span className="Lost-form-error">{fieldError("sido")}</span>}
+                </div>
+                <label className="Lost-form-field">
+                    <p>상세 주소</p>
+                    {/* TODO: 카카오맵에서 위치 고르기는 지도 연결 때 */}
+                    <input type="text" maxLength={100} placeholder="예) OO공원 정문 앞, OO아파트 놀이터" value={form.place} onChange={(e) => setField("place", e.target.value)} />
+                </label>
+                {/* 카카오맵에서 위치 고르기: 누르면 지역과 상세 주소가 채워짐 (사용자 요청 2026-11-06) */}
+                <div className="Lost-form-field">
+                    <p>지도에서 고르기 <span className="Lost-form-hint">(실종된 곳을 눌러 주세요)</span></p>
+                    <KakaoMap className="Lost-form-map" onPick={pickOnMap} picked={picked} center={mapCenter ?? undefined} placeholder="실종 위치" />
+                    {pickNote && <span className="Lost-form-hint">{pickNote}</span>}
                 </div>
                 <label className="Lost-form-field">
                     <p>실종일</p>
@@ -382,7 +507,8 @@ function LostRegister() {
                 </label>
                 <label className="Lost-form-field">
                     <p>연락처</p>
-                    <input type="tel" maxLength={20} placeholder="010-0000-0000" value={form.contact} onChange={(e) => setField("contact", e.target.value)} />
+                    {/* 숫자만 입력하면 010-0000-0000 모양으로 자동 정리 */}
+                    <input type="tel" inputMode="numeric" maxLength={13} placeholder="010-0000-0000" value={form.contact} onChange={(e) => setField("contact", formatContact(e.target.value))} />
                     <span className="Lost-form-hint">실종정보에 공개돼요. 보신 분이 바로 연락할 수 있어요</span>
                     {fieldError("contact") && <span className="Lost-form-error">{fieldError("contact")}</span>}
                 </label>
@@ -390,7 +516,12 @@ function LostRegister() {
                 {error && !["photo", "sido", "lostDate", "feature", "contact"].includes(error.field ?? "") && (
                     <p className="Lost-form-error">{error.message}</p>
                 )}
-                <button type="submit" className="Lost-form-submit" disabled={sending}>{sending ? "등록하는 중…" : "등록하기"}</button>
+                <button type="submit" className="Lost-form-submit" disabled={sending}>
+                    {sending ? (editing ? "수정하는 중…" : "등록하는 중…") : (editing ? "수정하기" : "등록하기")}
+                </button>
+                {editing && (
+                    <button type="button" className="Lost-form-delete" onClick={() => remove(editing)}>이 실종 등록 삭제</button>
+                )}
             </form>
         </div>
     )

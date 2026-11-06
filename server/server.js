@@ -6,7 +6,7 @@ const express = require('express');
 const session = require('express-session');                  // 로그인 상태 유지
 const MySQLStore = require('express-mysql-session')(session);  // 로그인 정보를 DB(sessions 표)에 저장
 const db = require('./db');
-const { UPLOADS, multer } = require('./middleware');
+const { readPhoto, multer } = require('./middleware');
 
 const PORT = Number(process.env.PORT) || 4000;   // 예전 kanu 서버(3000)와 겹치지 않게
 
@@ -32,8 +32,14 @@ app.use(session({
   },
 }));
 
-// 올린 사진 보여주기: /api/uploads/파일이름 (화면 주소가 /api 로 시작해야 Vite proxy가 이 서버로 보냄)
-app.use('/api/uploads', express.static(UPLOADS));
+// 올린 사진 보여주기: /api/uploads/사진이름 (DB의 photos 표에서 꺼냄 · 화면 주소가 /api 로 시작해야 Vite proxy가 이 서버로 보냄)
+// 사진 이름은 겹치지 않고 바뀌지 않으므로 브라우저가 오래 저장해 둬도 됨 (다시 받지 않아 빠름)
+app.get('/api/uploads/:name', async (req, res) => {
+  const photo = await readPhoto(req.params.name);
+  if (!photo) return res.status(404).json({ message: '사진을 찾을 수 없어요' });
+  res.set({ 'Content-Type': photo.mime, 'Cache-Control': 'public, max-age=31536000, immutable' });
+  res.send(photo.data);
+});
 
 // ===== 기능별 routes =====
 app.use('/api', require('./routes/auth'));          // 회원가입, 로그인, 로그아웃, 내 로그인 상태
@@ -42,7 +48,8 @@ app.use('/api/favorites', require('./routes/favorites')); // 찜(선호): 동물
 app.use('/api/facilities', require('./routes/facilities')); // 동물병원 목록 (서버가 하루 한 번 받아 둔 것)
 app.use('/api/pets', require('./routes/pets'));             // 반려동물 · 기록 (마이페이지)
 app.use('/api/lost', require('./routes/lost'));             // 실종 등록 · 실종정보 (목록은 로그인 없이)
-// TODO: 다음 단계 — app.use('/api/ai', ...)
+app.use('/api/ai', require('./routes/ai'));                 // AI상담 (Claude Haiku 5.5, server/.env 의 ANTHROPIC_API_KEY)
+app.use('/api/find', require('./routes/find'));             // 아이디 · 비밀번호 찾기 (메일 없이 본인 확인)
 
 // 없는 API 주소
 app.use('/api', (req, res) => {

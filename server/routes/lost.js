@@ -2,11 +2,9 @@
 // server.js 에서 app.use('/api/lost', ...) 로 연결 → 아래 '/' 는 실제로 '/api/lost'
 // - 목록(GET /)은 로그인 없이 누구나 (연락처 공개: 로그인보다 신고가 중요, 사용자 결정 2026-11-05)
 // - 등록·상태 바꾸기·삭제는 로그인한 나의 글만
-const fs = require('fs');
-const path = require('path');
 const express = require('express');
 const db = require('../db');
-const { requireLogin, upload, UPLOADS, photoUrl, deletePhoto } = require('../middleware');
+const { requireLogin, upload, savePhoto, copyPhoto, photoUrl, deletePhoto } = require('../middleware');
 
 const router = express.Router();
 
@@ -59,48 +57,58 @@ router.get('/', async (req, res) => {
 // 여기부터는 로그인 필요
 router.use(requireLogin);
 
-// 내 반려동물 사진을 실종 사진으로 복사 (반려동물을 나중에 지워도 실종 사진은 남게)
-function copyPetPhoto(filename) {
-  if (!filename) return null;
-  const copy = Date.now() + '-' + Math.round(Math.random() * 1e9) + path.extname(filename);
-  try {
-    fs.copyFileSync(path.join(UPLOADS, path.basename(filename)), path.join(UPLOADS, copy));
-    return copy;
-  } catch {
-    return null;
-  }
+// 등록·수정 양식 검사 → { error: { field, message } } 또는 { values } (DB에 넣을 값)
+function readLostForm(b) {
+  const error = (field, message) => ({ error: { field, message } });
+  if (!SPECIES.includes(b.species)) return error('species', '종을 골라 주세요');
+  if (!b.sidoCode || !b.sidoName) return error('sido', '실종 위치의 시·도를 골라 주세요');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.lostDate ?? ''))) return error('lostDate', '실종일을 골라 주세요');
+  const feature = String(b.feature ?? '').trim();
+  if (!feature) return error('feature', '특징을 입력해 주세요 (품종·털색·목줄 등)');
+  const contact = String(b.contact ?? '').trim();
+  if (!/^010-\d{4}-\d{4}$/.test(contact)) return error('contact', '연락처를 010-0000-0000 모양으로 입력해 주세요');   // 010 휴대폰 번호로 고정 (사용자 결정)
+  return {
+    values: {
+      species: b.species,
+      sido_code: b.sidoCode,
+      sido_name: b.sidoName,
+      sigungu_code: b.sigunguCode || null,
+      sigungu_name: (b.sigunguCode && b.sigunguName) || null,
+      place: String(b.place ?? '').trim().slice(0, 100) || null,
+      lost_date: b.lostDate,
+      feature: feature.slice(0, 300),
+      contact,
+    },
+  };
 }
 
 // 실종 등록 (multipart/form-data): species*, sidoCode*, sidoName*, sigunguCode, sigunguName, place, lostDate*, feature*, contact*, petId, usePetPhoto=1, photo(파일)
 router.post('/', upload.single('photo'), async (req, res) => {
   const b = req.body ?? {};
-  const fail = (field, message) => {
-    deletePhoto(req.file?.filename);
-    return res.status(400).json({ field, message });
-  };
-  if (!SPECIES.includes(b.species)) return fail('species', '종을 골라 주세요');
-  if (!b.sidoCode || !b.sidoName) return fail('sido', '실종 위치의 시·도를 골라 주세요');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.lostDate ?? ''))) return fail('lostDate', '실종일을 골라 주세요');
-  const feature = String(b.feature ?? '').trim();
-  if (!feature) return fail('feature', '특징을 입력해 주세요 (품종·털색·목줄 등)');
-  const contact = String(b.contact ?? '').trim();
-  if (!/^[0-9-]{8,20}$/.test(contact)) return fail('contact', '연락처를 숫자와 - 로 입력해 주세요 (예: 010-1234-5678)');
+  const fail = (field, message) => res.status(400).json({ field, message });     // 사진은 검사를 통과한 뒤에 저장
+  const form = readLostForm(b);
+  if (form.error) return res.status(400).json(form.error);
+  const v = form.values;
 
   // 내 반려동물로 등록할 때: 내 반려동물인지 확인 (사진을 안 올렸으면 반려동물 사진을 복사)
   let petId = null;
-  let photo = req.file?.filename ?? null;
+  let photo = null;
   if (b.petId) {
-    const [pets] = await db.query('SELECT id, photo FROM pets WHERE id = ? AND user_id = ?', [b.petId, req.session.user.id]);
+    const [pets] = await db.query('SELECT id FROM pets WHERE id = ? AND user_id = ?', [b.petId, req.session.user.id]);
     if (!pets[0]) return fail('petId', '내 반려동물이 아니에요');
     petId = pets[0].id;
-    if (!photo && b.usePetPhoto === '1') photo = copyPetPhoto(pets[0].photo);
+  }
+  // 사진: 올린 사진을 DB에 저장, 안 올렸고 내 반려동물 사진을 쓰면 복사 (반려동물을 나중에 지워도 실종 사진은 남게)
+  if (req.file) photo = await savePhoto(req.file);
+  else if (b.usePetPhoto === '1' && petId) {
+    const [[pet]] = await db.query('SELECT photo FROM pets WHERE id = ?', [petId]);
+    photo = await copyPhoto(pet?.photo);
   }
 
   const [result] = await db.query(
     `INSERT INTO lost_posts (user_id, pet_id, species, sido_code, sido_name, sigungu_code, sigungu_name, place, lost_date, feature, contact, photo)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [req.session.user.id, petId, b.species, b.sidoCode, b.sidoName, b.sigunguCode || null, b.sigunguName || null,
-      String(b.place ?? '').trim().slice(0, 100) || null, b.lostDate, feature.slice(0, 300), contact, photo]
+    [req.session.user.id, petId, v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lost_date, v.feature, v.contact, photo]
   );
   const [rows] = await db.query('SELECT * FROM lost_posts WHERE id = ?', [result.insertId]);
   res.status(201).json(toPost(rows[0], req.session.user.id));
@@ -116,6 +124,27 @@ async function findMyPost(req, res) {
   return rows[0];
 }
 
+// 실종 정보 수정 (등록과 같은 양식, 로그인한 나의 글만 — 남의 글은 404) · 새 사진을 보내면 교체, removePhoto=1 이면 사진 삭제
+router.put('/:id', upload.single('photo'), async (req, res) => {
+  const post = await findMyPost(req, res);
+  if (!post) return;
+  const form = readLostForm(req.body ?? {});
+  if (form.error) return res.status(400).json(form.error);
+  const v = form.values;
+  let photo = post.photo;
+  if (req.file || req.body.removePhoto === '1') {
+    deletePhoto(post.photo);
+    photo = await savePhoto(req.file);
+  }
+  await db.query(
+    `UPDATE lost_posts SET species = ?, sido_code = ?, sido_name = ?, sigungu_code = ?, sigungu_name = ?, place = ?, lost_date = ?, feature = ?, contact = ?, photo = ?
+     WHERE id = ?`,
+    [v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lost_date, v.feature, v.contact, photo, post.id]
+  );
+  const [rows] = await db.query('SELECT * FROM lost_posts WHERE id = ?', [post.id]);
+  res.json(toPost(rows[0], req.session.user.id));
+});
+
 // 상태 바꾸기: { status: "found" } 집으로 돌아왔어요 / { status: "lost" } 다시 찾는 중
 router.patch('/:id/status', async (req, res) => {
   const post = await findMyPost(req, res);
@@ -125,7 +154,7 @@ router.patch('/:id/status', async (req, res) => {
   res.json({ ok: true });
 });
 
-// 삭제 (사진 파일도)
+// 삭제 (사진도)
 router.delete('/:id', async (req, res) => {
   const post = await findMyPost(req, res);
   if (!post) return;

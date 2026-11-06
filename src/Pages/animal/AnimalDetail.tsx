@@ -1,8 +1,12 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import DataState from "../../components/DataState"
 import LikeButton from "../../components/LikeButton"
-import { findAnimal, neighborAnimals } from "../../api/animal"
+import KakaoMap from "../../components/KakaoMap"
+import { addressToLatLng, kakaoRouteUrl, type LatLng } from "../../utils/kakaoMap"
+import { getMyLocation } from "../../utils/location"
+import { findAnimal, findAnimalAnywhere, neighborAnimals } from "../../api/animal"
+import type { AnimalItem } from "../../utils/animal"
 import {
     ageText, breedText, dateText, ddayOf, ddayText, isUrgent, neuterText, noticeProgress,
     sexText, speciesText, statusText, weightText,
@@ -10,15 +14,51 @@ import {
 import "../../css/Pages/animal/AnimalDetail.css"
 
 function AnimalDetail() {
-    /* 주소의 동물 고유번호로, 목록에서 받아 둔 공고 데이터를 꺼냄 */
-    /* TODO: 주소로 바로 들어오면(목록을 거치지 않으면) 데이터가 없음 → 공고번호로 다시 찾는 방법은 활용가이드 확인 후 */
+    /* 주소의 동물 고유번호로, 목록에서 받아 둔 공고 데이터를 꺼냄
+       받아 둔 데 없으면(주소로 바로 들어옴 등) 전국 목록에서 찾음 (2026-11-06) */
     const { id = "" } = useParams()
-    const animal = findAnimal(id)
+    const known = findAnimal(id)
+    const [found, setFound] = useState<{ id: string, animal?: AnimalItem, error?: boolean } | null>(null)
+    useEffect(() => {
+        if (known) return
+        let cancelled = false
+        findAnimalAnywhere(id)
+            .then((animal) => { if (!cancelled) setFound({ id, animal }) })
+            .catch(() => { if (!cancelled) setFound({ id, error: true }) })
+        return () => { cancelled = true }
+    }, [id, known])
+    const searched = found?.id === id ? found : null
+    const animal = known ?? searched?.animal
     const { prev, next } = neighborAnimals(id)
+
+    /* 길찾기: 보호소 주소를 좌표로 바꿔 카카오맵 길찾기 (새 창, 출발지는 카카오맵이 정함) — 다시 넣음 (사용자 결정 2026-11-06)
+       좌표를 찾기 전이나 못 찾으면 카카오맵에서 주소 검색 */
+    const careAddr = animal?.careAddr ?? ""
+    const [careSpot, setCareSpot] = useState<{ address: string, point: LatLng | null } | null>(null)
+    useEffect(() => {
+        if (!careAddr) return
+        let cancelled = false
+        addressToLatLng(careAddr).then((point) => { if (!cancelled) setCareSpot({ address: careAddr, point }) })
+        return () => { cancelled = true }
+    }, [careAddr])
+    const carePoint = careSpot?.address === careAddr ? careSpot.point : null
+    const [me, setMe] = useState<LatLng | null>(null)       // 길찾기 출발지 (모르면 도착지만)
+    useEffect(() => {
+        getMyLocation().then(setMe)
+    }, [])
+    const routeUrl = kakaoRouteUrl({ name: animal?.careNm ?? "보호소", lat: carePoint?.lat, lng: carePoint?.lng, address: careAddr }, me)
 
     /* 큰 사진으로 보여줄 사진 번호 */
     const [photoIndex, setPhotoIndex] = useState(0)
 
+    /* 전국 목록에서 찾는 중 */
+    if (!animal && !searched) {
+        return (
+            <div className="AnimalDetail">
+                <DataState type="loading" message="공고 정보를 찾고 있어요…" />
+            </div>
+        )
+    }
     if (!animal) {
         return (
             <div className="AnimalDetail">
@@ -167,14 +207,11 @@ function AnimalDetail() {
                                 <img src="/img/icons/animal/phone.svg" alt="" />
                                 전화걸기
                             </a>
-                            {/* TODO: 카카오맵 길찾기 새 창으로 열기 (주소 → 좌표 변환 후) */}
-                            <a href="#">길찾기</a>
+                            <a href={routeUrl} target="_blank" rel="noopener noreferrer">길찾기</a>
                         </div>
                     </div>
-                    {/* 지도 자리: 카카오맵 보호소 위치 (TODO: 카카오맵 API 연결) */}
-                    <div className="AnimalDetail-map">
-                        <p>[카카오맵 · 보호소 위치]</p>
-                    </div>
+                    {/* 카카오맵: 이 아이가 있는 보호소 (공고 데이터에는 좌표가 없어서 주소로 찾음) */}
+                    <KakaoMap className="AnimalDetail-map" address={animal.careAddr} addressLabel={animal.careNm} placeholder="보호소 위치" />
                 </section>
             </div>
 

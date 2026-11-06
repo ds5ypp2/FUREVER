@@ -137,6 +137,56 @@
     color: #1e5a3c;
 }
 
+/* ===== 찾기 기능 연결 (2026-11-06) ===== */
+/* form 으로 묶어도 카드 안 배치는 그대로 (Enter 키로 보내기) */
+.Find-form{
+    display: contents;
+}
+
+/* 일치하지 않음 · 오류 (빨강) */
+.Find-error{
+    padding: 10px 14px;
+    background-color: #fdecec;
+    border-radius: 14px;
+    font-size: 14px;
+    text-align: center;
+    color: #e53935;
+}
+
+/* 비밀번호를 바꿨어요 (초록) */
+.Find-done{
+    padding: 16px;
+    background-color: #dff5e9;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    text-align: center;
+    color: #1e5a3c;
+}
+
+.Find-hint{
+    font-size: 12px;
+    font-weight: 400;
+    color: #707075;
+}
+
+.Find-result b,
+.Find-desc b{
+    color: #2d2d32;
+}
+
+/* 로그인하기 (링크도 버튼 모양) · 보내는 중 */
+a.Find-submit{
+    display: flex;
+        justify-content: center;
+        align-items: center;
+}
+
+.Find-submit:disabled{
+    opacity: 0.6;
+    cursor: default;
+}
+
 .Find-links{
     display: flex;
         justify-content: center;

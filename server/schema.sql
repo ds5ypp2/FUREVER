@@ -48,6 +48,25 @@ CREATE TABLE IF NOT EXISTS favorites (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE   -- 회원탈퇴하면 찜도 함께 삭제
 );
 
+-- ===== 사진 (반려동물 · 실종) =====
+-- 사진 파일을 DB에 저장 (예전에는 server/uploads 폴더 → 다른 PC에서도 같은 사진이 보이도록 DB로 옮김, 사용자 요청 2026-11-06)
+-- 수업 DB의 max_allowed_packet 이 1MB라서 사진 내용은 256KB 조각(photo_chunks)으로 나눠 저장
+-- pets.photo · lost_posts.photo 에는 이 표의 name 이 들어감, 화면 주소는 /api/uploads/name
+CREATE TABLE IF NOT EXISTS photos (
+  name       VARCHAR(100) NOT NULL PRIMARY KEY,         -- 사진 이름 (시간-랜덤숫자.확장자)
+  mime       VARCHAR(30)  NOT NULL,                     -- image/jpeg · image/png · image/webp
+  size       INT          NOT NULL,                     -- 바이트
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS photo_chunks (
+  name  VARCHAR(100) NOT NULL,                          -- photos.name
+  seq   INT          NOT NULL,                          -- 조각 순서 (0부터)
+  data  MEDIUMBLOB   NOT NULL,                          -- 사진 내용 조각 (256KB 이하)
+  PRIMARY KEY (name, seq),
+  FOREIGN KEY (name) REFERENCES photos(name) ON DELETE CASCADE     -- 사진을 지우면 조각도 함께
+);
+
 -- ===== 반려동물 =====
 -- 마이페이지 반려동물 (여러 마리 가능), 사진은 server/uploads 에 저장하고 파일 이름만 기록
 CREATE TABLE IF NOT EXISTS pets (
@@ -106,4 +125,25 @@ CREATE TABLE IF NOT EXISTS lost_posts (
   FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE SET NULL
 );
 
--- TODO: 다음 단계에서 추가할 표 — ai_chats(AI 대화)
+-- ===== AI상담 대화 =====
+-- 로그인한 사람만 (사용자 결정 2026-11-06) · 답의 글만 저장 (AI의 생각 내용은 저장하지 않음)
+CREATE TABLE IF NOT EXISTS ai_chats (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT          NOT NULL,                     -- 누구의 대화 (users.id)
+  pet_id     INT          NULL,                         -- 어느 반려동물 이야기인지 (반려동물을 지우면 NULL)
+  title      VARCHAR(60)  NOT NULL,                     -- 대화 제목 (첫 질문 앞부분)
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- 마지막 메시지 시간 (대화기록 정렬)
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS ai_messages (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  chat_id    INT          NOT NULL,                     -- ai_chats.id
+  role       VARCHAR(10)  NOT NULL,                     -- user 질문 / assistant AI 답
+  content    MEDIUMTEXT   NOT NULL,
+  hospital   TINYINT(1)   NOT NULL DEFAULT 0,           -- AI가 병원 진료를 권했으면 1 (화면에 "근처 병원 보기" 카드)
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+);

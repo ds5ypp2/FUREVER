@@ -66,6 +66,18 @@ export function addLostPost(form: LostForm, photo?: File | null) {
     return send<LostPost>("/api/lost", "POST", data)
 }
 
+/* 실종 정보 수정 (로그인한 나의 글만, 서버가 확인) · 새 사진이면 교체, removePhoto 면 사진 삭제 */
+export function updateLostPost(id: number, form: LostForm, photo?: File | null, removePhoto = false) {
+    const data = new FormData()
+    Object.entries(form).forEach(([key, value]) => {
+        if (value === undefined || value === false || key === "petId" || key === "usePetPhoto") return
+        data.append(key, String(value))
+    })
+    if (photo) data.append("photo", photo)
+    if (removePhoto) data.append("removePhoto", "1")
+    return send<LostPost>(`/api/lost/${id}`, "PUT", data)
+}
+
 export const updateLostStatus = (id: number, status: LostStatus) => send<{ ok: true }>(`/api/lost/${id}/status`, "PATCH", { status })
 export const deleteLostPost = (id: number) => send<{ ok: true }>(`/api/lost/${id}`, "DELETE")
 
@@ -73,12 +85,14 @@ export const deleteLostPost = (id: number) => send<{ ok: true }>(`/api/lost/${id
 export const lostAreaText = (post: LostPost) => [post.sidoName, post.sigunguName].filter(Boolean).join(" ")
 export const lostDateText = (post: LostPost) => post.lostDate.slice(5).replace("-", ".")       // 11.04
 
-/* 실종 카드(LostCard)에 넣을 글자 (제목: 종 · 시·군·구, 위치: 시·도 시·군·구 · 자세한 위치) — Lost · Home · Mypage 가 같이 씀 */
+/* 실종 카드(LostCard)에 넣을 글자 — Lost · Home · Mypage 가 같이 씀
+   제목: 종 · 시·군·구 / 위치: 첫 줄 시·도 시·군·구, 둘째 줄 상세 주소 (길어질 수 있어서 두 줄, 사용자 결정 2026-11-06) */
 export function lostCardProps(post: LostPost) {
     return {
         species: post.species,
         title: `${post.species} · ${post.sigunguName ?? post.sidoName}`,
-        place: [lostAreaText(post), post.place].filter(Boolean).join(" · "),
+        place: lostAreaText(post),
+        placeDetail: post.place ?? undefined,
         date: lostDateText(post),
         feature: post.feature,
         photo: post.photo,

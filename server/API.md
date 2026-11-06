@@ -21,7 +21,7 @@
 - [Part 7. 동물병원 목록](#part-7-동물병원-목록) (`routes/facilities.js`, `hospitalCache.js`)
 - [Part 2. 반려동물 · 기록](#part-2-반려동물--기록) (`routes/pets.js`)
 - [Part 4. 실종 등록 · 실종정보](#part-4-실종-등록--실종정보) (`routes/lost.js`)
-- TODO: Part 6 AI
+- [Part 6. AI상담](#part-6-ai상담) (`routes/ai.js`)
 
 ---
 
@@ -76,8 +76,11 @@
 ## POST `/api/logout`
 - 응답: `{ "ok": true }` (세션 삭제 + 쿠키 지움)
 
-## TODO
-- 아이디·비밀번호 찾기: 메일 발송 방법을 정한 뒤 작성 (예전 kanu는 메일 대신 본인 확인 방식)
+## 아이디 · 비밀번호 찾기 (`routes/find.js`, 메일 없이 본인 확인 — 사용자 결정 2026-11-06)
+- POST `/api/find/id` `{ email }` → `200 { username: "zz****01" }` (앞 2·뒤 2글자만) / `404 "이 이메일로 가입한 아이디가 없습니다."`
+- POST `/api/find/password/check` `{ username, email }` ("인증메일 보내기" 버튼) → 모두 맞으면 `200 { ok, minutes: 10 }` + 세션에 변경 허락 기록 / 아니면 `400 "아이디 혹은 이메일이 일치하지 않습니다."`
+- POST `/api/find/password/reset` `{ newPassword }` → check 를 통과한 **같은 브라우저에서 10분 안에 한 번만** · 비밀번호 규칙 검사
+- 틀린 시도(없는 이메일·불일치) 10번이면 10분 동안 429
 
 ---
 
@@ -160,8 +163,8 @@
 
 ## GET `/api/facilities/hospitals?area=서울특별시 강남구`
 - `area`: 주소 앞부분 (빼면 전국)
-- 성공: `200 { "ready": true, "updatedAt": 1762326000000, "items": [{ "id", "name", "address", "area", "tel", "lat", "lng", "allDay" }] }`
-  - `lat`·`lng`: EPSG:5174 좌표를 위도·경도로 바꾼 값 · `allDay`: 이름에 "24시"가 있으면 true · `tel`: 없으면 ""
+- 성공: `200 { "ready": true, "updatedAt": 1762326000000, "items": [{ "id", "name", "address", "area", "tel", "lat", "lng" }] }`
+  - `lat`·`lng`: EPSG:5174 좌표를 위도·경도로 바꾼 값 · `tel`: 없으면 "" · (24시·영업 중 표시는 영업 정보가 없어서 쓰지 않음, 2026-11-06)
 - 준비 전(키 없음·받는 중·실패): `503 { "ready": false }` → 화면(`src/api/hospital.ts`)은 정부 API를 직접 부름
 
 ---
@@ -170,7 +173,7 @@
 
 - 파일: `routes/pets.js` (server.js 에서 `app.use('/api/pets', ...)`), 모두 🔒 로그인 필수 · 내 반려동물만 (남의 번호는 404)
 - 화면: 마이페이지 `src/Pages/mypage/MypagePets.tsx`, 실종 등록 "내 반려동물로 바로 채우기" `src/Pages/mypage/Lost.tsx`
-- 사진: `multipart/form-data` 의 `photo` 칸 1장 (jpg·png·webp, 5MB) → `server/uploads` 에 저장, 화면 주소 `/api/uploads/파일이름` (`middleware.js` 의 upload)
+- 사진: `multipart/form-data` 의 `photo` 칸 1장 (jpg·png·webp, 5MB · 화면에서 긴 쪽 1280px로 줄여 보냄 `src/utils/image.ts`) → **DB `photos` + `photo_chunks` 표에 저장** (2026-11-06, 예전 server/uploads 폴더 대신 — 다른 PC에서도 같은 사진). 수업 DB `max_allowed_packet` 이 1MB라 256KB 조각으로 나눔. 화면 주소 `GET /api/uploads/사진이름` (server.js, 브라우저 1년 캐시)
 - 삭제하면 기록(`pet_records`)은 ON DELETE CASCADE, 사진 파일도 지움 · 회원탈퇴하면 반려동물·기록·사진 모두 삭제
 
 ## DB
@@ -213,3 +216,28 @@ id, user_id(FK CASCADE), pet_id(FK SET NULL), species, sido_code·sido_name, sig
 | 🔒 POST `/api/lost` | form-data: species*, sidoCode*·sidoName*, sigunguCode·sigunguName, place, lostDate*, feature*, contact*, petId, usePetPhoto=1(반려동물 사진 복사), photo(파일) | `201` 1건 |
 | 🔒 PATCH `/api/lost/:id/status` | `{ "status": "found" | "lost" }` | `{ ok: true }` |
 | 🔒 DELETE `/api/lost/:id` | | `{ ok: true }` (사진도 삭제) |
+
+---
+
+# Part 6. AI상담
+
+- 파일: `routes/ai.js` · 화면: `src/Pages/ai/Ai.tsx`, 헤더 AI 검색창(`/ai?q=질문`) · 모두 🔒 로그인 필요 (사용자 결정)
+- 모델 **Claude Haiku 5.5** (`claude-haiku-5-5`, 사용자 결정) · effort `low` · max_tokens 8000 · 키는 `server/.env` 의 `ANTHROPIC_API_KEY` (브라우저로 보내지 않음, 없으면 503)
+- 하루 질문 100번까지(요금 보호) · 앞 대화는 최근 20개 메시지만 같이 보냄 · 답의 글만 저장 (생각 내용은 저장 안 함)
+- AI 지침(`RULES`): 해요체 3~6문장, 수의사 아님(진단·약 용량 X), 응급 신호면 병원 먼저, 진료를 권하면 답 끝에 `[[병원]]` → 서버가 지우고 `hospital: true` (화면에 "근처 동물병원 보기" 카드)
+- 반려동물을 고르면 이름·종·생일·성별·특징·상태 + 최근 기록 15개를 system 두 번째 블록으로 보냄
+- Haiku 5.5는 거절 시 다른 모델로 넘기는 기능(fallback)이 없음 → `stop_reason: "refusal"` 이면 안내 문구로 바꿔 저장
+
+## DB
+- `ai_chats`: id, user_id(FK CASCADE), pet_id(FK SET NULL), title(첫 질문 60자), created_at, updated_at
+- `ai_messages`: id, chat_id(FK CASCADE), role(`user`/`assistant`), content, hospital(0/1), created_at
+
+| 주소 | 요청 | 응답 |
+|---|---|---|
+| 🔒 GET `/api/ai/chats` | | `[{ id, petId, title, updatedAt }]` (최근 것부터) |
+| 🔒 GET `/api/ai/chats/:id` | | `{ id, petId, title, messages: [{ id, role, text, hospital }] }` |
+| 🔒 DELETE `/api/ai/chats/:id` | | `{ ok: true }` |
+| 🔒 POST `/api/ai/chat` | `{ chatId?, petId?, message }` (1000자) | `text/event-stream`: `start {chatId}` → `delta {text}` … → `done {hospital, text}` / `error {message}` (거절이면 `replace {text}`) |
+
+- 실패: 400 빈 질문·1000자 넘음 · 404 남의 대화 · 429 하루 제한 · 503 키 없음 · 답을 못 받으면 방금 저장한 질문을 지움(새 대화면 대화째)
+- 시험: 가짜 Claude 서버를 `ANTHROPIC_BASE_URL` 로 지정하면 요금 없이 스트리밍을 시험할 수 있음

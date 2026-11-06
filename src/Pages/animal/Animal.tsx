@@ -2,8 +2,7 @@ import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import AnimalCard from "../../components/AnimalCard"
 import DataState from "../../components/DataState"
-import BreedInfo from "../../components/BreedInfo"
-import { fetchAllAnimals, fetchAnimals, type AnimalList } from "../../api/animal"
+import { fetchAllAnimals, fetchAnimals, rememberOrder, type AnimalList } from "../../api/animal"
 import { fetchSido, fetchSigungu, type SidoItem, type SigunguItem } from "../../api/filter"
 import { fetchShelters } from "../../api/shelter"
 import { breedCounts, ddayOf, matchesFilter, toCard, upkindCode, type AnimalItem } from "../../utils/animal"
@@ -140,6 +139,12 @@ function Animal() {
         : apiList
     const error = useLocal ? groupError : apiError
 
+    /* 화면에서 정렬한 목록이면 그 순서를 세부 페이지의 이전글/다음글로 */
+    const localOrder = useLocal && list ? list.items.map((item) => item.desertionNo).join(",") : ""
+    useEffect(() => {
+        if (localOrder) rememberOrder(localOrder.split(","))
+    }, [localOrder])
+
     /* 가까운 순을 고르면 위치 권한을 묻고, 지역의 보호소 위치를 불러옴 */
     useEffect(() => {
         const needNear = (tab === "shelter" && shelterSort === "near") || (tab === "animal" && animalSort === "near")
@@ -239,7 +244,6 @@ function Animal() {
     const sidoName = sidoList.find((item) => item.orgCd === uprCd)?.orgdownNm
     const sigunguName = sigunguList.find((item) => item.orgCd === orgCd)?.orgdownNm
     const regionName = sidoName ? [sidoName, sigunguName].filter(Boolean).join(" ") : "전국"
-    const kindName = kindList.find((item) => item.kindCd === kind)?.kindNm
 
     /* 페이지 번호: 지금 페이지 주변 5개만 보여줌 */
     const totalPages = list ? Math.max(Math.ceil(list.totalCount / PAGE_SIZE), 1) : 1
@@ -313,10 +317,7 @@ function Animal() {
                         분류초기화
                     </button>
                 </div>
-                {tab === "animal" && (
-                    /* 품종 설명 (공통 컴포넌트 · 보호소찾기와 같은 모양) */
-                    <BreedInfo kindName={kindName} />
-                )}
+                {/* (품종 설명 칸은 뺌 — 데이터를 직접 만들기 어려워서 기능 제외, 사용자 결정 2026-11-06) */}
             </section>
 
             {/* ===== 탭 + 정렬 ===== */}

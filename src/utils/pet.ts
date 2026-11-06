@@ -1,4 +1,4 @@
-import type { Pet } from "../api/pets"
+import type { Pet, PetRecord } from "../api/pets"
 
 /* 반려동물 정보를 화면 글자로 (마이페이지, 실종 등록에서 씀) */
 
@@ -65,4 +65,46 @@ export function planText(pet: Pet) {
     if (!pet.adoptDate) return "입양 예정"
     const days = daysUntil(pet.adoptDate)
     return days >= 0 ? `입양 예정 · 입양까지 D-${days}` : "입양 예정 · 예정일 지남"
+}
+
+/* ===== 메인 02 "건강 요약" 3칸: 체중 · 다음 접종 · 마지막 병원 방문 (마이페이지 기록에서 계산, 사용자 요청 2026-11-06) ===== */
+export type HealthStat = { label: string, value: string }
+
+export function healthStats(records: PetRecord[]) {
+    const latestOf = (type: PetRecord["type"]) => records.filter((record) => record.type === type).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+
+    /* 체중: 가장 최근 체중 + 바로 앞 기록과 비교 (0.1kg 미만 차이는 "안정") */
+    const weights = latestOf("weight").filter((record) => record.weight !== null)
+    let weight = "기록 없음"
+    if (weights[0]) {
+        const now = weights[0].weight as number
+        const before = weights[1]?.weight
+        const change = before == null ? null : Math.round((now - before) * 100) / 100
+        weight = change === null ? `${now}kg` : Math.abs(change) < 0.1 ? `${now}kg · 안정` : `${now}kg · ${change > 0 ? "+" : ""}${change}kg`
+    }
+
+    /* 다음 접종: 다음 예정일이 오늘 이후인 접종 중 가장 가까운 것 */
+    const upcoming = latestOf("vaccine")
+        .filter((record) => record.nextDate && daysUntil(record.nextDate) >= 0)
+        .sort((a, b) => (a.nextDate as string).localeCompare(b.nextDate as string))[0]
+    const vaccine = upcoming
+        ? `${upcoming.title ?? "접종"} D-${daysUntil(upcoming.nextDate as string)}`
+        : latestOf("vaccine").length > 0 ? "예정 없음" : "기록 없음"
+
+    /* 마지막 병원 방문: 가장 최근 방문이 며칠 전인지 */
+    const lastVisit = latestOf("visit")[0]
+    const ago = lastVisit ? -daysUntil(lastVisit.date) : null
+    const visit = ago === null ? "기록 없음" : ago <= 0 ? "오늘" : `${ago}일 전`
+
+    /* "[날짜] 기록 기준": 가장 최근 기록 날짜 */
+    const latestDate = [...records].sort((a, b) => b.date.localeCompare(a.date))[0]?.date ?? null
+
+    return {
+        latestDate,
+        stats: [
+            { label: "체중", value: weight },
+            { label: "다음 접종", value: vaccine },
+            { label: "마지막 병원 방문", value: visit },
+        ] as HealthStat[],
+    }
 }

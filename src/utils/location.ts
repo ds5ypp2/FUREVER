@@ -19,3 +19,24 @@ export function getMyLocation(): Promise<MyLocation | null> {
     }
     return saved
 }
+
+/* 내 위치가 어느 지역인지 (예: 서울특별시 강남구) — 주소로 바꾸는 키 없이, 서버가 받아 둔 동물병원 중 가장 가까운 곳의 주소로 알아냄
+   (server/hospitalCache.js 의 areaNear) · 위치 권한이 없거나 모르면 null · 한 번 알아낸 것은 다시 씀 */
+export type MyArea = { sidoName: string, sigunguName: string | null }
+
+let savedArea: Promise<MyArea | null> | null = null
+
+export function getMyArea(): Promise<MyArea | null> {
+    if (!savedArea) {
+        savedArea = getMyLocation().then(async (me) => {
+            if (!me) return null
+            try {
+                const res = await fetch(`/api/facilities/where?lat=${me.lat}&lng=${me.lng}`)
+                return res.ok ? ((await res.json()) as MyArea | null) : null
+            } catch {
+                return null
+            }
+        })
+    }
+    return savedArea
+}

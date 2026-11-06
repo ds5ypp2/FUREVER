@@ -5,7 +5,8 @@
     gap: 14px;
     padding: 14px;
     background-color: #fff;
-    border-radius: 22px;
+    border: 1px solid #ffb6d1;           /* 첨부 파일처럼 테두리 · 입력칸 테두리와 같은 색 (사용자 요청 2026-11-06) */
+        border-radius: 22px;
 }
 
 /* 흰 상자 안에 있을 때 연분홍 바탕 (Mypage 실종) */
@@ -115,6 +116,14 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* 상세 주소 (위치 아래 줄, 핀 아이콘 너비만큼 들여씀 · 길면 줄바꿈) */
+.LostCard-place-detail{
+    padding-left: 18px;
+    line-height: 1.5;
+    color: #5a5a60;
+    word-break: break-all;
 }
 
 /* 사진 (있으면 자리를 꽉 채움) */

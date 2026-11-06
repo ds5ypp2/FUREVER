@@ -1,0 +1,31 @@
+/* ===== 시설찾기 "내 위치" 줄 (보호소 · 병원 공통) ===== */
+.MyLocation{
+    display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    gap: 6px 10px;
+    font-size: 14px;
+    color: #5a5a60;
+}
+
+.MyLocation >img{
+    width: 18px;
+    height: 18px;
+}
+
+.MyLocation b{
+    color: #c2185b;
+}
+
+.MyLocation >button{
+    min-height: 32px;
+    padding: 0 14px;
+    background-color: #fff;
+    border: 1px solid #ffb6d1;
+        border-radius: 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+    cursor: pointer;
+}

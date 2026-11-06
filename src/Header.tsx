@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router"
 import "./css/componeent/Header.css"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useAuth } from "./context/authContext"
 
 const menus = [
@@ -37,6 +37,16 @@ function Header() {
     const navigate = useNavigate()
 
     /* 로그아웃: 메인으로 이동 + 로그아웃 (로그인이 필요한 페이지에 있었어도 RequireLogin 이 /sign 대신 메인으로 보냄) */
+    /* 헤더 AI 검색창 */
+    const [question, setQuestion] = useState("")
+    const askAi = (e: FormEvent) => {
+        e.preventDefault()
+        const text = question.trim()
+        if (!text) return
+        setQuestion("")
+        navigate(`/ai?q=${encodeURIComponent(text)}`)
+    }
+
     const handleLogout = () => {
         navigate("/", { replace: true })
         logout()
@@ -56,9 +66,9 @@ function Header() {
     return (
         <header className="header">
             <div className="header-inner">
-                {/* TODO: 현재 로고(Pawsy)는 시안용 임시 이미지 → 서비스 이름 확정 후 로고 이미지 교체 필요 */}
+                {/* 로고: Furever (사용자 디자인 2026-11-06, 예전 Pawsy 임시 로고 대신) */}
                 <Link to="/" className="header-logo">
-                    <img src="/img/logo.png" alt="로고" />
+                    <img src="/img/furever-logo.png" alt="Furever" />
                 </Link>
                 <nav ref={navRef}>
                     <ul className="header-menu">
@@ -95,14 +105,14 @@ function Header() {
                         ))}
                     </ul>
                 </nav>
-                {/* AI 검색창 (검색 기능은 추후 연결: 보내면 /ai로 이동하며 질문 전달, Enter 키도 동일) */}
-                <label className="header-search">
+                {/* AI 검색창: 보내면(Enter 또는 버튼) AI상담으로 가서 바로 물어봄 (/ai?q=질문) */}
+                <form className="header-search" onSubmit={askAi}>
                     <img src="/img/icons/sparkle.svg" alt="" />
-                    <input type="text" placeholder="AI에게 물어보세요 · 예) 첫날 준비물" />
-                    <button type="button" aria-label="AI에게 질문 보내기">
+                    <input type="text" placeholder="AI에게 물어보세요 · 예) 첫날 준비물" aria-label="AI에게 물어보기" value={question} onChange={(e) => setQuestion(e.target.value)} />
+                    <button type="submit" aria-label="AI에게 질문 보내기">
                         <img src="/img/icons/arrow-up.svg" alt="" />
                     </button>
-                </label>
+                </form>
                 {/* 로그인했으면 검색창 오른쪽에 "[닉네임]님"(글자만, 누르지 않음) + 로그아웃 버튼 (A안, 사용자 결정)
                     마이페이지로 가는 길은 메뉴·메인 링크로 충분해서 이름은 링크로 두지 않음 */}
                 {/* 로그인 안 했거나 확인 중이면 아무것도 안 보임 (헤더에 로그인 버튼은 두지 않음, 사용자 결정) */}
@@ -111,7 +121,8 @@ function Header() {
                         <span className="header-user-avatar">
                             <img src="/img/icons/mypage/profile-paw.svg" alt="" />
                         </span>
-                        <span className="header-user-name">{user.nickname}님</span>
+                        {/* 닉네임을 누르면 마이페이지 (사용자 요청 2026-11-06) */}
+                        <Link to="/mypage" className="header-user-name">{user.nickname}님</Link>
                         <button type="button" className="header-logout" onClick={handleLogout}>로그아웃</button>
                     </div>
                 )}

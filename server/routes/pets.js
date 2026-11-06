@@ -3,7 +3,7 @@
 // 모두 로그인한 사람만, 항상 "로그인한 나"의 반려동물만 읽고 바꿈 (남의 반려동물 번호를 보내도 404)
 const express = require('express');
 const db = require('../db');
-const { requireLogin, upload, photoUrl, deletePhoto } = require('../middleware');
+const { requireLogin, upload, savePhoto, photoUrl, deletePhoto } = require('../middleware');
 
 const router = express.Router();
 router.use(requireLogin);
@@ -99,15 +99,13 @@ router.get('/', async (req, res) => {
 // 반려동물 추가 (사진은 photo 칸, multipart/form-data)
 router.post('/', upload.single('photo'), async (req, res) => {
   const form = readPetForm(req.body ?? {});
-  if (form.error) {
-    deletePhoto(req.file?.filename);          // 검사에 걸리면 올린 사진은 지움
-    return res.status(400).json(form.error);
-  }
+  if (form.error) return res.status(400).json(form.error);     // 사진은 검사를 통과한 뒤에 저장
   const v = form.values;
+  const photo = await savePhoto(req.file);                    // 사진은 DB(photos 표)에 저장 → 이름
   const [result] = await db.query(
     `INSERT INTO pets (user_id, name, species, breed, birth_date, sex, color, feature, adopt_date, status, photo)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [req.session.user.id, v.name, v.species, v.breed, v.birth_date, v.sex, v.color, v.feature, v.adopt_date, v.status, req.file?.filename ?? null]
+    [req.session.user.id, v.name, v.species, v.breed, v.birth_date, v.sex, v.color, v.feature, v.adopt_date, v.status, photo]
   );
   const [rows] = await db.query('SELECT * FROM pets WHERE id = ?', [result.insertId]);
   res.status(201).json(toPet(rows[0]));
@@ -116,16 +114,13 @@ router.post('/', upload.single('photo'), async (req, res) => {
 // 반려동물 수정 (새 사진을 보내면 교체, removePhoto=1 이면 사진 삭제)
 router.put('/:id', upload.single('photo'), async (req, res) => {
   const pet = await findMyPet(req, res);
-  if (!pet) return deletePhoto(req.file?.filename);
+  if (!pet) return;
   const form = readPetForm(req.body ?? {});
-  if (form.error) {
-    deletePhoto(req.file?.filename);
-    return res.status(400).json(form.error);
-  }
+  if (form.error) return res.status(400).json(form.error);
   let photo = pet.photo;
   if (req.file || req.body.removePhoto === '1') {
-    deletePhoto(pet.photo);                    // 예전 사진 파일 삭제
-    photo = req.file?.filename ?? null;
+    deletePhoto(pet.photo);                    // 예전 사진 삭제
+    photo = await savePhoto(req.file);
   }
   const v = form.values;
   await db.query(
@@ -146,7 +141,7 @@ router.patch('/:id/status', async (req, res) => {
   res.json({ ok: true });
 });
 
-// 반려동물 삭제 (기록은 ON DELETE CASCADE 로 함께, 사진 파일도 삭제)
+// 반려동물 삭제 (기록은 ON DELETE CASCADE 로 함께, 사진도 삭제)
 router.delete('/:id', async (req, res) => {
   const pet = await findMyPet(req, res);
   if (!pet) return;

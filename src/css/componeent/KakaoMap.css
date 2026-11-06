@@ -1,0 +1,109 @@
+/* ===== 카카오맵 (공통) =====
+   자리 크기·모서리는 각 페이지의 지도 칸 class 그대로 (Shelter-panel-map, ShelterDetail-map, AnimalDetail-map, Lost-form-map) */
+.KakaoMap{
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+
+/* 지도가 나오면 점선 테두리 대신 얇은 실선 */
+.KakaoMap.ready{
+    border-style: solid;
+    border-width: 1px;
+    background-color: #fff;
+}
+
+.KakaoMap-canvas{
+    position: absolute;
+    inset: 0;
+}
+
+/* 지도를 불러오는 중 · 못 불러옴 (예전 자리 표시와 같은 모양) */
+.KakaoMap-placeholder{
+    position: absolute;
+    inset: 0;
+    display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.KakaoMap-placeholder >img{
+    width: 32px;
+    height: 32px;
+}
+
+.KakaoMap-note{
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 2;
+    padding: 6px 12px;
+    background-color: #fff;
+    border-radius: 12px;
+    font-size: 12px;
+    color: #707075;
+}
+
+/* 지도를 눌러 위치를 고를 수 있음 (실종 등록) */
+.KakaoMap.pickable .KakaoMap-canvas{
+    cursor: crosshair;
+}
+
+/* ===== 핀 (CustomOverlay) ===== */
+.KakaoMap-pin{
+    position: relative;
+    display: flex;
+        flex-direction: column;
+        align-items: center;
+    transform: translateY(-4px);
+}
+
+.KakaoMap-pin >span{
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 6px 12px;
+    background-color: #ff4d8d;
+    border-radius: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* 핀 꼬리 */
+.KakaoMap-pin::after{
+    content: "";
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 9px solid #ff4d8d;
+}
+
+/* 가까운 병원 (작은 초록 핀) */
+.KakaoMap-pin.hospital >span{
+    max-width: 120px;
+    padding: 4px 10px;
+    background-color: #2e9d62;
+    font-size: 12px;
+}
+
+.KakaoMap-pin.hospital::after{
+    border-top-color: #2e9d62;
+}
+
+/* 내 위치 (파란 점) */
+.KakaoMap-me{
+    width: 16px;
+    height: 16px;
+    background-color: #2f80ed;
+    border: 3px solid #fff;
+        border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(47, 128, 237, 0.25);
+}

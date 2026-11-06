@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import DataState from "../../components/DataState"
 import { fetchShelters } from "../../api/shelter"
@@ -12,6 +12,9 @@ import {
 } from "../../utils/shelter"
 import "../../css/Pages/facility/Shelter.css"
 import LikeButton from "../../components/LikeButton"
+import MyLocationBar from "../../components/MyLocation"
+import KakaoMap from "../../components/KakaoMap"
+import type { MyArea } from "../../utils/location"
 
 /* 한 번에 보여줄 보호소 수 ("보호소 더 보기"를 누르면 이만큼 더) */
 const PAGE_SIZE = 6
@@ -44,12 +47,23 @@ function Shelter() {
         fetchSido().then(setSidoList).catch(() => setSidoList([]))
     }, [])
 
+    /* "내 위치: … 근처 · 이 지역으로 보기"에서 고를 시·군·구 이름 (시·군·구 목록을 받은 뒤 고름) */
+    const pendingSigungu = useRef<string | null>(null)
+
     /* 시·군·구 목록: 시·도를 고르면 */
     useEffect(() => {
         if (!uprCd) return
         let cancelled = false        // 시·도를 빨리 바꿨을 때 이전 시·도의 목록은 버림
         fetchSigungu(uprCd)
-            .then((items) => { if (!cancelled) setSigunguList(items) })
+            .then((items) => {
+                if (cancelled) return
+                setSigunguList(items)
+                /* "이 지역으로 보기"로 바꿨으면 그 시·군·구도 골라 둠 */
+                const wanted = pendingSigungu.current
+                pendingSigungu.current = null
+                const match = wanted ? items.find((item) => item.orgdownNm === wanted) : undefined
+                if (match) setOrgCd(match.orgCd)
+            })
             .catch(() => { if (!cancelled) setSigunguList([]) })
         return () => { cancelled = true }
     }, [uprCd])
@@ -109,6 +123,20 @@ function Shelter() {
         setUprCd(code)
         setOrgCd("")
         setSigunguList([])
+    }
+
+    /* 내 위치 지역으로 보기 (이름으로 코드를 찾음, 같은 시·도면 바로 시·군·구만) */
+    const pickArea = (area: MyArea) => {
+        const sido = sidoList.find((item) => item.orgdownNm === area.sidoName)
+        if (!sido) return
+        if (sido.orgCd === uprCd) {
+            /* 같은 시·도: 시·군·구만 바꿈 — 이미 그 지역이면 아무것도 안 함 (같은 값으로 목록을 비우면 다시 불러오지 않아 "불러오는 중"에 멈췄음) */
+            const target = area.sigunguName ? sigunguList.find((item) => item.orgdownNm === area.sigunguName)?.orgCd ?? "" : ""
+            if (target !== orgCd) selectSigungu(target)
+            return
+        }
+        pendingSigungu.current = area.sigunguName
+        selectSido(sido.orgCd)
     }
 
     const selectSigungu = (code: string) => {
@@ -273,12 +301,14 @@ function Shelter() {
                         </select>
                     </label>
                 </div>
-                {/* (품종 설명은 데이터가 없어서 뺌 — 사용자 결정 2026-11-05, 동물찾기에는 남아 있음) */}
+                {/* (품종 설명은 데이터가 없어서 뺌 — 사용자 결정 2026-11-05, 동물찾기에서도 2026-11-06 제외) */}
             </div>
 
             {/* ===== 목록 + 오른쪽 패널 ===== */}
             <div className="Shelter-content">
                 <div className="Shelter-list">
+                    {/* 내 위치 (사용자 요청 2026-11-06) */}
+                    <MyLocationBar onPick={pickArea} />
                     <div className="Shelter-count">
                         <p>보호소 <strong>{!listLoading ? `${filtered.length.toLocaleString()}곳` : "…"}</strong> · {regionName} 기준</p>
                         {/* 종·품종을 고르면 이미 아이가 있는 곳만 보이므로 흐리게(고를 수 없게) */}
@@ -381,7 +411,7 @@ function Shelter() {
                                 전화걸기
                             </a>
                             {/* 카카오맵 길찾기 (새 창) */}
-                            <a href={directionsUrl(selected)} target="_blank" rel="noopener noreferrer" className="route">
+                            <a href={directionsUrl(selected, me)} target="_blank" rel="noopener noreferrer" className="route">
                                 <img src="/img/icons/facility/navigation.svg" alt="" />
                                 길찾기
                             </a>
@@ -389,12 +419,15 @@ function Shelter() {
                         <Link to={`/shelter/${selected.careRegNo}`} className="Shelter-panel-detail">
                             보호소 세부정보 보기
                         </Link>
-                        {/* 지도 자리: 선택한 보호소 위치 (작은 지도, 목록 옆 큰 지도는 넣지 않음) */}
-                        {/* TODO: 카카오맵 API 연결 후 지도 표시 */}
-                        <div className="Shelter-panel-map">
-                            <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
-                            <p>[카카오맵 · 보호소 위치]</p>
-                        </div>
+                        {/* 카카오맵: 고른 보호소 핀 (좌표가 없는 보호소는 주소로 찾음)
+                            내 위치 점은 뺌 — PC 브라우저 위치는 엉뚱한 곳일 때가 있음, 출발지는 길찾기(카카오맵 새 창)에서 (사용자 결정 2026-11-06) */}
+                        <KakaoMap
+                            className="Shelter-panel-map"
+                            markers={selected.lat && selected.lng ? [{ lat: Number(selected.lat), lng: Number(selected.lng), label: selected.careNm }] : []}
+                            address={selected.careAddr}
+                            addressLabel={selected.careNm}
+                            placeholder="보호소 위치"
+                        />
                     </aside>
                 )}
             </div>

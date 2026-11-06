@@ -22,6 +22,7 @@ import AnimalDetail from "./Pages/animal/AnimalDetail"
 
 /*AI */
 import Ai from "./Pages/ai/Ai"
+import NotFound from "./Pages/NotFound"   // 없는 주소 (404)
 
 /* 예전 주소 /login 으로 들어오면 /sign 으로 옮김 (?tab=signup 같은 뒤쪽 값은 그대로) */
 function LoginRedirect() {
@@ -53,7 +54,7 @@ function App() {
         {/*AI */}
         <Route path="/ai" element={<Ai />} /> {/*AI상담, 입양전체크리스트 */}
         
-        <Route path="*" element={<h1>페이지를 찾을 수 없습니다</h1>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <Footer />
     </>

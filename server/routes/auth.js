@@ -77,6 +77,6 @@ router.post('/logout', (req, res) => {
   });
 });
 
-// TODO: 아이디·비밀번호 찾기 (메일 발송 방법을 정한 뒤 작성 — 예전 kanu는 메일 대신 본인 확인 방식)
+// 아이디·비밀번호 찾기는 routes/find.js (메일 없이 본인 확인 방식, 2026-11-06)
 
 module.exports = router;

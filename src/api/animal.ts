@@ -114,7 +114,7 @@ export function fetchAllAnimals({ uprCd, orgCd }: { uprCd?: string, orgCd?: stri
         const promise = Promise.all(STATES.map(allOf))
             .then((lists) => {
                 const items = lists.flat()          // 공고 중 먼저, 그다음 공고 끝난 아이
-                rememberAnimals(items)
+                keepAnimals(items)                  // 기억만 (이전글/다음글 순서는 화면 목록이 정함)
                 return items
             })
             .catch((error) => {
@@ -150,9 +150,14 @@ export async function countAnimals(options: ListOptions = {}): Promise<number> {
 }
 
 /* ===== 세부 페이지용 저장 =====
-   이 API에는 고유번호 하나로 1마리를 찾는 기능이 없어서,
-   목록에서 받은 동물을 브라우저(sessionStorage)에 잠시 저장해 두고 세부 페이지에서 꺼내 씀 */
+   이 API에는 고유번호 하나로 1마리를 찾는 기능이 없어서, 목록에서 받은 동물을 기억해 두고 세부 페이지에서 꺼내 씀
+   - 메모리(memory): 받은 동물 전부 (페이지를 옮겨 다니는 동안)
+   - 브라우저 저장소(sessionStorage): 최근 STORE_MAX 마리만 (새로고침해도 세부 페이지가 열리게)
+   ※ 2026-11-06 수정: 전국 목록(약 4,900마리 ≈ 4.2M 글자)을 통째로 sessionStorage에 넣다가 한도를 넘어 저장이 실패
+     → 마감임박순·보호소별 탭에서 D-0·공고 종료 아이의 세부 페이지가 열리지 않던 문제 */
 const STORE_KEY = "furever-animals"
+const STORE_MAX = 500
+const memory = new Map<string, AnimalItem>()
 
 function readStore(): Record<string, AnimalItem> {
     try {
@@ -162,33 +167,48 @@ function readStore(): Record<string, AnimalItem> {
     }
 }
 
-function rememberAnimals(items: AnimalItem[]) {
-    try {
-        // 너무 많이 쌓이면(브라우저 저장 공간 한도) 이번 목록만 남기고 비움
-        const store = Object.keys(readStore()).length > 3000 ? {} : readStore()
-        items.forEach((item) => { store[item.desertionNo] = item })
-        sessionStorage.setItem(STORE_KEY, JSON.stringify(store))
-        // 마지막으로 본 목록 순서 (세부 페이지의 이전글/다음글)
-        sessionStorage.setItem(`${STORE_KEY}-order`, JSON.stringify(items.map((item) => item.desertionNo)))
-    } catch {
-        // 저장이 막혀 있어도(시크릿 창 등) 목록은 그대로 보여줌
-    }
-}
-
-/* 마이페이지 선호 탭처럼 목록을 거치지 않고 보여준 동물도 세부 페이지에서 찾을 수 있게 저장 (이전글/다음글 순서는 그대로) */
+/* 메모리에 기억 + 브라우저 저장소에는 앞쪽 일부만 (이전 것과 합쳐 최근 STORE_MAX 마리) */
 export function keepAnimals(items: AnimalItem[]) {
+    items.forEach((item) => memory.set(item.desertionNo, item))
     try {
-        const store = readStore()
-        items.forEach((item) => { store[item.desertionNo] = item })
-        sessionStorage.setItem(STORE_KEY, JSON.stringify(store))
+        const merged = { ...readStore() }
+        items.slice(0, STORE_MAX).forEach((item) => {
+            delete merged[item.desertionNo]          // 다시 넣어서 "최근"으로
+            merged[item.desertionNo] = item
+        })
+        const keys = Object.keys(merged)
+        const recent = Object.fromEntries(keys.slice(Math.max(keys.length - STORE_MAX, 0)).map((key) => [key, merged[key]]))
+        sessionStorage.setItem(STORE_KEY, JSON.stringify(recent))
     } catch {
-        // 저장이 막혀 있으면 세부 페이지에서 "찾을 수 없어요"가 보임
+        // 저장이 막혀 있어도(시크릿 창 등) 메모리에는 있어서 세부 페이지가 열림
     }
 }
 
-/* 고유번호로 저장된 동물 찾기 (샘플 데이터도 함께 찾음) */
+/* 마지막으로 본 목록 순서 (세부 페이지의 이전글/다음글) — 화면에서 정렬한 목록도 여기로 (Animal.tsx) */
+export function rememberOrder(ids: string[]) {
+    try {
+        sessionStorage.setItem(`${STORE_KEY}-order`, JSON.stringify(ids))
+    } catch {
+        // 순서를 저장하지 못하면 이전글/다음글만 안 보임
+    }
+}
+
+function rememberAnimals(items: AnimalItem[]) {
+    keepAnimals(items)
+    rememberOrder(items.map((item) => item.desertionNo))
+}
+
+/* 고유번호로 기억해 둔 동물 찾기 (메모리 → 브라우저 저장소 → 샘플) */
 export function findAnimal(desertionNo: string): AnimalItem | undefined {
-    return readStore()[desertionNo] ?? sample.find((item) => item.desertionNo === desertionNo)
+    return memory.get(desertionNo) ?? readStore()[desertionNo] ?? sample.find((item) => item.desertionNo === desertionNo)
+}
+
+/* 기억해 둔 데에 없으면(주소로 바로 들어옴 등) 전국 목록에서 찾음 — 전국 목록은 한 번 받으면 저장해 두고 다시 씀 */
+export async function findAnimalAnywhere(desertionNo: string): Promise<AnimalItem | undefined> {
+    const known = findAnimal(desertionNo)
+    if (known) return known
+    const all = await fetchAllAnimals()
+    return all.find((item) => item.desertionNo === desertionNo)
 }
 
 /* 마지막으로 본 목록에서 앞·뒤 동물 */

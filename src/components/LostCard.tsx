@@ -13,7 +13,8 @@ type LostCardProps = {
     species: string
     title: string
     info?: string               // 작은 카드: 실종 위치 · 실종일 한 줄
-    place?: string              // 큰 카드: 실종 위치
+    place?: string              // 큰 카드: 실종 위치 (시·도 시·군·구)
+    placeDetail?: string        // 큰 카드: 상세 주소 (위치 아래 줄)
     date?: string               // 큰 카드: 실종일
     feature?: string            // 큰 카드: 특징 (한 줄, 넘치면 …)
     photo?: string | null
@@ -24,7 +25,7 @@ type LostCardProps = {
     children?: ReactNode
 }
 
-function LostCard({ species, title, info, place, date, feature, photo, contact, found = false, large = false, tinted = false, children }: LostCardProps) {
+function LostCard({ species, title, info, place, placeDetail, date, feature, photo, contact, found = false, large = false, tinted = false, children }: LostCardProps) {
     const className = ["LostCard", large && "large", tinted && "tinted", found && "found"].filter(Boolean).join(" ")
     const [photoError, setPhotoError] = useState(false)
     const badge = found ? `집으로 돌아왔어요 · ${species}` : `실종 · ${species}`
@@ -47,6 +48,7 @@ function LostCard({ species, title, info, place, date, feature, photo, contact, 
                         <img src="/img/icons/mypage/lost-pin.svg" alt="" />
                         {place}
                     </p>
+                    {placeDetail && <p className="LostCard-place-detail">{placeDetail}</p>}
                     <p>실종일 {date}</p>
                     <p className="LostCard-feature">{feature}</p>
                     {/* 보셨다면 바로 연락 (연락처 공개, 사용자 결정) */}

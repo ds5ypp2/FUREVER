@@ -550,36 +550,25 @@
 }
 
 .Home-hospital >b{
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;         /* 병원 이름이 길면 … */
     font-size: 16px;
+}
+
+/* 근처 병원이 없거나 찾는 중 */
+.Home-hospital-empty{
+    padding: 16px;
+    background-color: #fff5f8;
+    border-radius: 18px;
+    font-size: 14px;
+    color: #707075;
 }
 
 .Home-hospital >p{
     font-size: 13px;
     color: #707075;
-}
-
-/* 병원 배지: 진료 중(green) 초록 · 야간(night) 검정 · 24시(allday) 분홍 */
-/* TODO: 병원 데이터 연결 후 상태에 맞는 class 넣기 */
-.Home-hospital >span{
-    padding: 2px 10px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.Home-hospital >span.green{
-    background-color: #dff5e9;
-    color: #1e5a3c;
-}
-
-.Home-hospital >span.night{
-    background-color: #2d2d32;
-    color: #fff;
-}
-
-.Home-hospital >span.allday{
-    background-color: #ffe0ec;
-    color: #c2185b;
 }
 
 /* ===== 섹션 공통 (제목 + 더보기 버튼) ===== */
@@ -659,8 +648,8 @@
 .Home-species-icon.gray{ background-color: #f2f2f4; }
 
 .Home-species-icon >img{
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
 }
 
 .Home-species-text{
@@ -678,7 +667,7 @@
 }
 
 .Home-species-text >h3 >span{
-    font-family: 'Noto Sans KR', sans-serif;
+    font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
     font-size: 14px;
     color: #707075;
 }

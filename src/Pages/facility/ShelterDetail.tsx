@@ -8,6 +8,8 @@ import { breedCounts, matchesFilter, toCard, type AnimalItem } from "../../utils
 import { adoptTimeText, directionsUrl, holidayText, isOpenNow, openText, type ShelterInfo } from "../../utils/shelter"
 import "../../css/Pages/facility/ShelterDetail.css"
 import LikeButton from "../../components/LikeButton"
+import KakaoMap from "../../components/KakaoMap"
+import { getMyLocation, type MyLocation } from "../../utils/location"
 import { fetchHospitals } from "../../api/hospital"
 import { distanceText } from "../../utils/shelter"
 import { hospitalDirectionsUrl, hospitalDistance, hospitalLike, type Hospital } from "../../utils/hospital"
@@ -106,6 +108,12 @@ function ShelterDetail() {
         setPage(1)
     }
 
+    /* 내 위치 (길찾기 출발지 · 모르면 도착지만) */
+    const [me, setMe] = useState<MyLocation | null>(null)
+    useEffect(() => {
+        getMyLocation().then(setMe)
+    }, [])
+
     /* ===== 가까운 동물병원 (보호소가 있는 시·군·구의 병원 중 보호소에서 가까운 3곳) =====
        보호소 주소의 앞 두 단어(예: 대구광역시 북구)로 병원을 받아 보호소 위치와의 거리로 정렬
        ※ 관할(orgNm)은 실제 위치와 다를 때가 있어서 주소를 씀 (예: 관할 수성구 · 주소 북구) */
@@ -202,18 +210,25 @@ function ShelterDetail() {
                             전화걸기
                         </a>
                         {/* 카카오맵 길찾기 (새 창) */}
-                        <a href={directionsUrl(info)} target="_blank" rel="noopener noreferrer" className="ShelterDetail-route">
+                        <a href={directionsUrl(info, me)} target="_blank" rel="noopener noreferrer" className="ShelterDetail-route">
                             <img src="/img/icons/facility/navigation.svg" alt="" />
                             길찾기
                         </a>
                     </div>
                 </div>
-                {/* 지도 자리: 카카오맵으로 보호소 위치 표시 */}
-                {/* TODO: 카카오맵 API 연결 후 지도 표시 */}
-                <div className="ShelterDetail-map">
-                    <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
-                    <p>[카카오맵 · 보호소 위치]</p>
-                </div>
+                {/* 카카오맵: 보호소(분홍) + 가까운 동물병원 3곳(초록) */}
+                <KakaoMap
+                    className="ShelterDetail-map"
+                    markers={[
+                        ...(info.lat && info.lng ? [{ lat: Number(info.lat), lng: Number(info.lng), label: info.careNm }] : []),
+                        ...nearList
+                            .filter(({ hospital }) => hospital.lat !== undefined && hospital.lng !== undefined)
+                            .map(({ hospital }) => ({ lat: hospital.lat as number, lng: hospital.lng as number, label: hospital.name, kind: "hospital" as const })),
+                    ]}
+                    address={info.lat && info.lng ? undefined : info.careAddr}
+                    addressLabel={info.careNm}
+                    placeholder="보호소 위치"
+                />
             </section>
 
             {/* ===== 가까운 동물병원 (보호소에서 가까운 3곳) ===== */}
@@ -253,7 +268,7 @@ function ShelterDetail() {
                                     ) : (
                                         <span>전화번호 없음</span>
                                     )}
-                                    <a href={hospitalDirectionsUrl(hospital)} target="_blank" rel="noopener noreferrer">길찾기</a>
+                                    <a href={hospitalDirectionsUrl(hospital, me)} target="_blank" rel="noopener noreferrer">길찾기</a>
                                 </div>
                             </article>
                         ))}

@@ -127,8 +127,7 @@ export function matchesFilter(item: AnimalItem, species: string, kind: string) {
     return (species === "전체" || speciesText(item) === species) && (!kind || item.kindCd === kind)
 }
 
-/* TODO(메모, 2026-11-05): 품종 설명(크기·성격·털 빠짐·운동량)은 공공 API에 없어 직접 만든 데이터(JSON)가 필요함
-   실제 보호 중인 품종은 54개 정도 (breedCounts 결과). 지금은 작업량이 많아 보류 — 보호소찾기·보호소세부·동물찾기의 품종 설명 칸이 예시 글자 */
+/* (품종 설명 — 크기·성격·털 빠짐·운동량 — 은 공공 API에 없고 직접 만들기 어려워 기능에서 뺌, 사용자 결정 2026-11-06) */
 
 /* 품종 선택칸 목록: 받아 둔 동물 중 고른 종의 품종을 마릿수가 많은 순으로 (0마리 품종은 나오지 않음)
    API의 품종 목록(kind_v2)에는 "고양이"·"기타"처럼 실제로는 쓰지 않는 이름도 있어서, 실제로 있는 품종만 보여줌 */

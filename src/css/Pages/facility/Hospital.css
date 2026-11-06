@@ -2,24 +2,6 @@
    화면 모양(제목·필터·목록·패널)은 보호소 찾기와 같아서 Shelter.css 의 Shelter-* 를 같이 씀 (사용자 결정 2026-11-05)
    예전 시안의 치료가능 동물·영업시간 필터, 휴무일, 요일별 영업시간은 데이터가 없어서 뺌 */
 
-/* 24시 배지 (이름에 "24시"가 있는 병원, 분홍) — 카드의 작은 배지와 패널 배지 */
-.Shelter-badge.Hospital-allday,
-.Shelter-panel-badges >span.Hospital-allday{
-    background-color: #ffe0ec;
-    color: #c2185b;
-}
-
-/* 영업시간 안내 (데이터가 없어서 전화로 확인) */
-.Hospital-note{
-    padding: 12px 16px;
-    background-color: #fff5f8;
-    border-radius: 16px;
-    font-size: 13px;
-    line-height: 1.6;
-    text-align: center;          /* 가운데 (사용자 결정) */
-    color: #707075;
-}
-
 /* 전화번호가 없을 때의 전화걸기 자리 (전화걸기 버튼 모양, 흐리게 · 누를 수 없음) */
 .Shelter-panel-buttons >span.Hospital-disabled{
     flex: 1;

@@ -7,6 +7,7 @@ import {
     type Pet, type PetForm, type PetRecord, type PetStatus, type RecordForm, type RecordType,
 } from "../../api/pets"
 import { LOST_MESSAGE, dateDot, daysUntil, petInfoText, planText, withJosa } from "../../utils/pet"
+import { shrinkImage } from "../../utils/image"
 import "../../css/Pages/mypage/MypageAccount.css"
 import "../../css/Pages/mypage/MypagePets.css"
 
@@ -205,8 +206,10 @@ function PetEditor({ pet, onSaved, onCancel }: { pet?: Pet, onSaved: (pet: Pet) 
 
     const set = <K extends keyof PetForm>(key: K, value: PetForm[K]) => setForm((current) => ({ ...current, [key]: value }))
 
-    const pickPhoto = (file: File | undefined) => {
-        if (!file) return
+    /* 사진 고르기: 올리기 전에 줄임 (긴 쪽 1280px, utils/image.ts) → 줄인 뒤 5MB를 넘으면 안내 */
+    const pickPhoto = async (picked: File | undefined) => {
+        if (!picked) return
+        const file = await shrinkImage(picked)
         if (file.size > 5 * 1024 * 1024) return setError(new ApiError("사진은 5MB까지 올릴 수 있어요", 400, "photo"))
         setError(null)
         setPhoto(file)
@@ -251,7 +254,7 @@ function PetEditor({ pet, onSaved, onCancel }: { pet?: Pet, onSaved: (pet: Pet) 
                         <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
                     </label>
                     {shownPhoto && <button type="button" className="Pet-form-photo-clear" onClick={clearPhoto}>사진 지우기</button>}
-                    <span className={fieldError("photo") ? "error" : ""}>{fieldError("photo") ?? "jpg · png · webp, 5MB까지"}</span>
+                    <span className={fieldError("photo") ? "error" : ""}>{fieldError("photo") ?? "jpg · png · webp · 큰 사진은 자동으로 줄여서 올려요"}</span>
                 </div>
             </div>
 

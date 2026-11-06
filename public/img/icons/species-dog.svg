@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="강아지">
+  <defs>
+    <mask id="dog-cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <path d="M14.5 48c4.5 0 6.5-6 6.5-14 0-6 1.5-11 5-15M49.5 48c-4.5 0-6.5-6-6.5-14 0-6-1.5-11-5-15" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="26.5" cy="34" r="2.8" fill="#000"/>
+      <circle cx="37.5" cy="34" r="2.8" fill="#000"/>
+      <ellipse cx="32" cy="43" rx="4.2" ry="3.2" fill="#000"/>
+    </mask>
+  </defs>
+  <g fill="#FF4D8D" mask="url(#dog-cut)">
+    <path d="M32 17c9.5 0 15.5 7.5 15.5 18S40.5 56 32 56s-15.5-10.5-15.5-21S22.5 17 32 17z"/>
+    <path d="M26 19c-3-2.5-9-3-13 0-4.5 3.5-6 10-6 17 0 7 3 12 7.5 12 4.5 0 6.5-6 6.5-14 0-6 1.5-11 5-15zM38 19c3-2.5 9-3 13 0 4.5 3.5 6 10 6 17 0 7-3 12-7.5 12-4.5 0-6.5-6-6.5-14 0-6-1.5-11-5-15z"/>
+  </g>
+</svg>
