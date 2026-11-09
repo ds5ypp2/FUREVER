@@ -1,4 +1,4 @@
-// ===== 회원 정보 검사 · 변환 (routes/auth.js, routes/account.js 가 같이 씀) =====
+// ===== 회원 정보 검사 · 변환 (routes/auth.js, routes/account.js, routes/find.js 가 같이 씀) =====
 
 // 입력값 형식 (화면 Sign.tsx · 마이페이지 회원정보수정의 검사와 같게 맞춤)
 const RULES = {

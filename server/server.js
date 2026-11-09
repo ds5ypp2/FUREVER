@@ -43,7 +43,7 @@ app.get('/api/uploads/:name', async (req, res) => {
 
 // ===== 기능별 routes =====
 app.use('/api', require('./routes/auth'));          // 회원가입, 로그인, 로그아웃, 내 로그인 상태
-app.use('/api/account', require('./routes/account'));    // 마이페이지: 지역찾기, 회원정보수정, 비밀번호 변경, 회원탈퇴
+app.use('/api/account', require('./routes/account'));    // 마이페이지: 지역 설정, 회원정보수정, 비밀번호 변경, 회원탈퇴
 app.use('/api/favorites', require('./routes/favorites')); // 찜(선호): 동물 · 보호소 · 병원
 app.use('/api/facilities', require('./routes/facilities')); // 동물병원 목록 (서버가 하루 한 번 받아 둔 것)
 app.use('/api/pets', require('./routes/pets'));             // 반려동물 · 기록 (마이페이지)

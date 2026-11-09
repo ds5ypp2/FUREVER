@@ -1,6 +1,6 @@
 // ===== 실종 등록 · 실종정보 =====
 // server.js 에서 app.use('/api/lost', ...) 로 연결 → 아래 '/' 는 실제로 '/api/lost'
-// - 목록(GET /)은 로그인 없이 누구나 (연락처 공개: 로그인보다 신고가 중요, 사용자 결정 2026-11-05)
+// - 목록(GET /)·하나(GET /:id, 실종 세부정보)는 로그인 없이 누구나 (연락처 공개: 로그인보다 신고가 중요, 사용자 결정 2026-11-05)
 // - 등록·상태 바꾸기·삭제는 로그인한 나의 글만
 const express = require('express');
 const db = require('../db');
@@ -20,6 +20,8 @@ const toPost = (row, userId) => ({
   sigunguCode: row.sigungu_code,
   sigunguName: row.sigungu_name,
   place: row.place,
+  lat: row.lat === null ? null : Number(row.lat),     // 지도에서 고른 실종 위치 (안 골랐으면 null — 세부정보 지도는 주소로 찾음)
+  lng: row.lng === null ? null : Number(row.lng),
   lostDate: row.lost_date,
   feature: row.feature,
   contact: row.contact,
@@ -54,6 +56,15 @@ router.get('/', async (req, res) => {
   res.json(rows.map((row) => toPost(row, userId)));
 });
 
+// 실종 세부정보: /api/lost/12 (로그인 없이 누구나 · 되찾은 글도 보여줌 · 없으면 404) — 2026-11-09 추가
+router.get('/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ message: '실종정보를 찾을 수 없어요' });
+  const [rows] = await db.query('SELECT * FROM lost_posts WHERE id = ?', [id]);
+  if (!rows[0]) return res.status(404).json({ message: '실종정보를 찾을 수 없어요' });
+  res.json(toPost(rows[0], req.session.user?.id));
+});
+
 // 여기부터는 로그인 필요
 router.use(requireLogin);
 
@@ -67,6 +78,10 @@ function readLostForm(b) {
   if (!feature) return error('feature', '특징을 입력해 주세요 (품종·털색·목줄 등)');
   const contact = String(b.contact ?? '').trim();
   if (!/^010-\d{4}-\d{4}$/.test(contact)) return error('contact', '연락처를 010-0000-0000 모양으로 입력해 주세요');   // 010 휴대폰 번호로 고정 (사용자 결정)
+  // 지도에서 고른 좌표 (둘 다 있고 우리나라 근처일 때만 저장, 아니면 둘 다 null — 2026-11-09 추가)
+  const lat = Number(b.lat);
+  const lng = Number(b.lng);
+  const hasPoint = b.lat !== undefined && b.lat !== '' && b.lng !== undefined && b.lng !== '' && lat >= 32 && lat <= 39.5 && lng >= 124 && lng <= 132;
   return {
     values: {
       species: b.species,
@@ -75,6 +90,8 @@ function readLostForm(b) {
       sigungu_code: b.sigunguCode || null,
       sigungu_name: (b.sigunguCode && b.sigunguName) || null,
       place: String(b.place ?? '').trim().slice(0, 100) || null,
+      lat: hasPoint ? lat : null,
+      lng: hasPoint ? lng : null,
       lost_date: b.lostDate,
       feature: feature.slice(0, 300),
       contact,
@@ -82,7 +99,7 @@ function readLostForm(b) {
   };
 }
 
-// 실종 등록 (multipart/form-data): species*, sidoCode*, sidoName*, sigunguCode, sigunguName, place, lostDate*, feature*, contact*, petId, usePetPhoto=1, photo(파일)
+// 실종 등록 (multipart/form-data): species*, sidoCode*, sidoName*, sigunguCode, sigunguName, place, lat, lng, lostDate*, feature*, contact*, petId, usePetPhoto=1, photo(파일)
 router.post('/', upload.single('photo'), async (req, res) => {
   const b = req.body ?? {};
   const fail = (field, message) => res.status(400).json({ field, message });     // 사진은 검사를 통과한 뒤에 저장
@@ -106,9 +123,9 @@ router.post('/', upload.single('photo'), async (req, res) => {
   }
 
   const [result] = await db.query(
-    `INSERT INTO lost_posts (user_id, pet_id, species, sido_code, sido_name, sigungu_code, sigungu_name, place, lost_date, feature, contact, photo)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [req.session.user.id, petId, v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lost_date, v.feature, v.contact, photo]
+    `INSERT INTO lost_posts (user_id, pet_id, species, sido_code, sido_name, sigungu_code, sigungu_name, place, lat, lng, lost_date, feature, contact, photo)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [req.session.user.id, petId, v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lat, v.lng, v.lost_date, v.feature, v.contact, photo]
   );
   const [rows] = await db.query('SELECT * FROM lost_posts WHERE id = ?', [result.insertId]);
   res.status(201).json(toPost(rows[0], req.session.user.id));
@@ -136,9 +153,9 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
   const photo = changePhoto ? await savePhoto(req.file) : post.photo;
   try {
     await db.query(
-      `UPDATE lost_posts SET species = ?, sido_code = ?, sido_name = ?, sigungu_code = ?, sigungu_name = ?, place = ?, lost_date = ?, feature = ?, contact = ?, photo = ?
+      `UPDATE lost_posts SET species = ?, sido_code = ?, sido_name = ?, sigungu_code = ?, sigungu_name = ?, place = ?, lat = ?, lng = ?, lost_date = ?, feature = ?, contact = ?, photo = ?
        WHERE id = ?`,
-      [v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lost_date, v.feature, v.contact, photo, post.id]
+      [v.species, v.sido_code, v.sido_name, v.sigungu_code, v.sigungu_name, v.place, v.lat, v.lng, v.lost_date, v.feature, v.contact, photo, post.id]
     );
   } catch (e) {
     if (changePhoto) deletePhoto(photo);       // 표 수정이 실패하면 방금 저장한 새 사진만 지움 (예전 사진은 그대로)

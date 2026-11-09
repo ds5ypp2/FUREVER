@@ -2,32 +2,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import DataState from "../../components/DataState"
 import { ApiError } from "../../api/auth"
+import NotFound from "../NotFound"
 import { askAi, deleteChat, getChat, getChats, type AiChatSummary, type AiMessage } from "../../api/ai"
 import { getPets, type Pet } from "../../api/pets"
 import { useAuth } from "../../context/authContext"
 import { petAge, sexText } from "../../utils/pet"
 import "../../css/Pages/ai/Ai.css"
 
-/* 페이지 탭 (?tab=키, 없으면 대화창) */
+/* 페이지 탭 (?tab=키, 없으면 대화창 · 목록에 없는 탭 주소는 404 — 2026-11-09 "입양 전" 탭 삭제, 예전 ?tab=adopt 도 404) */
 const tabs = [
     { key: "chat", name: "대화창", to: "/ai" },
     { key: "history", name: "대화기록", to: "/ai?tab=history" },
-    { key: "adopt", name: "입양 전", to: "/ai?tab=adopt" },
-]
-
-const guideSteps = [
-    { title: "동물 찾기", desc: "마음에 드는 아이의 공고번호를 확인해요" },
-    { title: "보호소 문의", desc: "전화로 입양 가능 여부를 확인해요" },
-    { title: "방문·상담", desc: "보호소에서 아이를 만나고 상담해요" },
-    { title: "입양 완료", desc: "계약 후 동물등록을 해요" },
-]
-
-const checklist = [
-    "가족 모두 입양에 동의했어요",
-    "하루 산책·돌봄 시간이 있어요",
-    "월 양육비를 계산해 봤어요",
-    "주거지에서 반려동물을 키울 수 있어요",
-    "가까운 동물병원을 알아 뒀어요",
 ]
 
 /* 대화가 없을 때 눌러 보는 예시 질문 */
@@ -43,43 +28,8 @@ function whenText(updatedAt: string) {
 function Ai() {
     const [searchParams] = useSearchParams()
     const tab = searchParams.get("tab") ?? "chat"
-    /* 체크리스트 체크 상태 (화면에서만 유지) */
-    const [checked, setChecked] = useState<boolean[]>(checklist.map(() => false))
-
-    const toggleCheck = (index: number) => {
-        setChecked(checked.map((value, i) => (i === index ? !value : value)))
-    }
-
-    /* 입양가이드 + 입양 전 체크리스트 (입양 전 탭) */
-    const guideBox = (
-        <div className="Ai-guide">
-            <h2>입양가이드</h2>
-            <ol>
-                {guideSteps.map((step, index) => (
-                    <li key={step.title}>
-                        <span>{index + 1}</span>
-                        <p><strong>{step.title}</strong>{step.desc}</p>
-                    </li>
-                ))}
-            </ol>
-            <p className="Ai-guide-note">자세한 절차는 보호소마다 달라요 · 보호소에 꼭 문의해 주세요</p>
-        </div>
-    )
-
-    const checklistBox = (
-        <div className="Ai-checklist">
-            <h2>입양 전 체크리스트</h2>
-            {checklist.map((item, index) => (
-                <label key={item}>
-                    <input type="checkbox" checked={checked[index]} onChange={() => toggleCheck(index)} />
-                    <span className="Ai-checklist-box">
-                        <img src="/img/icons/ai/check.svg" alt="" />
-                    </span>
-                    {item}
-                </label>
-            ))}
-        </div>
-    )
+    /* 없는 탭 주소 (예전 ?tab=adopt 등) → 오류 페이지 */
+    if (!tabs.some((item) => item.key === tab)) return <NotFound />
 
     return (
         <div className="Ai">
@@ -105,14 +55,6 @@ function Ai() {
             {/* ===== 대화기록 탭 ===== */}
             {tab === "history" && (
                 <div className="Ai-history-page"><AiHistory /></div>
-            )}
-
-            {/* ===== 입양 전 탭 ===== */}
-            {tab === "adopt" && (
-                <div className="Ai-adopt">
-                    {guideBox}
-                    {checklistBox}
-                </div>
             )}
         </div>
     )

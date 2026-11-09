@@ -338,9 +338,9 @@ function Home() {
                                 동물 찾아보기
                             </Link>
                         </div>
-                        {/* 사진 자리: 강아지와 고양이가 함께 있는 대표 사진 */}
+                        {/* 대표 사진: 강아지와 고양이 (사용자 사진 main-photo, 2026-11-09 · 원본 9.6MB → 900px webp 61KB) */}
                         <div className="Home-hero-photo">
-                            <p>[대표 사진 · 강아지와 고양이]</p>
+                            <img src="/img/main-photo.webp" alt="흰 강아지와 아기 고양이가 나란히 있는 모습" />
                         </div>
                     </section>
                     {/* 로그인 상자 (form 이라 Enter 키로 로그인·브라우저 비밀번호 저장이 됨, 성공하면 이 화면이 02 로그인 화면으로 바뀜) */}
@@ -373,6 +373,8 @@ function Home() {
                     <div>
                         <h2>이런 아이는 어때요?</h2>
                         <p>{recommendText}</p>
+                        {/* "공고 종료" 배지가 붙은 아이도 보호소에 있을 수 있다는 안내 (사용자 요청 2026-11-09 — 보호 여부는 확실하지 않아서 방문 확인 권유) */}
+                        <p className="Home-section-note">공고기간이 만료된 아이들도 있으니, 방문해서 확인해주세요</p>
                     </div>
                     <Link to="/animal">전체 보기</Link>
                 </div>

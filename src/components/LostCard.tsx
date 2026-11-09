@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react"
+import { Link } from "react-router"
 import "../css/componeent/LostCard.css"
 
 /* 실종 카드 (공통 컴포넌트)
@@ -23,10 +24,14 @@ type LostCardProps = {
     large?: boolean
     tinted?: boolean
     children?: ReactNode
+    to?: string                 // 있으면 카드를 눌러 이동 (실종 세부정보, 2026-11-09)
 }
 
-function LostCard({ species, title, info, place, placeDetail, date, feature, photo, contact, found = false, large = false, tinted = false, children }: LostCardProps) {
-    const className = ["LostCard", large && "large", tinted && "tinted", found && "found"].filter(Boolean).join(" ")
+function LostCard({ species, title, info, place, placeDetail, date, feature, photo, contact, found = false, large = false, tinted = false, children, to }: LostCardProps) {
+    const className = ["LostCard", large && "large", tinted && "tinted", found && "found", to && "linked"].filter(Boolean).join(" ")
+    /* 제목을 링크로 만들고 그 링크가 카드 전체를 덮게 함 (CSS .LostCard-link::after)
+       → 카드 어디를 눌러도 이동, 안의 "연락하기"·버튼은 위에 올라와 따로 눌림 (링크 안에 링크를 넣지 않기 위해) */
+    const titleText = to ? <Link to={to} className="LostCard-link">{title}</Link> : title
     const [photoError, setPhotoError] = useState(false)
     const badge = found ? `집으로 돌아왔어요 · ${species}` : `실종 · ${species}`
 
@@ -45,7 +50,7 @@ function LostCard({ species, title, info, place, placeDetail, date, feature, pho
                 <div className="LostCard-text">
                     {/* 제목(강아지 · 강남구) 바로 옆에 실종일을 진하게 (사용자 요청 2026-11-06) */}
                     <div className="LostCard-title">
-                        <strong>{title}</strong>
+                        <strong>{titleText}</strong>
                         {date && <b>실종일 {date}</b>}
                     </div>
                     <p className="LostCard-place">
@@ -67,7 +72,7 @@ function LostCard({ species, title, info, place, placeDetail, date, feature, pho
             <div className="LostCard-photo">{photoBox}</div>
             <div className="LostCard-text">
                 <span>{badge}</span>
-                <strong>{title}</strong>
+                <strong>{titleText}</strong>
                 <p>{info}</p>
             </div>
         </article>

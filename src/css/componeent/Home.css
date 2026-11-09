@@ -104,10 +104,19 @@
     display: flex;
         justify-content: center;
         align-items: center;
+    overflow: hidden;            /* 사진이 아치 모양 안에만 보이게 */
     background-color: #ffcadd;
-    border-radius: 180px 180px 32px 32px;
+    border-radius: 32px;         /* 네 모서리 모두 아래쪽 둥글기로 통일 (예전 위가 둥근 아치, 사용자 요청 2026-11-09 · 로그인 화면 반려동물 사진과 같음) */
     font-size: 14px;
     color: #8e1043;
+}
+
+/* 대표 사진: 칸을 꽉 채우고, 세로 사진이라 강아지 얼굴·고양이가 보이는 가운데 아래쪽으로 맞춤 */
+.Home-hero-photo >img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 58%;
 }
 
 .Home-login{
@@ -613,6 +622,13 @@
     color: #707075;
 }
 
+/* 설명 아래 덧붙이는 안내 한 줄 (이런 아이는 어때요: 공고 종료 아이는 방문해서 확인) */
+.Home-section-head p.Home-section-note{
+    margin-top: 2px;
+    color: #c2185b;
+    font-weight: 600;
+}
+
 .Home-section-head >a{
     display: flex;
         align-items: center;
@@ -774,7 +790,7 @@
         width: 100%;
         max-width: none;
         height: 200px;
-        border-radius: 120px 120px 24px 24px;
+        border-radius: 24px;
     }
 
     .Home-login{

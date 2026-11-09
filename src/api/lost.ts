@@ -1,7 +1,7 @@
 import { send } from "./auth"
 
 /* 실종 등록 · 실종정보 API (서버 server/routes/lost.js)
-   목록은 로그인 없이 누구나 (연락처 공개 — 신고가 중요, 사용자 결정), 등록·상태·삭제는 로그인 필요 */
+   목록·하나(세부정보)는 로그인 없이 누구나 (연락처 공개 — 신고가 중요, 사용자 결정), 등록·상태·삭제는 로그인 필요 */
 
 export type LostStatus = "lost" | "found"        // 찾는 중 / 집으로 돌아왔어요
 
@@ -14,6 +14,8 @@ export type LostPost = {
     sigunguCode: string | null
     sigunguName: string | null
     place: string | null            // 자세한 위치
+    lat: number | null              // 지도에서 고른 실종 위치 (안 골랐으면 null, 2026-11-09)
+    lng: number | null
     lostDate: string                // YYYY-MM-DD
     feature: string                 // 특징 (품종·털색·목줄 등 직접 입력)
     contact: string
@@ -39,6 +41,8 @@ export type LostForm = {
     sigunguCode: string
     sigunguName: string
     place: string
+    lat?: number                    // 지도에서 골랐으면 그 좌표 (안 보내면 서버가 null 로 저장)
+    lng?: number
     lostDate: string
     feature: string
     contact: string
@@ -55,6 +59,9 @@ export function getLostPosts(filter: LostFilter = {}) {
     if (filter.all) query.set("status", "all")
     return send<LostPost[]>(`/api/lost?${query}`)
 }
+
+/* 실종 세부정보 하나 (없으면 404 ApiError) */
+export const getLostPost = (id: number) => send<LostPost>(`/api/lost/${id}`)
 
 export function addLostPost(form: LostForm, photo?: File | null) {
     const data = new FormData()
@@ -85,6 +92,10 @@ export const deleteLostPost = (id: number) => send<{ ok: true }>(`/api/lost/${id
 export const lostAreaText = (post: LostPost) => [post.sidoName, post.sigunguName].filter(Boolean).join(" ")
 export const lostDateText = (post: LostPost) => post.lostDate.slice(5).replace("-", ".")       // 11.04
 
+/* 실종 세부정보 주소 · 내 글 수정 화면 주소 (2026-11-09) */
+export const lostDetailPath = (post: LostPost) => `/lost/${post.id}`
+export const lostEditPath = (post: LostPost) => `/lost?tab=register&edit=${post.id}`
+
 /* 실종 카드(LostCard)에 넣을 글자 — Lost · Home · Mypage 가 같이 씀
    제목: 종 · 시·군·구 / 위치: 첫 줄 시·도 시·군·구, 둘째 줄 상세 주소 (길어질 수 있어서 두 줄, 사용자 결정 2026-11-06) */
 export function lostCardProps(post: LostPost) {
@@ -97,5 +108,6 @@ export function lostCardProps(post: LostPost) {
         feature: post.feature,
         photo: post.photo,
         found: post.status === "found",
+        to: lostDetailPath(post),           // 누르면 실종 세부정보 (내 실종 등록 상자에서는 to={undefined} 로 끔)
     }
 }

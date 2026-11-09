@@ -17,7 +17,7 @@
 
 **목차**
 - [Part 1. 회원가입 · 로그인](#part-1-회원가입--로그인) (`routes/auth.js`) — check-id / check-email / signup / login / me / logout
-- [Part 5. 내 정보 (마이페이지 계정 관리)](#part-5-내-정보-마이페이지-계정-관리) (`routes/account.js`) — 내 정보 / 지역찾기 / 회원정보수정 / 비밀번호 변경 / 회원탈퇴
+- [Part 5. 내 정보 (마이페이지 계정 관리)](#part-5-내-정보-마이페이지-계정-관리) (`routes/account.js`) — 내 정보 / 지역 설정 / 회원정보수정 / 비밀번호 변경 / 회원탈퇴
 - [Part 3. 찜(선호)](#part-3-찜선호) (`routes/favorites.js`) — 목록 / 찜하기 / 해제
 - [Part 7. 동물병원 목록](#part-7-동물병원-목록) (`routes/facilities.js`, `hospitalCache.js`)
 - [Part 2. 반려동물 · 기록](#part-2-반려동물--기록) (`routes/pets.js`)
@@ -91,13 +91,13 @@
 
 - 파일: `routes/account.js` (server.js 에서 `app.use('/api/account', ...)`)
 - 모두 🔒 로그인 필수. 바꾸는 대상은 항상 **로그인한 나**(세션의 id) — 요청에 id를 보내도 쓰지 않음
-- 화면: 마이페이지 왼쪽 메뉴 → `src/Pages/mypage/MypageAccount.tsx` (`/mypage?tab=region` · `?tab=edit` · `?tab=leave`)
+- 화면: 마이페이지 왼쪽 메뉴 → `src/Pages/mypage/MypageAccount.tsx` (`/mypage?tab=edit` · `?tab=leave` — 2026-11-06 부터 "지역찾기" 메뉴는 없고 지역 설정은 회원정보수정 맨 위, 예전 `?tab=region` 은 회원정보수정으로 열림)
 
 ## 🔒 GET `/api/account`
-- 회원정보수정·지역찾기 칸에 처음 채울 값
+- 회원정보수정(지역 설정 포함) 칸에 처음 채울 값
 - 응답: `{ "username", "nickname" (없으면 null), "email", "sidoCode", "sidoName", "sigunguCode", "sigunguName" }`
 
-## 🔒 PATCH `/api/account/region` — 지역찾기
+## 🔒 PATCH `/api/account/region` — 지역 설정 (회원정보수정 맨 위 상자)
 - 요청: `{ "sidoCode": "6110000", "sidoName": "서울특별시", "sigunguCode": "3220000", "sigunguName": "강남구" }`
   - 시·군·구는 빼도 됨, 전부 빼면 저장한 지역을 지움
 - 성공: `200` 바뀐 로그인 정보(User) → 화면은 `setUser` 로 넣어 프로필·메인 "[지역] 기준"을 바로 바꿈
@@ -212,19 +212,20 @@
 
 # Part 4. 실종 등록 · 실종정보
 
-- 파일: `routes/lost.js` · 화면: `src/Pages/mypage/Lost.tsx` (실종정보 · 실종등록), 메인 "최근 실종정보", 마이페이지 실종 상자
+- 파일: `routes/lost.js` · 화면: `src/Pages/mypage/Lost.tsx` (실종정보 · 실종등록), `src/Pages/mypage/LostDetail.tsx` (실종 세부정보 `/lost/:id`, 2026-11-09), 메인 "최근 실종정보", 마이페이지 실종 상자
 - **목록은 로그인 없이 누구나**, 연락처도 공개 (로그인보다 신고가 중요 — 사용자 결정, 연락처 공개 범위 칸은 뺌)
 - 품종·털색 칸은 없음 → 특징에 직접 (사용자 결정)
 - 내 반려동물로 등록하면 `pet_id` 저장 → `GET /api/pets` 의 `lost: true` → 마이페이지·메인에 "OO가 실종되었어요. 금방 찾으실 수 있을 거예요"
 
 ## DB: `lost_posts`
-id, user_id(FK CASCADE), pet_id(FK SET NULL), species, sido_code·sido_name, sigungu_code·sigungu_name, place, lost_date, feature(300자), contact, photo, status(`lost` 찾는 중 / `found` 집으로 돌아왔어요), found_at, created_at
+id, user_id(FK CASCADE), pet_id(FK SET NULL), species, sido_code·sido_name, sigungu_code·sigungu_name, place, lat·lng(지도에서 고른 좌표, NULL 가능 — 2026-11-09 추가), lost_date, feature(300자), contact, photo, status(`lost` 찾는 중 / `found` 집으로 돌아왔어요), found_at, created_at
 
 | 주소 | 요청 | 응답 |
 |---|---|---|
-| GET `/api/lost` | `?sido=&sigungu=&species=&mine=1(🔒)&status=all` (기본: 찾는 중만, 최근 실종일 순, 최대 200) | `[{ id, petId, species, sidoName, sigunguName, place, lostDate, feature, contact, photo, status, mine, … }]` |
-| 🔒 POST `/api/lost` | form-data: species*, sidoCode*·sidoName*, sigunguCode·sigunguName, place, lostDate*, feature*, contact*, petId, usePetPhoto=1(반려동물 사진 복사), photo(파일) | `201` 1건 |
-| 🔒 PUT `/api/lost/:id` — 실종글 수정 (실종정보의 "수정" 버튼) | form-data: POST와 같은 칸 (petId·usePetPhoto는 수정에서 안 씀) + `removePhoto=1`(사진 삭제) · 새 photo를 보내면 교체 (순서는 반려동물 수정과 같음) | 바뀐 1건 · `400 { field, message }` 입력 오류 · `404` 남의 글 |
+| GET `/api/lost` | `?sido=&sigungu=&species=&mine=1(🔒)&status=all` (기본: 찾는 중만, 최근 실종일 순, 최대 200) | `[{ id, petId, species, sidoName, sigunguName, place, lat, lng, lostDate, feature, contact, photo, status, mine, … }]` |
+| GET `/api/lost/:id` — 실종 세부정보 (2026-11-09) | 로그인 없이 누구나 · 되찾은 글도 | 1건 (목록과 같은 모양, `mine` 포함) · `404 { message: "실종정보를 찾을 수 없어요" }` |
+| 🔒 POST `/api/lost` | form-data: species*, sidoCode*·sidoName*, sigunguCode·sigunguName, place, lat·lng(둘 다 있고 우리나라 범위일 때만 저장, 아니면 NULL), lostDate*, feature*, contact*, petId, usePetPhoto=1(반려동물 사진 복사), photo(파일) | `201` 1건 |
+| 🔒 PUT `/api/lost/:id` — 실종글 수정 (실종등록 "내 실종 등록"의 "수정", 실종 세부정보의 "정보수정" → `/lost?tab=register&edit=번호`) | form-data: POST와 같은 칸 (petId·usePetPhoto는 수정에서 안 씀) + `removePhoto=1`(사진 삭제) · 새 photo를 보내면 교체 (순서는 반려동물 수정과 같음) | 바뀐 1건 · `400 { field, message }` 입력 오류 · `404` 남의 글 |
 | 🔒 PATCH `/api/lost/:id/status` | `{ "status": "found" | "lost" }` | `{ ok: true }` |
 | 🔒 DELETE `/api/lost/:id` | | `{ ok: true }` (사진도 삭제) |
 

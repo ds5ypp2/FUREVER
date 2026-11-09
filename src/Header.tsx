@@ -7,7 +7,6 @@ const menus = [
     {title: "마이페이지",
         children: [
             { name: "마이페이지", path: "/mypage" },
-            { name: "실종", path: "/lost" },
         ],
     },
     {title: "시설찾기",
@@ -18,12 +17,13 @@ const menus = [
     },
     { title: "동물찾기",
         children: [
-            { name: "동물찾기", path: "/animal" }
+            { name: "동물찾기", path: "/animal" },
+            { name: "실종", path: "/lost" }, /* 마이페이지 묶음에서 옮김 (사용자 결정 2026-11-09) */
         ]
     },
     {title: "AI",
         children: [
-            { name: "AI상담", path: "/ai" }, /*입양전 체크리스트는 탭으로 */
+            { name: "AI상담", path: "/ai" }, /* 입양 전 탭은 2026-11-09 삭제 */
         ],
     },
 ]

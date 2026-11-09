@@ -192,6 +192,7 @@ function LostInfo() {
             ) : (
                 <div className="Lost-list">
                     {list.slice(0, visible).map((post) => (
+                        /* 누르면 실종 세부정보 (내 글의 "정보수정"은 세부정보에만 — 사용자 결정 2026-11-09) */
                         <LostCard key={post.id} {...lostCardProps(post)} contact={post.contact} large />
                     ))}
                 </div>
@@ -219,6 +220,9 @@ function LostRegister() {
     const { user } = useAuth()
     const navigate = useNavigate()
     const region = useRegion()
+    /* 주소의 edit=번호: 실종 세부정보의 "정보수정"으로 들어온 글 (내 실종 등록을 받은 뒤 수정 화면을 엶, 2026-11-09) */
+    const [searchParams, setSearchParams] = useSearchParams()
+    const editParam = Number(searchParams.get("edit")) || null
 
     /* 내 반려동물 (바로 채우기) · 내 실종 등록 (되찾았어요 · 수정) */
     const [myPets, setMyPets] = useState<{ userId: number, list: Pet[] } | null>(null)
@@ -314,9 +318,23 @@ function LostRegister() {
         setEditing(post)
         setForm({ species: post.species, place: post.place ?? "", lostDate: post.lostDate, feature: post.feature, contact: post.contact })
         region.setRegion(post.sidoCode, post.sigunguCode ?? "")
+        if (post.lat !== null && post.lng !== null) setPicked({ lat: post.lat, lng: post.lng })
         setNotice("")
         formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
+
+    /* 정보수정으로 들어왔으면 그 글의 수정 화면을 열고, 주소에서 edit 는 지움 (새로고침해도 다시 열리지 않게) */
+    const [editNote, setEditNote] = useState("")
+    useEffect(() => {
+        if (!editParam || !posts) return
+        const post = posts.find((item) => item.id === editParam)
+        // 주소(edit)와 서버에서 받은 내 글 목록이 둘 다 준비된 뒤 한 번만 양식을 채움 (그 뒤 edit 를 지워서 다시 돌지 않음)
+        // oxlint-disable-next-line react/set-state-in-effect
+        if (post) startEdit(post)
+        else setEditNote("내가 등록한 실종정보만 수정할 수 있어요")
+        setSearchParams({ tab: "register" }, { replace: true })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- startEdit 은 매번 새로 만들어지는 함수라 넣으면 매 렌더마다 다시 돎
+    }, [editParam, posts])
 
     const submit = async (e: FormEvent) => {
         e.preventDefault()
@@ -327,6 +345,8 @@ function LostRegister() {
             sidoName: region.sidoName,
             sigunguCode: region.orgCd,
             sigunguName: region.sigunguName,
+            lat: picked?.lat,
+            lng: picked?.lng,
             petId: filledPet?.id,
             usePetPhoto: Boolean(filledPet?.photo) && !photo,
         }
@@ -390,7 +410,7 @@ function LostRegister() {
                     <h2>내 실종 등록</h2>
                     <div className="Lost-mine-list">
                         {posts.map((post) => (
-                            <LostCard key={post.id} {...lostCardProps(post)} large>
+                            <LostCard key={post.id} {...lostCardProps(post)} to={undefined} large>
                                 <div className="Lost-mine-buttons">
                                     {post.status === "lost" ? (
                                         <button type="button" className="found" onClick={() => changeStatus(post, "found")}>되찾았어요 · 집으로 돌아왔어요</button>
@@ -442,6 +462,7 @@ function LostRegister() {
                     </div>
                 )}
                 {notice && <p className="Lost-form-done">{notice}</p>}
+                {editNote && !editing && <p className="Lost-form-notice">{editNote}</p>}
 
                 {/* 사진 1장 (안 올리면 바로 채운 반려동물 사진을 씀) */}
                 <label className="Lost-form-upload">
@@ -473,11 +494,11 @@ function LostRegister() {
                 <div className="Lost-form-field">
                     <p>실종 위치</p>
                     <div className="Lost-form-row">
-                        <select aria-label="시·도" value={region.uprCd} onChange={(e) => region.selectSido(e.target.value)}>
+                        <select aria-label="시·도" value={region.uprCd} onChange={(e) => { region.selectSido(e.target.value); setPicked(null); setPickNote("") }}>
                             <option value="">시·도 선택</option>
                             {region.sidoList.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
                         </select>
-                        <select aria-label="시·군·구" value={region.orgCd} onChange={(e) => region.selectSigungu(e.target.value)} disabled={!region.uprCd}>
+                        <select aria-label="시·군·구" value={region.orgCd} onChange={(e) => { region.selectSigungu(e.target.value); setPicked(null); setPickNote("") }} disabled={!region.uprCd}>
                             <option value="">시·군·구 선택</option>
                             {region.sigunguItems.map((item) => <option key={item.orgCd} value={item.orgCd}>{item.orgdownNm}</option>)}
                         </select>
@@ -486,12 +507,11 @@ function LostRegister() {
                 </div>
                 <label className="Lost-form-field">
                     <p>상세 주소</p>
-                    {/* TODO: 카카오맵에서 위치 고르기는 지도 연결 때 */}
                     <input type="text" maxLength={100} placeholder="예) OO공원 정문 앞, OO아파트 놀이터" value={form.place} onChange={(e) => setField("place", e.target.value)} />
                 </label>
                 {/* 카카오맵에서 위치 고르기: 누르면 지역과 상세 주소가 채워짐 (사용자 요청 2026-11-06) */}
                 <div className="Lost-form-field">
-                    <p>지도에서 고르기 <span className="Lost-form-hint">(실종된 곳을 눌러 주세요)</span></p>
+                    <p>지도에서 고르기 <span className="Lost-form-hint">(실종된 곳을 눌러 주세요 · 고른 자리가 실종 세부정보 지도에 보여요)</span></p>
                     <KakaoMap className="Lost-form-map" onPick={pickOnMap} picked={picked} center={mapCenter ?? undefined} placeholder="실종 위치" />
                     {pickNote && <span className="Lost-form-hint">{pickNote}</span>}
                 </div>

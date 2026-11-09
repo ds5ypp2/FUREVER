@@ -1,4 +1,4 @@
-// ===== 마이페이지 계정 관리: 지역찾기 · 회원정보수정 · 비밀번호 변경 · 회원탈퇴 =====
+// ===== 마이페이지 계정 관리: 지역 설정 · 회원정보수정 · 비밀번호 변경 · 회원탈퇴 =====
 // server.js 에서 app.use('/api/account', ...) 로 연결 → 아래 '/region' 은 실제로 '/api/account/region'
 // 모두 로그인한 사람만 (requireLogin), 바꾸는 대상은 항상 "로그인한 나"(req.session.user.id) — 화면이 보낸 id는 믿지 않음
 const express = require('express');
@@ -24,7 +24,7 @@ async function checkPassword(userId, password) {
   return rows.length > 0 && bcrypt.compare(password, rows[0].password);
 }
 
-// 내 정보 (회원정보수정·지역찾기 칸에 처음 채울 값)
+// 내 정보 (회원정보수정 — 지역 설정 포함 — 칸에 처음 채울 값)
 router.get('/', async (req, res) => {
   const [rows] = await db.query(
     'SELECT username, nickname, email, sido_code, sido_name, sigungu_code, sigungu_name FROM users WHERE id = ?',
@@ -43,7 +43,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-// 지역찾기: 저장한 지역 바꾸기 (둘 다 비우면 "지역 없음")
+// 지역 설정(회원정보수정 맨 위 상자): 저장한 지역 바꾸기 (둘 다 비우면 "지역 없음")
 router.patch('/region', async (req, res) => {
   const { sidoCode, sidoName, sigunguCode, sigunguName } = req.body ?? {};
   if (!sidoCode && sigunguCode) return res.status(400).json({ message: '시·도를 먼저 골라 주세요' });

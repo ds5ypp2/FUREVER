@@ -114,6 +114,8 @@ CREATE TABLE IF NOT EXISTS lost_posts (
   sigungu_code VARCHAR(10)  NULL,                       -- 실종 위치 시·군·구
   sigungu_name VARCHAR(30)  NULL,
   place        VARCHAR(100) NULL,                       -- 자세한 위치 (예: OO공원 입구)
+  lat          DECIMAL(10,7) NULL,                      -- 지도에서 고른 실종 위치 (안 골랐으면 NULL, 2026-11-09 추가)
+  lng          DECIMAL(10,7) NULL,
   lost_date    DATE         NOT NULL,                   -- 실종일
   feature      VARCHAR(300) NOT NULL,                   -- 특징 (품종·털색·목줄 등 직접 입력)
   contact      VARCHAR(20)  NOT NULL,                   -- 연락처 (공개)
@@ -124,6 +126,8 @@ CREATE TABLE IF NOT EXISTS lost_posts (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE SET NULL
 );
+-- 이미 만든 DB에 좌표 칸 추가 (2026-11-09, 원격 DB에는 반영함 · 두 번 실행해도 됨):
+-- ALTER TABLE lost_posts ADD COLUMN IF NOT EXISTS lat DECIMAL(10,7) NULL AFTER place, ADD COLUMN IF NOT EXISTS lng DECIMAL(10,7) NULL AFTER lat;
 
 -- ===== AI상담 대화 =====
 -- 로그인한 사람만 (사용자 결정 2026-11-06) · 답의 글만 저장 (AI의 생각 내용은 저장하지 않음)

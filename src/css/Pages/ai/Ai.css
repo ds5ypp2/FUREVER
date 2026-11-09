@@ -473,128 +473,9 @@
     cursor: default;
 }
 
-/* ===== 입양가이드 ===== */
-.Ai-guide,
-.Ai-checklist{
-    display: flex;
-        flex-direction: column;
-    padding: 22px;
-    background-color: #fff;
-    border-radius: 24px;
-}
-
-.Ai-guide{
-    gap: 12px;
-}
-
-.Ai-guide >h2,
-.Ai-checklist >h2{
-    font-family: 'Jua', sans-serif;
-    font-weight: 400;
-        font-size: 24px;
-}
-
-.Ai-guide >ol{
-    display: flex;
-        flex-direction: column;
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.Ai-guide li{
-    display: flex;
-        align-items: flex-start;
-    gap: 12px;
-}
-
-/* 단계 번호 동그라미 */
-.Ai-guide li >span{
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    display: flex;
-        justify-content: center;
-        align-items: center;
-    background-color: #ffe0ec;
-    border-radius: 50%;
-    font-weight: 700;
-        font-size: 13px;
-    color: #c2185b;
-}
-
-/* 단계 이름(굵게) + 아래 설명(회색) */
-.Ai-guide li >p{
-    font-size: 14px;
-    line-height: 1.6;
-    color: #707075;
-}
-
-.Ai-guide li strong{
-    display: block;
-    color: #2d2d32;
-}
-
-.Ai-guide-note{
-    font-size: 12px;
-    color: #707075;
-}
-
-/* ===== 입양 전 체크리스트 ===== */
-.Ai-checklist{
-    gap: 10px;
-}
-
-.Ai-checklist >label{
-    position: relative;
-    min-height: 40px;
-    display: flex;
-        align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-/* 실제 체크박스는 숨기고 옆의 상자로 표시 */
-.Ai-checklist input{
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-}
-
-.Ai-checklist-box{
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-    display: flex;
-        justify-content: center;
-        align-items: center;
-    background-color: #fff;
-    border: 2px solid #ff4d8d;
-        border-radius: 6px;
-}
-
-.Ai-checklist input:checked + .Ai-checklist-box{
-    background-color: #ff4d8d;
-}
-
-.Ai-checklist input:focus-visible + .Ai-checklist-box{
-    outline: 2px solid #c2185b;
-    outline-offset: 2px;
-}
-
-/* ===== 대화기록 탭 / 입양 전 탭 (시안 없음 — 대화창 탭의 상자를 크게 보여줌) ===== */
+/* ===== 대화기록 탭 (시안 없음 — 대화창 탭의 상자를 크게 보여줌) ===== */
 .Ai-history-page{
     max-width: 672px;
-}
-
-.Ai-adopt{
-    display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-    gap: 24px;
 }
 
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
@@ -664,22 +545,7 @@
         height: 50px;
     }
 
-    .Ai-guide,
-    .Ai-checklist{
-        padding: 20px 18px;
-    }
-
-    .Ai-guide >h2,
-    .Ai-checklist >h2{
-        font-size: 22px;
-    }
-
     .Ai-history-page{
         max-width: none;
-    }
-
-    .Ai-adopt{
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
     }
 }

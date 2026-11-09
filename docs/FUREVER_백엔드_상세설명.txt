@@ -4,6 +4,8 @@
 ================================================================================
 
   작성일: 2026-11-06 (같은 날 2차 갱신: 1차 점검 반영 — 바뀐 내용은 16장 "부록 E")
+  3차 확인: 2026-11-09 — 설명서 전체를 코드와 한 줄씩 다시 대조해 틀린 곳·빠진 곳을 고침 (부록 E 끝 [3차])
+  4차 갱신: 2026-11-09 — 실종 세부정보(GET /api/lost/:id, 좌표 칸), AI "입양 전" 탭 삭제 (부록 E 끝 [4차])
   기준 코드: GitHub ds5ypp2/FUREVER, main 브랜치 (이 설명서와 같은 커밋에 함께 올림)
   저장소 위치: docs/FUREVER_백엔드_상세설명.txt (바탕화면에도 같은 파일)
   읽는 사람: 이 프로젝트의 주인 (이 설명서만 보고 서버를 켜고, 구조를 이해하고,
@@ -165,6 +167,17 @@
   2. FUREVER/server 폴더에서: npm install
   ※ node_modules 폴더는 GitHub 에 올라가지 않으므로 PC마다 해야 합니다.
 
+  서버 패키지 (server/package.json · 2026-11-09 설치본 기준)
+    express 5.3.0           웹 서버 (주소별 처리)
+    express-session 1.19.0  로그인 세션
+    express-mysql-session 3.0.3  세션을 DB sessions 표에 저장
+    mysql2 3.24.6           MariaDB 연결 (overrides 로 express-mysql-session 도 이 버전을 씀 → npm audit 0건)
+    bcryptjs 3.0.3          비밀번호 암호화 (설명서의 "bcrypt" = 이 패키지, 설치가 쉬운 순수 JS 판)
+    multer 2.5.0            사진(파일) 업로드 받기
+    dotenv 18.0.9           .env 읽기
+    proj4 2.22.0            병원 좌표(EPSG:5174) → 위도·경도
+    @anthropic-ai/sdk 1.6.0 Claude API (AI상담)
+
 
 2-4. 비밀 설정 파일 2개 만들기 (PC마다 직접, GitHub 에 올라가지 않음)
 
@@ -207,7 +220,8 @@
          - 로그인 쿠키에 "위조 방지 도장"을 찍을 때 쓰는 비밀 글자. 아무 긴 글자면 됨
          - 만드는 법(터미널):
            node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-         - 비워 두면 서버가 켜질 때 "secret option required for sessions" 오류
+         - 비워 두면: 서버는 켜지지만(터미널에 "req.secret; provide secret option" 경고) 모든 /api 요청이
+           500 '서버에 문제가 생겼습니다…'가 되고, 터미널에 [서버 오류] … secret option required for sessions
          - 바꾸면 지금 로그인한 사람들이 모두 로그아웃됩니다
       6. PORT=4000
          - 바꾸면 vite.config.ts 의 'http://localhost:4000' 도 같이 바꿔야 함
@@ -367,6 +381,7 @@
          - INSERT ... SELECT 로 DB 안에서 조각을 그대로 복사 (서버로 내려받지 않음)
       5. deletePhoto(name)
          - DELETE FROM photos WHERE name = ? (조각은 CASCADE 로 같이)
+         - 이름은 path.basename 으로 정리해서 씀 (예전 "폴더/이름" 모양이 와도 이름만)
          - 기다리지 않음. 실패해도 화면 동작에는 영향 없고 터미널에 [사진 삭제 실패]만 남김
       6. readPhoto(name) → { mime, data } 또는 null
          - photos 에서 mime, photo_chunks 에서 seq 순서로 조각을 모아 Buffer.concat
@@ -468,6 +483,7 @@
      - fetchAnimals({numOfRows:100}) 최근 공고 → 로그인 전 추천(마감 순)
      - countAnimals({upkind}) 종별 바로가기 마릿수 (강아지·고양이·기타 각각)
      - getLostPosts() 최근 실종정보 (내가 등록한 글(mine) 맨 앞 → 저장한 지역 것 → 없으면 전국 최근)
+       카드를 누르면 실종 세부정보 /lost/번호 (2026-11-09)
      - 로그인 후에만:
        getPets() → 첫 반려동물(또는 사진 아래 이름 밑줄 탭으로 고른 아이) → getRecords() → healthStats() 3칸
        fetchAllAnimals() 전국 약 4,900마리 → recommendAnimals(찜 바탕 추천)
@@ -510,12 +526,15 @@
         예전 주소 ?tab=region 은 회원정보수정으로 열림)
      - MypageLikes.tsx: useFavorites() 의 목록 (?tab=like), 동물 카드 누르면 keepAnimals 로
        세부 페이지가 열리게 기억
-     - Mypage.tsx: getLostPosts(mine) 실종 상자
+     - Mypage.tsx: getLostPosts({ mine: true, all: true }) 실종 상자 (찾는 중 + 집으로 돌아온 글 모두)
   10. Pages/mypage/Lost.tsx (실종정보 · 실종등록, ?tab=register)
      - 정보 탭: getLostPosts({sido, sigungu, species, mine})
      - 등록 탭: getPets(바로 채우기), getLostPosts({mine, all}) 내 등록 목록, addLostPost,
        updateLostPost, updateLostStatus, deleteLostPost, KakaoMap(onPick) + latLngToPlace,
-       shrinkImage, 연락처 자동 하이픈
+       shrinkImage, 연락처 자동 하이픈, 지도에서 고른 좌표(lat·lng)도 보냄
+     - 주소 ?tab=register&edit=번호: 내 등록 목록을 받은 뒤 그 글의 수정 화면을 엶 (남의 글이면 안내)
+     - Pages/mypage/LostDetail.tsx (실종 세부정보 /lost/:id, 2026-11-09): getLostPost(id),
+       좌표가 없으면 addressToLatLng(상세 주소 → 지역+상세 주소 → 지역), 내 글이면 "정보수정"
   11. Pages/ai/Ai.tsx: getPets, getChats, getChat, deleteChat, askAi (9장)
 
 
@@ -668,6 +687,8 @@
   sigungu_code  VARCHAR(10) NULL
   sigungu_name  VARCHAR(30) NULL
   place         VARCHAR(100) NULL  자세한 위치 (지도로 고르면 도로명(없으면 지번) 주소가 들어감, 고쳐 쓸 수 있음)
+  lat · lng     DECIMAL(10,7) NULL  지도에서 고른 실종 위치 좌표 (2026-11-09 추가, 안 골랐으면 NULL)
+                → 실종 세부정보 지도의 핀. 이미 만든 DB 는 schema.sql 맨 아래 주석의 ALTER 한 줄로 추가
   lost_date     DATE          실종일 (필수)
   feature       VARCHAR(300)  특징 (품종·털색·목줄 등 직접, 필수)
   contact       VARCHAR(20)   연락처 (010-0000-0000 모양만, 공개)
@@ -834,7 +855,7 @@
        (자세한 원인은 서버 터미널의 [서버 오류] 줄)
   7. 날짜는 "YYYY-MM-DD", 날짜시간은 "YYYY-MM-DD HH:MM:SS" 글자 (db.js 의 dateStrings)
 
-  전체 목록 (총 37개)
+  전체 목록 (총 38개 — 2026-11-09 GET /api/lost/:id 추가로 37 → 38)
     회원 (auth.js)            GET  /api/check-id
                               GET  /api/check-email
                               POST /api/signup
@@ -863,6 +884,7 @@
                               POST   /api/pets/:id/records             [로그인]
                               DELETE /api/pets/:id/records/:recordId   [로그인]
     실종 (lost.js)            GET    /api/lost                (mine=1 일 때만 로그인)
+                              GET    /api/lost/:id            (로그인 없이, 실종 세부정보)
                               POST   /api/lost                         [로그인]
                               PUT    /api/lost/:id                     [로그인]
                               PATCH  /api/lost/:id/status              [로그인]
@@ -967,7 +989,8 @@
 6-3. 아이디 · 비밀번호 찾기 (server/routes/find.js · src/api/find.ts, Find.tsx) — 10장에 원리
 --------------------------------------------------------------------------------
 
-  로그인 없이 씀. 틀린 시도 10번이면 10분 동안 429 '시도가 너무 많아요. 10분 뒤에 다시 시도해 주세요'
+  로그인 없이 씀. 첫 실패부터 10분 안에 틀린 시도가 10번이면, 그 10분이 끝날 때까지 429
+  '시도가 너무 많아요. 10분 뒤에 다시 시도해 주세요' (자세한 것은 10-4)
 
   (1) POST /api/find/id
       보내는 값: { email }
@@ -1111,14 +1134,14 @@
 
 
 --------------------------------------------------------------------------------
-6-7. 실종 (server/routes/lost.js · src/api/lost.ts, Lost.tsx, Home.tsx, Mypage.tsx)
+6-7. 실종 (server/routes/lost.js · src/api/lost.ts, Lost.tsx, LostDetail.tsx, Home.tsx, Mypage.tsx)
 --------------------------------------------------------------------------------
 
-  목록은 로그인 없이 누구나 (연락처도 공개 — 로그인보다 신고가 중요, 사용자 결정).
+  목록·세부정보(하나)는 로그인 없이 누구나 (연락처도 공개 — 로그인보다 신고가 중요, 사용자 결정).
   등록·수정·상태·삭제는 로그인 필수, 내 글만 (남의 글이면 404 '실종 등록을 찾을 수 없어요').
 
   화면에 보내는 모양 (toPost)
-    { id, petId, species, sidoCode, sidoName, sigunguCode, sigunguName, place, lostDate,
+    { id, petId, species, sidoCode, sidoName, sigunguCode, sigunguName, place, lat, lng, lostDate,
       feature, contact, photo, status, foundAt, createdAt,
       mine: 로그인한 내가 등록한 글이면 true }
 
@@ -1128,9 +1151,15 @@
       - 최근 실종일 순(같으면 최근 등록 순), 최대 200개
       - 화면: 실종정보 탭 필터(지역·종·내 반려동물만), 실종등록 탭의 "내 실종 등록"(mine+all),
               메인 "최근 실종정보", 마이페이지 실종 상자
+      - 카드를 누르면 실종 세부정보 /lost/번호 (LostCard 의 to · 실종등록의 "내 실종 등록" 상자는 이동 안 함)
+
+  (1-2) GET /api/lost/:id  — 실종 세부정보 (2026-11-09 추가)
+      - 로그인 없이 누구나, 되찾은 글도 돌려줌. 모양은 목록과 같음 (mine 포함 → 내 글이면 "정보수정")
+      - 번호가 숫자가 아니거나 없으면 404 '실종정보를 찾을 수 없어요' → 화면은 404 페이지
+      - 이 줄은 router.use(requireLogin) 보다 위에 있어야 함 (아래에 두면 로그인이 필요해짐)
 
   (2) POST /api/lost   (FormData)
-      보내는 칸: species*, sidoCode*, sidoName*, sigunguCode, sigunguName, place, lostDate*,
+      보내는 칸: species*, sidoCode*, sidoName*, sigunguCode, sigunguName, place, lat, lng, lostDate*,
                  feature*, contact*, petId, usePetPhoto=1, photo(파일)
       처리 순서 (readLostForm → 그다음 사진)
         1. 종 → 400 field 'species' '종을 골라 주세요'
@@ -1138,7 +1167,8 @@
         3. 실종일 YYYY-MM-DD → 400 field 'lostDate' '실종일을 골라 주세요'
         4. 특징 → 400 field 'feature' '특징을 입력해 주세요 (품종·털색·목줄 등)'  (300자까지 자름)
         5. 연락처 /^010-\d{4}-\d{4}$/ → 400 field 'contact' '연락처를 010-0000-0000 모양으로 입력해 주세요'
-        6. place 100자까지
+        6. place 100자까지 · lat·lng 는 둘 다 있고 우리나라 범위(위도 32~39.5, 경도 124~132)일 때만, 아니면 둘 다 NULL
+           (오류로 막지 않음 — 지도를 안 골라도 등록 가능)
         7. petId 가 있으면 내 반려동물인지 확인 → 아니면 400 field 'petId' '내 반려동물이 아니에요'
         8. 사진: 파일이 있으면 저장 / 없고 usePetPhoto=1 이면 반려동물 사진을 복사(copyPhoto)
         9. INSERT 후 다시 읽어서 돌려줌
@@ -1148,6 +1178,8 @@
       - (2)와 같은 양식 검사 (petId·usePetPhoto 는 보내지 않음, 바뀌지 않음)
       - 새 사진이면 교체, removePhoto=1 이면 사진 삭제
       - 화면: 내 실종 등록 카드의 "수정" 버튼 → 위 양식이 수정 모드로 채워짐, 삭제 링크는 수정 양식 안
+              실종 세부정보의 "정보수정"(내 글만) → /lost?tab=register&edit=번호 로 같은 수정 모드
+      - 좌표도 같이 고침 (지역 선택칸을 직접 바꾸면 화면이 핀을 지워서 lat·lng 가 NULL 로 저장됨)
       성공: 200 실종 글 1건
 
   (4) PATCH /api/lost/:id/status   { status: 'found' | 'lost' }
@@ -1383,7 +1415,9 @@
   1. 서버를 켤 때 start()
      - cache/hospitals.json 을 읽어 봄 (모양: { ready, updatedAt, items:[...] })
      - 받은 지 하루가 안 지났으면 그것을 씀 → 터미널 "병원 목록: 저장 파일 사용 (5,495곳)"
-     - 하루가 지났거나 파일이 없으면 refresh()
+     - 하루가 지났으면: 지난 목록을 일단 그대로 쓰면서(ready, 화면은 바로 받음) refresh() 로 새로 받음
+       → 새로 받기가 끝나면 그때부터 새 목록
+     - 파일이 없으면 refresh() (받는 동안은 503 → 화면이 정부 API 를 직접 부름)
      - 그리고 24시간마다 refresh() (setInterval, 서버를 끄는 데 방해되지 않게 unref)
   2. refresh()
      - server/.env 에 DATA_GO_KR_KEY 가 없으면 "병원 목록: server/.env 에 DATA_GO_KR_KEY 가 없어서
@@ -1408,8 +1442,10 @@
   - MyLocation 줄 (보호소 찾기 · 병원 찾기 · 동물찾기): "내 위치: 서울특별시 강남구 근처 · [이 지역으로 보기] ·
     [선호지역으로 보기] · [위치 다시 찾기]"
     같은 지역을 다시 누르면 아무 일도 하지 않음 (예전에 두 번 누르면 무한 로딩이 걸려서 고침)
-  - 카카오 지역 이름·병원 주소의 이름을 공공데이터 코드로 바꿀 때는 이름으로 찾음
-    (시·군·구는 "수원시 팔달구" 그대로 → 앞 단어 "수원시" → 뒤 단어 "팔달구" 순서)
+  - 지역 이름을 공공데이터 코드로 바꿀 때는 이름으로 찾음
+    1. 보호소 찾기 · 병원 찾기 · 동물찾기(이 지역으로 보기 · 선호지역으로 보기): 이름이 똑같은 것만
+    2. 실종 등록 지도 고르기(Lost.tsx 의 findSigungu)만 3단계: "수원시 팔달구" 그대로 → 앞 단어 "수원시"
+       → 뒤 단어 "팔달구" (카카오 지역 이름과 공공데이터 이름이 조금 다를 때가 있어서)
 
 
 ================================================================================
@@ -1436,7 +1472,9 @@
 8-3. 주소 → 좌표: addressToLatLng(주소)
 
   - Geocoder.addressSearch 로 찾음. 못 찾으면 null. 한 번 찾은 주소는 저장해 두고 다시 씀
-  - 쓰는 곳: 동물세부(보호소 주소로 핀), 좌표가 없는 보호소·병원
+  - 쓰는 곳: 동물세부(보호소 주소로 핀), 보호소세부(보호소 좌표가 없을 때 주소로),
+           실종 세부정보(저장된 좌표가 없을 때: 상세 주소 → 지역+상세 주소 → 지역 순서, 마지막은 "대략적인 위치" 안내)
+    ※ 보호소 찾기 · 병원 찾기 패널은 좌표가 없으면 주소로 찾지 않고 핀 없이 지도만 보임
 
 
 8-4. 좌표 → 지역·주소: latLngToPlace({lat, lng})
@@ -1455,15 +1493,22 @@
     className   모양 (각 페이지 CSS)
     markers     핀 목록 [{ lat, lng, label, kind: 'main'(분홍 큰 핀) | 'hospital'(초록 작은 핀) }]
     address     좌표 없이 주소만 있을 때 (그 주소로 찾아서 핀 하나)
+    addressLabel 주소로 찾은 핀의 이름
     me          내 위치 (파란 점) — 핀과 30km 안이면 같이 보이게 화면을 맞춤
+                (기능은 있지만 지금은 넘기는 페이지가 없음 — 패널 지도에 내 위치 점을 넣지 않기로 한 결정)
     onPick      있으면 지도를 눌러 위치를 고름 (실종 등록)
     picked      고른 위치 ("실종 위치" 핀)
     center      핀이 없을 때 처음 보여줄 곳 (없으면 서울시청)
+    placeholder 지도를 못 불러올 때 글자 (예: "보호소 위치")
   동작
     1. 지도는 한 번만 만듦 (확대·축소 버튼 포함)
     2. 핀이 바뀔 때마다 예전 핀을 지우고 다시 그림, 핀이 2개 이상이면 모두 보이게, 1개면 그 자리로
     3. 핀 글자는 textContent 로 넣음 (병원 이름에 HTML 이 섞여 있어도 실행되지 않게)
     4. 상자 크기가 바뀌면(모바일·패널) 지도를 다시 맞춤 (ResizeObserver)
+    5. "원래 위치로" 버튼 (2026-11-09 추가)
+       - 지도를 끌어 옮기거나(dragend) 확대·축소(zoom_changed)하면 왼쪽 위에 버튼이 나타남
+       - 누르면 처음 맞춘 화면(2번의 맞추기 함수 fit, fitRef 에 저장)으로 돌아가고 버튼은 사라짐
+       - 프로그램이 화면을 맞추는 동안의 확대·축소는 "움직임"으로 세지 않음 (fittingRef)
   쓰는 곳
     보호소찾기·병원찾기 패널(고른 곳 핀, 내 위치 점은 넣지 않음 — 사용자 결정),
     보호소세부(보호소 + 가까운 병원 3곳), 동물세부(보호소 주소), 실종 등록(위치 고르기, 처음 위치는 내 위치)
@@ -1562,6 +1607,9 @@
      - done 이면 끝, error 면 오류, 중간에 끊기면 '답이 중간에 끊겼어요. 다시 시도해 주세요'
      - 새 대화였으면 주소를 /ai?chat=번호 로 바꿈 (새로고침해도 이어짐)
      - 실패하면 질문을 입력칸에 되돌림
+     - 세 번째 값 signal(AbortSignal): 화면을 떠나면 브라우저 쪽 요청만 멈춤.
+       서버는 ⑦처럼 답을 끝까지 받아 저장하므로 대화기록 탭에서 다시 볼 수 있음
+     - 서버 응답 머리에 X-Accel-Buffering: no (중간 서버가 글자를 모아 두지 않고 바로 보내게)
   ⑪ hospital 이 true 인 답 아래에는 "근처 동물병원 보기" 카드(/hospital 로 이동)
 
 
@@ -1578,7 +1626,8 @@
 9-5. 화면 (src/Pages/ai/Ai.tsx)
 
   - 주소: /ai (상담), /ai?chat=번호 (저장된 대화 이어서), /ai?q=질문 (헤더 검색창에서 와서 바로 질문,
-    한 번 물어본 뒤 주소에서 ?q= 를 지움), /ai?tab=history (대화기록), /ai?tab=adopt (입양 전 가이드·체크리스트, 화면에서만)
+    한 번 물어본 뒤 주소에서 ?q= 를 지움), /ai?tab=history (대화기록) · 그 밖의 탭 이름(예전 ?tab=adopt 포함)은 404 페이지
+    (2026-11-09 "입양 전" 탭 — 입양가이드·체크리스트 — 삭제)
   - 로그인 안 했으면 안내 + 로그인하기 (질문 ?q= 를 next 주소에 담아 로그인 후 이어서)
   - 대화기록 탭: getChats() 목록, 누르면 ?chat=번호, 삭제
 
@@ -1616,10 +1665,12 @@
   1. check: 아이디 + 이메일 → POST /api/find/password/check
      - 둘 다 맞으면 세션에 passwordReset = { userId, until: 지금 + 10분 }
      - 틀리면 '아이디 혹은 이메일이 일치하지 않습니다.' (사용자 문구 그대로)
+       → 이때 예전에 받아 둔 passwordReset 도 지움 (다른 사람 것을 확인하다 틀리면 바꿀 수 없게)
   2. reset: 새 비밀번호(+확인) → POST /api/find/password/reset
      - 같은 브라우저(같은 세션)이고 10분 안일 때만. 비밀번호 규칙 검사 후 bcrypt 로 저장
      - 성공하면 passwordReset 을 지움 (한 번만 쓸 수 있음)
      - 시간이 지났으면 '확인 시간이 지났어요...' → 화면이 1단계로 돌아감
+     - reset 에는 시도 제한(10-4)이 걸리지 않음 (check 를 통과한 사람만 들어오므로)
   3. done: 완료 안내 → 로그인하러 가기
 
 
@@ -1627,6 +1678,7 @@
 
   - 틀린 시도(없는 이메일, 아이디·이메일 불일치)를 세션에 셈 (findFails { count, since })
   - 첫 실패부터 10분 안에 10번이면 429 '시도가 너무 많아요. 10분 뒤에 다시 시도해 주세요'
+    (막히는 기간은 "첫 실패 시각 + 10분"까지 — 10번째 실패 뒤 10분이 아님)
   - 10분이 지나면 초기화, 성공(check 통과)하면 초기화
 
 
@@ -1932,8 +1984,9 @@
      → DB_USER / DB_PASSWORD 가 틀림. HeidiSQL 세션 관리자 값과 맞추기
   3. "DB 연결 실패: ER_BAD_DB_ERROR"
      → furever 데이터베이스가 없음. schema.sql 실행
-  4. "secret option required for sessions"
-     → SESSION_SECRET 이 비어 있음 (2-4 참고)
+  4. 서버는 켜졌는데 모든 화면이 "서버에 문제가 생겼습니다" · 터미널에 "secret option required for sessions"
+     (켤 때 "req.secret; provide secret option" 경고가 먼저 보임)
+     → SESSION_SECRET 이 비어 있음 (2-4 참고). 채운 뒤 서버 다시 켜기
   5. "EADDRINUSE ... 4000"
      → 서버를 두 번 켰거나 다른 프로그램이 4000 을 씀. 켜진 터미널을 끄거나,
        PowerShell 에서 netstat -ano | findstr :4000 → 맨 끝 번호(PID)를 작업 관리자에서 끝내기
@@ -2205,6 +2258,32 @@
   3. 실종 카드 제목 옆에 실종일
   4. 메인 로그인 화면: 사진 아래 이름 밑줄 탭, "동물 찾아보기" 발바닥 아이콘, 건강 요약 칸 배경
   5. 보호소 세부: 보호소 이름을 상자 밖 소제목으로, 병원 아이콘 채운 초록 십자가
+
+  [3차 — 2026-11-09 코드 전체 다시 대조]
+  1. 틀린 곳 1건 고침: SESSION_SECRET 을 비우면 서버가 안 켜지는 게 아니라, 켜지고 모든 API 가 500 (2-4, 13-1)
+  2. 빠졌거나 부정확했던 곳 고침
+     - 찾기 시도 제한은 "첫 실패 + 10분"까지 (6-3, 10-4) · check 실패 시 passwordReset 지움 · reset 은 제한 없음 (10-3)
+     - 하루 지난 병원 캐시도 새로 받는 동안 그대로 씀 (7-6)
+     - 이름으로 지역 찾기 3단계는 실종 등록 지도만 (7-7)
+     - 주소로 좌표 찾기를 쓰는 곳 (8-3) · 지도 받는 값 addressLabel·placeholder, me 는 지금 안 씀,
+       "원래 위치로" 버튼 (8-5)
+     - 마이페이지 실종 상자는 되찾은 글도 포함 (3-3)
+     - 서버 패키지 이름·버전, bcrypt = bcryptjs (2-3) · deletePhoto 이름 정리 (3장) ·
+       askAi 의 signal, X-Accel-Buffering (9-3 ⑩)
+  3. 같이 고친 코드 주석·문서 (동작은 그대로)
+     - server/API.md 에 남아 있던 "지역찾기" · ?tab=region 안내
+     - server.js · routes/account.js 주석의 "지역찾기", hospitalCache.js 주석의 파일 이름(hospitalConvert.ts),
+       userRules.js 주석(find.js 도 씀)
+
+  [4차 — 2026-11-09 추가 요청 반영]
+  1. 실종 세부정보: GET /api/lost/:id (로그인 없이, 6-7 의 1-2) + 화면 /lost/:id (LostDetail.tsx, 사진 · "종: 강아지" 글자 줄 · 지도)
+  2. DB lost_posts 에 lat · lng 칸 (4-8) — 원격 DB 에 ALTER 로 추가함, POST·PUT 이 받아서 저장 (6-7)
+  3. 내 글 "정보수정": /lost?tab=register&edit=번호 (3-3 의 10)
+  4. 세부정보 지도: 저장된 좌표 → 없으면 주소로 찾기 (8-3)
+  5. AI "입양 전" 탭 삭제, 없는 탭 주소는 404 (9-5)
+  6. API 전체 개수 37 → 38 (5장 목록) · 메인 최근 실종 카드도 세부정보로 이동 (3-3 의 1)
+  7. 화면만 바뀐 곳: 헤더 "실종" 메뉴를 동물찾기 묶음으로 · 메인 추천 구역 안내 줄 · 실종등록·세부정보 상자 가운데
+     (HANDOFF.md 18번의 15)
 
 ================================================================================
   끝

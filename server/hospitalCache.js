@@ -13,10 +13,10 @@ const PARALLEL = 5;                                 // 동시에 부르는 수 (
 const DAY = 24 * 60 * 60 * 1000;
 const FILE = path.join(__dirname, 'cache', 'hospitals.json');
 
-// 좌표 바꾸기: EPSG:5174 → 위도·경도 (화면 src/utils/hospital.ts 와 같은 정의)
+// 좌표 바꾸기: EPSG:5174 → 위도·경도 (화면 src/utils/hospitalConvert.ts 와 같은 정의)
 const EPSG5174 = '+proj=tmerc +lat_0=38 +lon_0=127.0028902777778 +k=1 +x_0=200000 +y_0=500000 +ellps=bessel +units=m +no_defs +towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43';
 
-// 화면에서 쓰는 모양으로 (src/utils/hospital.ts 의 toHospital 과 같은 결과)
+// 화면에서 쓰는 모양으로 (src/utils/hospitalConvert.ts 의 toHospital 과 같은 결과)
 function toHospital(item) {
   const address = item.ROAD_NM_ADDR || item.LOTNO_ADDR || '';
   const x = Number(String(item.CRD_INFO_X ?? '').replace(/\s/g, ''));

@@ -206,8 +206,9 @@
 }
 
 /* ===== 실종등록 탭: 제목 + 실종 등록 폼 ===== */
-/* 제목과 폼을 같은 폭으로 묶어 왼쪽 정렬 (탭·다른 페이지처럼 왼쪽 끝에 맞춤, 2026-11-05 결정) */
+/* 내 실종 등록과 폼을 같은 폭으로 묶어 가운데 정렬 (2026-11-09 사용자 요청: 왼쪽 → 가운데, 실종 세부정보도 같은 상자) */
 .Lost-register{
+    align-self: center;
     width: 100%;
     max-width: 672px;
     display: flex;
@@ -542,6 +543,108 @@
 }
 
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+/* ===== 실종 세부정보 (/lost/:id, 실종등록 양식 모양을 읽기 전용으로 · 2026-11-09) ===== */
+.LostDetail-back{
+    align-self: flex-start;
+    font-size: 14px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+.LostDetail-edit{
+    min-height: 34px;
+    display: flex;
+        align-items: center;
+    padding: 0 16px;
+    background-color: #fff;
+    border: 1px solid #ff4d8d;
+        border-radius: 17px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2185b;
+}
+
+/* 사진: 점선 없이 둥근 사진만 (없으면 작은 회색 자리) */
+.LostDetail-photo{
+    height: 300px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    background-color: #fff5f8;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.LostDetail-photo >img{
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.LostDetail-photo.empty{
+    height: 120px;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    color: #707075;
+}
+
+.LostDetail-photo.empty >img{
+    width: 30px;
+    height: 30px;
+}
+
+/* 정보: "종: 강아지" 처럼 글자로만 */
+.LostDetail-info{
+    display: flex;
+        flex-direction: column;
+    gap: 10px;
+    padding: 4px 2px;
+}
+
+.LostDetail-info >div{
+    display: flex;
+    gap: 6px;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.LostDetail-info dt{
+    flex-shrink: 0;
+    font-weight: 700;
+    color: #5a5a60;
+}
+
+.LostDetail-info dt::after{
+    content: ":";
+}
+
+.LostDetail-info dd{
+    min-width: 0;
+    color: #2d2d32;
+    word-break: break-all;
+}
+
+.LostDetail-info dd.multiline{
+    white-space: pre-wrap;
+}
+
+/* 연락하기: 등록하기 버튼보다 작게, 글자 폭에 맞춰 가운데 (사용자 요청 2026-11-09) */
+.LostDetail-call{
+    align-self: center;
+    min-height: 44px;
+    display: flex;
+        justify-content: center;
+        align-items: center;
+    padding: 0 28px;
+    border-radius: 22px;
+    font-size: 16px;
+}
+
+.LostDetail-date{
+    align-self: flex-end;
+}
+
 @media (max-width: 800px){
     .Lost{
         gap: 18px;
@@ -601,5 +704,13 @@
     .Lost-form{
         padding: 22px 18px;
         border-radius: 24px;
+    }
+
+    .LostDetail-photo{
+        height: 220px;
+    }
+
+    .LostDetail-info >div{
+        font-size: 15px;
     }
 }

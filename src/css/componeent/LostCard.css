@@ -179,6 +179,45 @@
 }
 
 /* ===== 모바일 (화면 너비 800px 이하) · 태블릿 추가 시 이 블록 위에 작성 ===== */
+/* ===== 눌러서 실종 세부정보로 가는 카드 (2026-11-09) =====
+   제목 링크의 ::after 가 카드 전체를 덮음 · 연락하기와 안의 버튼(내 글 정보수정)은 그 위로 올려서 따로 눌림 */
+.LostCard.linked{
+    position: relative;
+    transition: box-shadow 0.15s;
+}
+
+.LostCard.linked:hover{
+    box-shadow: 0 6px 18px rgba(255, 77, 141, 0.18);
+}
+
+.LostCard-link{
+    color: inherit;
+}
+
+.LostCard-link::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+}
+
+.LostCard-link:focus-visible{
+    outline: none;
+}
+
+.LostCard.linked:has(.LostCard-link:focus-visible){
+    outline: 2px solid #c2185b;
+    outline-offset: 2px;
+}
+
+.LostCard.linked .LostCard-contact,
+.LostCard.linked .LostCard-text a:not(.LostCard-link),
+.LostCard.linked .LostCard-text button{
+    position: relative;
+    z-index: 2;
+}
+
 @media (max-width: 800px){
     .LostCard.large .LostCard-photo{
         height: 130px;
