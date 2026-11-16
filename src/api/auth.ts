@@ -1,7 +1,7 @@
 import { baseUrl } from "../utils/baseUrl"
 /* 우리 API 서버(FUREVER/server, 4000번) 부르기 — 회원가입 · 로그인 · 로그아웃
    /api/... 는 vite.config.ts 의 proxy가 4000번 서버로 넘김 (로그인 쿠키 furever.sid 는 브라우저가 알아서 같이 보냄)
-   API 약속은 server/API.md */
+   API 약속은 docs/API_서버 API 명세서.md */
 
 /* 로그인한 사람 (서버의 세션 정보) */
 export type User = {

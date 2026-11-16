@@ -1,7 +1,7 @@
 # FUREVER 서버(백엔드) 안내서
 
 > AI 없이도 서버 구조를 이해하고, 켜고, 고치고, 새 기능을 붙일 수 있게 만든 문서입니다.
-> 작성: 2026-11-05 · **최종 갱신: 2026-11-06 (지금 코드에 맞춤)**. 더 자세한 전체 설명은 바탕화면의 `FUREVER_백엔드_상세설명.txt`. 공공데이터 API 연결은 같은 폴더의 `API_연결_안내.md`, API 약속(주소·요청·응답)은 `server/API.md`를 보세요.
+> 작성: 2026-11-05 · **최종 갱신: 2026-11-06 (지금 코드에 맞춤)**. 더 자세한 전체 설명은 같은 폴더의 `BACKEND_백엔드 상세 설명.txt`. 공공데이터 API 연결은 같은 폴더의 `PUBLIC_API_공공데이터 API 연결 안내.md`, API 약속(주소·요청·응답)은 `docs/API_서버 API 명세서.md`를 보세요.
 
 ---
 
@@ -52,7 +52,6 @@ server/
 │   ├─ ai.js        AI상담 (/api/ai, Claude Haiku 5.5, 로그인 필요)
 │   └─ find.js      아이디 · 비밀번호 찾기 (/api/find, 메일 없이 본인 확인)
 ├─ schema.sql       furever 데이터베이스와 표를 만드는 SQL (HeidiSQL에서 실행)
-├─ API.md           API 명세서 (주소·요청·응답)
 ├─ package.json     서버용 패키지 목록과 실행 명령
 ├─ .env             DB 접속 정보·세션 비밀키 (GitHub 제외, PC마다 직접 만듦)
 ├─ .env.example     .env 설명용 (GitHub에 올라감)
@@ -107,7 +106,7 @@ server/
 4. 서버 코드를 고치면 `node --watch`가 자동으로 다시 켬. 끌 때는 `Ctrl + C`
 
 ### 4-1. 서버에 올리기 (배포)
-KANU · goin 과 같은 방식: **화면(dist) = 웹 서버 `/FUREVER/` 폴더, 서버(server) = NAS (포트 4001)** → 순서는 `docs/배포_서버에 올리는 순서.md`
+KANU · goin 과 같은 방식: **화면(dist) = 웹 서버 `/FUREVER/` 폴더, 서버(server) = NAS (포트 4001)** → 순서는 `docs/DEPLOY_서버에 올리는 순서.md`
 - `npm run build` 는 `/FUREVER/` 폴더 기준으로 빌드함 (내 PC 에서 dist 를 바로 여는 용도가 아님. 개발은 위 1~3번)
 - 코드에서 `/api/...` · `/img/...` 주소는 항상 `src/utils/baseUrl.ts` 의 `baseUrl()` 을 거칠 것
 
@@ -172,7 +171,7 @@ loading     // 처음 /api/me 응답을 기다리는 중이면 true
    module.exports = router;
    ```
 3. **server.js에 연결:** `app.use('/api/favorites', require('./routes/favorites'));` — 반드시 "없는 API 주소(404)" 줄보다 **위**에
-4. **API.md에 약속 적기:** 주소, 요청, 성공·실패 응답
+4. **API 명세서(`docs/API_서버 API 명세서.md`)에 약속 적기:** 주소, 요청, 성공·실패 응답
 5. **화면 쪽:** `src/api/`에 부르는 함수 추가 → 페이지에서 사용
 
 ### 6-1. 꼭 지킬 것

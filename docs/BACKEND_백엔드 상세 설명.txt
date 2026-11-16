@@ -7,7 +7,7 @@
   3차 확인: 2026-11-09 — 설명서 전체를 코드와 한 줄씩 다시 대조해 틀린 곳·빠진 곳을 고침 (부록 E 끝 [3차])
   4차 갱신: 2026-11-09 — 실종 세부정보(GET /api/lost/:id, 좌표 칸), AI "입양 전" 탭 삭제 (부록 E 끝 [4차])
   기준 코드: GitHub ds5ypp2/FUREVER, main 브랜치 (이 설명서와 같은 커밋에 함께 올림)
-  저장소 위치: docs/FUREVER_백엔드_상세설명.txt (바탕화면에도 같은 파일)
+  저장소 위치: docs/BACKEND_백엔드 상세 설명.txt (바탕화면에도 같은 파일)
   읽는 사람: 이 프로젝트의 주인 (이 설명서만 보고 서버를 켜고, 구조를 이해하고,
              기능을 고치거나 새로 붙일 수 있게 쓰는 것이 목표)
 
@@ -16,9 +16,9 @@
        = 서버(Express), 데이터베이스(MariaDB), 화면이 서버·공공데이터를 부르는 코드,
          로그인 상태 관리, 카카오맵, AI상담, 아이디·비밀번호 찾기
     2. 예전에 따로 만든 문서 3개의 내용을 모두 합치고, 지금 코드에 맞게 고쳤습니다.
-       2-1. docs/API_연결_안내.md  (공공데이터 API를 AI 없이 직접 붙이는 방법)
-       2-2. docs/서버_안내.md      (서버 구조 · 켜는 법 · 새 기능 붙이는 순서)
-       2-3. server/API.md          (API 명세: 주소 · 보내는 값 · 돌려받는 값)
+       2-1. docs/PUBLIC_API_공공데이터 API 연결 안내.md  (공공데이터 API를 AI 없이 직접 붙이는 방법)
+       2-2. docs/SERVER_서버 구조와 실행 방법.md      (서버 구조 · 켜는 법 · 새 기능 붙이는 순서)
+       2-3. docs/API_서버 API 명세서.md          (API 명세: 주소 · 보내는 값 · 돌려받는 값)
        예전 문서와 이 설명서가 다르면 이 설명서가 맞습니다 (지금 코드를 직접 읽고 썼음).
        달라진 곳은 16장 "부록 C"에 모아 두었습니다.
 
@@ -307,7 +307,6 @@
   │   ├─ ai.js          AI상담
   │   └─ find.js        아이디 · 비밀번호 찾기
   ├─ schema.sql         표 설계도 (HeidiSQL 에서 실행)
-  ├─ API.md             API 명세 (예전 문서, 이 설명서 6장이 최신)
   ├─ package.json       서버 패키지 목록, 실행 명령 (dev / start)
   ├─ package-lock.json  패키지 정확한 버전 기록
   ├─ .env.example       .env 설명용 (GitHub 에 올라감)
@@ -1745,7 +1744,7 @@
        → 반드시 "없는 API 주소(404)" 줄보다 위에
     4. 화면 쪽 함수: src/api/walks.ts (send() 사용)
     5. 페이지에서 useState + useEffect 로 불러서 그리기
-    6. 이 설명서 6장(또는 server/API.md)에 주소·보내는 값·응답 적기
+    6. 이 설명서 6장(또는 docs/API_서버 API 명세서.md)에 주소·보내는 값·응답 적기
     7. 확인: npm run build (화면), 서버 터미널 오류 없는지, 브라우저에서 직접
 
   (1) 표 틀 (schema.sql)
@@ -2183,17 +2182,17 @@
 
 부록 C. 예전 문서와 달랐던 점 (2026-11-06 예전 문서 4개 모두 지금 코드에 맞게 고침 — 아래는 고친 내용 기록)
 
-  docs/API_연결_안내.md
+  docs/PUBLIC_API_공공데이터 API 연결 안내.md
     1. "state=protect 만 씀" → 지금은 notice + protect 를 합쳐서 씀
     2. "이름에 24시가 있으면 24시 배지" → 배지 삭제
     3. 시·도 numOfRows 20, 품종 300 → 코드는 30, 500
     4. 4-4 "보호소 조회 shelter_v2 — 아직 연결 안 함" → 지금도 안 씀 (보호소는 shelterInfo_v2 로)
     5. 6-1 예시는 9999 만 거르는데, 실제 코드(isRealSigungu)는 9999·9998·시·도와 같은 코드·이름 없음을 거름
-  docs/서버_안내.md
+  docs/SERVER_서버 구조와 실행 방법.md
     1. proxy 규칙 목록에 /api/hospital 이 빠져 있음
     2. 쓰는 패키지 표에 multer(사진), proj4(좌표), @anthropic-ai/sdk(AI) 가 빠져 있음
     3. 3번 "F5로 furever(users, sessions) 확인" → 지금은 표 10개
-  server/API.md
+  docs/API_서버 API 명세서.md
     1. PUT /api/lost/:id (실종 글 수정) 이 빠져 있음
     2. GET /api/facilities/where (내 위치의 지역) 이 빠져 있음
     3. Part 5 회원탈퇴의 "TODO: 반려동물·기록·실종 표도 CASCADE" → 이미 되어 있음
@@ -2238,7 +2237,7 @@
   4. 서버 API 주소·요청·응답은 바뀐 것 없음 (화면이 같은 API 를 다르게 씀: 아래 [화면] 3·4)
 
   [문서]
-  1. 예전 문서 4개(docs/API_연결_안내.md, docs/서버_안내.md, server/API.md, server/schema.sql 주석)를
+  1. 예전 문서 4개(docs/PUBLIC_API_공공데이터 API 연결 안내.md, docs/SERVER_서버 구조와 실행 방법.md, docs/API_서버 API 명세서.md, server/schema.sql 주석)를
      지금 코드에 맞게 고침 (부록 C)
   2. 이 설명서를 저장소 docs/ 에도 넣음
 
@@ -2252,7 +2251,7 @@
   6. 보호소 찾기 "지금 운영 중인 곳만": utils/shelter.ts 의 isOpenNow 로 거름 (공휴일·임시 휴무는 데이터에 없음)
   7. 지도(KakaoMap): 끌거나 확대하면 "원래 위치로" 버튼 → 처음 맞춘 화면으로 돌아감 (8장)
 
-  [화면 — 모양만 바뀐 곳 (자세한 것은 저장소 HANDOFF.md 18번)]
+  [화면 — 모양만 바뀐 곳 (자세한 것은 저장소 docs/HANDOFF_다른 PC 작업 인수인계.md 18번)]
   1. 동물찾기 · 보호소 찾기 · 병원 찾기 분류 칸 통일 (공통 Filter.css)
   2. 동물 카드 · 실종 큰 카드: 카드 전체 2px 진한 분홍 테두리, 메인 최근 실종정보도 동물 카드와 같은 세로 카드
   3. 실종 카드 제목 옆에 실종일
@@ -2271,7 +2270,7 @@
      - 서버 패키지 이름·버전, bcrypt = bcryptjs (2-3) · deletePhoto 이름 정리 (3장) ·
        askAi 의 signal, X-Accel-Buffering (9-3 ⑩)
   3. 같이 고친 코드 주석·문서 (동작은 그대로)
-     - server/API.md 에 남아 있던 "지역찾기" · ?tab=region 안내
+     - docs/API_서버 API 명세서.md 에 남아 있던 "지역찾기" · ?tab=region 안내
      - server.js · routes/account.js 주석의 "지역찾기", hospitalCache.js 주석의 파일 이름(hospitalConvert.ts),
        userRules.js 주석(find.js 도 씀)
 
@@ -2283,7 +2282,7 @@
   5. AI "입양 전" 탭 삭제, 없는 탭 주소는 404 (9-5)
   6. API 전체 개수 37 → 38 (5장 목록) · 메인 최근 실종 카드도 세부정보로 이동 (3-3 의 1)
   7. 화면만 바뀐 곳: 헤더 "실종" 메뉴를 동물찾기 묶음으로 · 메인 추천 구역 안내 줄 · 실종등록·세부정보 상자 가운데
-     (HANDOFF.md 18번의 15)
+     (docs/HANDOFF_다른 PC 작업 인수인계.md 18번의 15)
 
 ================================================================================
   끝

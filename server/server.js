@@ -3,7 +3,7 @@
 // 실행 방법 두 가지
 //   ① 개발: server 폴더에서 npm run dev + FUREVER 폴더에서 npm run dev → 브라우저 5173 (Vite proxy가 /api 를 이 서버로 넘김)
 //   ② 배포(KANU · goin 방식): 이 server 폴더 = NAS 에서 npm start (포트 4001)
-//      화면(dist)은 웹 서버의 /FUREVER/ 폴더 → 그 안의 proxy.php 가 /FUREVER/api/... 를 이 서버로 넘김 (docs/배포_서버에 올리는 순서.md)
+//      화면(dist)은 웹 서버의 /FUREVER/ 폴더 → 그 안의 proxy.php 가 /FUREVER/api/... 를 이 서버로 넘김 (docs/DEPLOY_서버에 올리는 순서.md)
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');                  // 로그인 상태 유지
