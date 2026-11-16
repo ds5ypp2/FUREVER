@@ -5,9 +5,11 @@ import App from './App.tsx'
 import { BrowserRouter } from 'react-router'
 import AuthProvider from './context/AuthProvider'
 import FavoritesProvider from './context/FavoritesProvider'
+import { routerBase } from './utils/baseUrl'
 
+// basename: 배포하면 /FUREVER/ 폴더 아래에서 동작 (개발 중에는 "/")
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
+  <BrowserRouter basename={routerBase}>
     <StrictMode>
       {/* 로그인 상태 보관함: 앱 전체(모든 페이지)가 useAuth() 로 같은 로그인 정보를 씀 */}
       <AuthProvider>

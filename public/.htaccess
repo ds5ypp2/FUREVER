@@ -1,0 +1,16 @@
+# FUREVER (/FUREVER/ 폴더) 웹 서버 설정 — KANU · goin 과 같은 배포 방식 (2026-11-16)
+#   npm run build 하면 이 파일이 dist/ 에 같이 복사됨 → dist/ 안의 파일 전부를 웹 서버의 /FUREVER/ 폴더에 올림
+#   폴더 이름을 바꾸면: 아래 RewriteBase + package.json 의 build·watch 스크립트(--base=/FUREVER/) 를 같이 바꿀 것
+DirectoryIndex index.html
+
+RewriteEngine On
+RewriteBase /FUREVER/
+
+# API 요청(로그인·찜·반려동물·실종·사진·AI·공공데이터) → proxy.php 가 NAS 의 FUREVER 서버(Express)로 전달
+RewriteRule ^api/ proxy.php [L,QSA]
+
+# 실제 파일/폴더가 아니면 index.html 로 (/FUREVER/lost/3 등에서 새로고침해도 404 안 나게)
+#   → 화면 주소는 React(react-router)가 index.html 안에서 처리하기 때문
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]

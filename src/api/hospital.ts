@@ -1,3 +1,4 @@
+import { baseUrl } from "../utils/baseUrl"
 import { requestApi } from "./request"
 import type { Hospital, HospitalItem } from "../utils/hospital"
 
@@ -24,7 +25,7 @@ export function fetchHospitals(area: string): Promise<Hospital[]> {
 /* 1. 우리 서버 (준비가 안 됐거나 연결이 안 되면 null → 2번으로) */
 async function fromServer(area: string): Promise<Hospital[] | null> {
     try {
-        const res = await fetch(`/api/facilities/hospitals?area=${encodeURIComponent(area)}`)
+        const res = await fetch(baseUrl(`/api/facilities/hospitals?area=${encodeURIComponent(area)}`))
         if (!res.ok) return null
         const data = await res.json()
         return data?.ready ? (data.items as Hospital[]) : null

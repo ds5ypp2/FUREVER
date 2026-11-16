@@ -6,6 +6,7 @@ import NotFound from "../NotFound"
 import { ApiError } from "../../api/auth"
 import { getLostPost, lostAreaText, lostEditPath, type LostPost } from "../../api/lost"
 import { addressToLatLng, type LatLng } from "../../utils/kakaoMap"
+import { baseUrl } from "../../utils/baseUrl"
 import "../../css/Pages/mypage/Lost.css"
 
 /* ===== 실종 세부정보 (/lost/:id, 2026-11-09 추가) =====
@@ -129,7 +130,7 @@ function LostDetail() {
                                 <img src={post.photo} alt={`실종된 ${post.species} 사진`} />
                             ) : (
                                 <>
-                                    <img src="/img/icons/mypage/lost-camera.svg" alt="" />
+                                    <img src={baseUrl("/img/icons/mypage/lost-camera.svg")} alt="" />
                                     <span>등록된 사진이 없어요</span>
                                 </>
                             )}

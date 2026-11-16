@@ -12,6 +12,7 @@ import { getMyLocation, onLocationChange, type MyArea, type MyLocation } from ".
 import "../../css/componeent/Filter.css"
 import "../../css/Pages/animal/Animal.css"
 import LikeButton from "../../components/LikeButton"
+import { baseUrl } from "../../utils/baseUrl"
 
 /* 한 페이지에 보여줄 동물 수 (4열 × 3줄) */
 const PAGE_SIZE = 12
@@ -346,7 +347,7 @@ function Animal() {
                         </select>
                     </label>
                     <button className="Filter-reset" onClick={resetFilter}>
-                        <img src="/img/icons/animal/reset.svg" alt="" />
+                        <img src={baseUrl("/img/icons/animal/reset.svg")} alt="" />
                         분류초기화
                     </button>
                 </div>
@@ -432,7 +433,7 @@ function Animal() {
                                 <section className={open ? "Animal-group open" : "Animal-group"} key={group.careRegNo}>
                                     <div className="Animal-group-head">
                                         <span className="Animal-group-icon">
-                                            <img src="/img/icons/facility/house.svg" alt="" />
+                                            <img src={baseUrl("/img/icons/facility/house.svg")} alt="" />
                                         </span>
                                         <div className="Animal-group-name">
                                             <Link to={`/shelter/${group.careRegNo}`}>{group.careNm}</Link>

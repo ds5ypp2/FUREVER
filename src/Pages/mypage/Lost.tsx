@@ -14,6 +14,7 @@ import {
     type LostForm, type LostPost, type LostStatus,
 } from "../../api/lost"
 import { shrinkImage } from "../../utils/image"
+import { baseUrl } from "../../utils/baseUrl"
 import "../../css/Pages/mypage/Lost.css"
 
 /* 페이지 탭 (?tab=register 이면 실종등록, 없으면 실종정보) — 시설찾기처럼 제목 오른쪽 (사용자 결정 2026-11-05) */
@@ -470,7 +471,7 @@ function LostRegister() {
                         <img className="Lost-form-photo" src={shownPhoto} alt="실종 사진 미리보기" />
                     ) : (
                         <>
-                            <img src="/img/icons/mypage/lost-camera.svg" alt="" />
+                            <img src={baseUrl("/img/icons/mypage/lost-camera.svg")} alt="" />
                             <span>사진 올리기 (1장 · 큰 사진은 자동으로 줄여요)</span>
                         </>
                     )}

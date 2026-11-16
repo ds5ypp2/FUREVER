@@ -1,3 +1,4 @@
+import { baseUrl } from "./baseUrl"
 /* 내 위치 (브라우저 위치 정보)
    처음 부를 때 브라우저가 위치 권한을 물어봄. 거부하거나 실패하면 null (거리 표시 없이 보여줌)
    한 번 받은 위치는 저장해 두고 다시 씀 · "위치 다시 찾기"(refreshLocation)를 누르면 새로 받음 */
@@ -34,7 +35,7 @@ export function getMyArea(): Promise<MyArea | null> {
         savedArea = getMyLocation().then(async (me) => {
             if (!me) return null
             try {
-                const res = await fetch(`/api/facilities/where?lat=${me.lat}&lng=${me.lng}`)
+                const res = await fetch(baseUrl(`/api/facilities/where?lat=${me.lat}&lng=${me.lng}`))
                 return res.ok ? ((await res.json()) as MyArea | null) : null
             } catch {
                 return null

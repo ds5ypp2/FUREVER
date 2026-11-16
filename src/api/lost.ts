@@ -1,4 +1,8 @@
 import { send } from "./auth"
+import { baseUrl } from "../utils/baseUrl"
+
+/* 서버가 주는 사진 주소(/api/uploads/…) 앞에 배포 폴더를 붙임 (배포 후 /FUREVER/api/uploads/…) */
+const withPhoto = (post: LostPost): LostPost => ({ ...post, photo: post.photo && baseUrl(post.photo) })
 
 /* 실종 등록 · 실종정보 API (서버 server/routes/lost.js)
    목록·하나(세부정보)는 로그인 없이 누구나 (연락처 공개 — 신고가 중요, 사용자 결정), 등록·상태·삭제는 로그인 필요 */
@@ -57,11 +61,11 @@ export function getLostPosts(filter: LostFilter = {}) {
     if (filter.species && filter.species !== "전체") query.set("species", filter.species)
     if (filter.mine) query.set("mine", "1")
     if (filter.all) query.set("status", "all")
-    return send<LostPost[]>(`/api/lost?${query}`)
+    return send<LostPost[]>(`/api/lost?${query}`).then((posts) => posts.map(withPhoto))
 }
 
 /* 실종 세부정보 하나 (없으면 404 ApiError) */
-export const getLostPost = (id: number) => send<LostPost>(`/api/lost/${id}`)
+export const getLostPost = (id: number) => send<LostPost>(`/api/lost/${id}`).then(withPhoto)
 
 export function addLostPost(form: LostForm, photo?: File | null) {
     const data = new FormData()
@@ -70,7 +74,7 @@ export function addLostPost(form: LostForm, photo?: File | null) {
         data.append(key, value === true ? "1" : String(value))
     })
     if (photo) data.append("photo", photo)
-    return send<LostPost>("/api/lost", "POST", data)
+    return send<LostPost>("/api/lost", "POST", data).then(withPhoto)
 }
 
 /* 실종 정보 수정 (로그인한 나의 글만, 서버가 확인) · 새 사진이면 교체, removePhoto 면 사진 삭제 */
@@ -82,7 +86,7 @@ export function updateLostPost(id: number, form: LostForm, photo?: File | null, 
     })
     if (photo) data.append("photo", photo)
     if (removePhoto) data.append("removePhoto", "1")
-    return send<LostPost>(`/api/lost/${id}`, "PUT", data)
+    return send<LostPost>(`/api/lost/${id}`, "PUT", data).then(withPhoto)
 }
 
 export const updateLostStatus = (id: number, status: LostStatus) => send<{ ok: true }>(`/api/lost/${id}/status`, "PATCH", { status })

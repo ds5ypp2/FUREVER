@@ -8,6 +8,7 @@ import {
 } from "../../api/pets"
 import { LOST_MESSAGE, dateDot, daysUntil, petInfoText, planText, withJosa } from "../../utils/pet"
 import { shrinkImage } from "../../utils/image"
+import { baseUrl } from "../../utils/baseUrl"
 import "../../css/Pages/mypage/MypageAccount.css"
 import "../../css/Pages/mypage/MypagePets.css"
 
@@ -167,7 +168,7 @@ function MypagePets() {
                             </div>
                         </div>
                         <div className="Mypage-pet-ai">
-                            <b><img src="/img/icons/mypage/sparkle.svg" alt="" />AI 건강상태 요약</b>
+                            <b><img src={baseUrl("/img/icons/mypage/sparkle.svg")} alt="" />AI 건강상태 요약</b>
                             {/* TODO: AI 요약은 AI 연결 후 기록을 바탕으로 생성 */}
                             <p>{aiSummary}</p>
                             <span>기록란을 바탕으로 만든 요약이에요 · 수의사 진료를 대체하지 않아요</span>

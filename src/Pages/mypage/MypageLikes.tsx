@@ -7,6 +7,7 @@ import { keepAnimals } from "../../api/animal"
 import type { FavoriteKind, PlaceLike } from "../../api/favorites"
 import { useFavorites } from "../../context/favoritesContext"
 import { toCard, type AnimalItem } from "../../utils/animal"
+import { baseUrl } from "../../utils/baseUrl"
 import "../../css/Pages/mypage/MypageLikes.css"
 
 /* 마이페이지 선호 탭 (/mypage?tab=like) — 하트를 누른 동물·병원·보호소 (최근에 누른 것부터)
@@ -77,7 +78,7 @@ function MypageLikes() {
                                 className="Mypage-place"
                             >
                                 <span className="Mypage-place-icon">
-                                    <img src={isShelter ? "/img/icons/facility/house.svg" : "/img/icons/facility/plus.svg"} alt="" />
+                                    <img src={isShelter ? baseUrl("/img/icons/facility/house.svg") : baseUrl("/img/icons/facility/plus.svg")} alt="" />
                                 </span>
                                 <div className="Mypage-place-text">
                                     <strong>{place.name}</strong>

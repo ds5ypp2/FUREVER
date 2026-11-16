@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { getMyArea, isLocationBlocked, onLocationChange, refreshLocation, type MyArea } from "../utils/location"
 import { useAuth } from "../context/authContext"
+import { baseUrl } from "../utils/baseUrl"
 import "../css/componeent/MyLocation.css"
 
 /* "내 위치" 줄 (공통 컴포넌트 — 보호소 찾기 · 병원 찾기 · 동물찾기, 사용자 요청 2026-11-06)
@@ -38,7 +39,7 @@ function MyLocation({ onPick }: { onPick: (area: MyArea) => void }) {
     return (
         <div className="MyLocation">
             <p>
-                <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
+                <img src={baseUrl("/img/icons/facility/detail-map-pin.svg")} alt="" />
                 {area === undefined ? (
                     <span>내 위치를 확인하고 있어요…</span>
                 ) : area ? (
@@ -56,7 +57,7 @@ function MyLocation({ onPick }: { onPick: (area: MyArea) => void }) {
                 )}
                 {area !== undefined && (
                     <button type="button" className="MyLocation-refresh" onClick={refreshLocation}>
-                        <img src="/img/icons/facility/reset.svg" alt="" />
+                        <img src={baseUrl("/img/icons/facility/reset.svg")} alt="" />
                         위치 다시 찾기
                     </button>
                 )}

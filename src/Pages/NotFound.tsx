@@ -1,4 +1,5 @@
 import { Link } from "react-router"
+import { baseUrl } from "../utils/baseUrl"
 import "../css/Pages/NotFound.css"
 
 /* 없는 주소 (404) — 사용자 디자인 "23. 404 페이지" (2026-11-06)
@@ -7,9 +8,9 @@ import "../css/Pages/NotFound.css"
 
 /* 이런 곳은 어때요? (바로가기 4곳) */
 const shortcuts = [
-    { to: "/animal", title: "동물찾기", desc: "전국 보호소의 아이들을 찾아요", icon: "/img/icons/heart-outline.svg", color: "pink" },
-    { to: "/shelter", title: "보호소 찾기", desc: "가까운 보호소를 찾아요", icon: "/img/icons/facility/house.svg", color: "pink" },
-    { to: "/hospital", title: "병원 찾기", desc: "가까운 동물병원을 찾아요", icon: "/img/icons/facility/plus.svg", color: "green" },
+    { to: "/animal", title: "동물찾기", desc: "전국 보호소의 아이들을 찾아요", icon: baseUrl("/img/icons/heart-outline.svg"), color: "pink" },
+    { to: "/shelter", title: "보호소 찾기", desc: "가까운 보호소를 찾아요", icon: baseUrl("/img/icons/facility/house.svg"), color: "pink" },
+    { to: "/hospital", title: "병원 찾기", desc: "가까운 동물병원을 찾아요", icon: baseUrl("/img/icons/facility/plus.svg"), color: "green" },
     { to: "/ai", title: "AI 상담", desc: "입양 후 궁금한 걸 물어봐요", icon: "sparkle", color: "green" },
 ]
 
@@ -45,7 +46,7 @@ function NotFound() {
                     </p>
                     <div className="NotFound-buttons">
                         <Link to="/" className="NotFound-home"><HouseIcon />메인으로 가기</Link>
-                        <Link to="/animal" className="NotFound-animal"><img src="/img/icons/heart-title.svg" alt="" />동물찾기로 가기</Link>
+                        <Link to="/animal" className="NotFound-animal"><img src={baseUrl("/img/icons/heart-title.svg")} alt="" />동물찾기로 가기</Link>
                     </div>
                 </div>
 
@@ -53,13 +54,13 @@ function NotFound() {
                 <div className="NotFound-art" aria-hidden="true">
                     <div className="NotFound-number">
                         <b>4</b>
-                        <span><img src="/img/icons/paw-dog.svg" alt="" /></span>
+                        <span><img src={baseUrl("/img/icons/paw-dog.svg")} alt="" /></span>
                         <b>4</b>
                     </div>
                     <div className="NotFound-steps">
-                        <img src="/img/icons/paw-dog.svg" alt="" />
-                        <img src="/img/icons/paw-dog.svg" alt="" />
-                        <img src="/img/icons/paw-dog.svg" alt="" />
+                        <img src={baseUrl("/img/icons/paw-dog.svg")} alt="" />
+                        <img src={baseUrl("/img/icons/paw-dog.svg")} alt="" />
+                        <img src={baseUrl("/img/icons/paw-dog.svg")} alt="" />
                     </div>
                 </div>
             </section>

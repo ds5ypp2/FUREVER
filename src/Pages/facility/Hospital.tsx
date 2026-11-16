@@ -11,6 +11,7 @@ import { useAuth } from "../../context/authContext"
 import { getMyLocation, onLocationChange, type MyLocation } from "../../utils/location"
 import { distanceText } from "../../utils/shelter"
 import { hospitalDirectionsUrl, hospitalDistance, hospitalLike, type Hospital as HospitalInfo } from "../../utils/hospital"
+import { baseUrl } from "../../utils/baseUrl"
 /* 보호소 찾기와 같은 모양 → 보호소 CSS(Shelter-*)를 같이 쓰고, 병원에만 있는 것만 Hospital.css */
 import "../../css/componeent/Filter.css"
 import "../../css/Pages/facility/Shelter.css"
@@ -228,7 +229,7 @@ function Hospital() {
                     </select>
                     <span>병원이 많아서 시·도를 고르면 보여드려요</span>
                     <button className="Filter-reset" onClick={resetFilter}>
-                        <img src="/img/icons/animal/reset.svg" alt="" />
+                        <img src={baseUrl("/img/icons/animal/reset.svg")} alt="" />
                         분류초기화
                     </button>
                 </div>
@@ -280,7 +281,7 @@ function Hospital() {
                                     onClick={() => setSelectedId(hospital.id)}
                                 >
                                     <span className="Shelter-card-icon">
-                                        <img src="/img/icons/facility/plus.svg" alt="" />
+                                        <img src={baseUrl("/img/icons/facility/plus.svg")} alt="" />
                                     </span>
                                     <div className="Shelter-card-text">
                                         <div className="Shelter-card-title">
@@ -324,17 +325,17 @@ function Hospital() {
                             {/* 전화번호가 없으면 누를 수 없게 (흐리게) */}
                             {selected.tel ? (
                                 <a href={`tel:${selected.tel}`} className="call">
-                                    <img src="/img/icons/facility/phone.svg" alt="" />
+                                    <img src={baseUrl("/img/icons/facility/phone.svg")} alt="" />
                                     전화걸기
                                 </a>
                             ) : (
                                 <span className="call Hospital-disabled" aria-disabled="true">
-                                    <img src="/img/icons/facility/phone.svg" alt="" />
+                                    <img src={baseUrl("/img/icons/facility/phone.svg")} alt="" />
                                     전화번호 없음
                                 </span>
                             )}
                             <a href={hospitalDirectionsUrl(selected, me)} target="_blank" rel="noopener noreferrer" className="route">
-                                <img src="/img/icons/facility/navigation.svg" alt="" />
+                                <img src={baseUrl("/img/icons/facility/navigation.svg")} alt="" />
                                 길찾기
                             </a>
                         </div>

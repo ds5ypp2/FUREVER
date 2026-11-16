@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { addressToLatLng, loadKakao, type LatLng } from "../utils/kakaoMap"
+import { baseUrl } from "../utils/baseUrl"
 import "../css/componeent/KakaoMap.css"
 
 /* 카카오맵 (공통 컴포넌트, 2026-11-06)
@@ -154,14 +155,14 @@ function KakaoMap({ className, markers = [], address, addressLabel = "", me, onP
             <div className="KakaoMap-canvas" ref={boxRef} />
             {status !== "ready" && (
                 <div className="KakaoMap-placeholder">
-                    <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
+                    <img src={baseUrl("/img/icons/facility/detail-map-pin.svg")} alt="" />
                     <p>{status === "loading" ? "지도를 불러오고 있어요…" : `${placeholder} 지도를 불러오지 못했어요`}</p>
                 </div>
             )}
             {/* 원래 위치로 (지도를 움직였을 때만) */}
             {status === "ready" && moved && (
                 <button type="button" className="KakaoMap-reset" onClick={() => fitRef.current?.()}>
-                    <img src="/img/icons/facility/detail-map-pin.svg" alt="" />
+                    <img src={baseUrl("/img/icons/facility/detail-map-pin.svg")} alt="" />
                     원래 위치로
                 </button>
             )}

@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         // 구조동물 조회 서비스: /api/animal/기능이름?조건 → 공공데이터포털 주소 + 인증키
         // (브라우저에서 바로 부르면 CORS로 막히고 키가 보이므로 개발 서버가 대신 요청함)
-        // TODO: 배포할 때는 개발 서버가 없으므로 서버 함수(예: Supabase Edge Functions)로 옮겨야 함
+        // 배포하면 Vite 가 없으므로 NAS 의 FUREVER 서버(server/routes/publicData.js)가 같은 일을 함 (웹 서버 proxy.php → NAS)
         '/api/animal': {
           target: 'http://apis.data.go.kr',
           changeOrigin: true,

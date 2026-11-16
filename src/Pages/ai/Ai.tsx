@@ -7,6 +7,7 @@ import { askAi, deleteChat, getChat, getChats, type AiChatSummary, type AiMessag
 import { getPets, type Pet } from "../../api/pets"
 import { useAuth } from "../../context/authContext"
 import { petAge, sexText } from "../../utils/pet"
+import { baseUrl } from "../../utils/baseUrl"
 import "../../css/Pages/ai/Ai.css"
 
 /* 페이지 탭 (?tab=키, 없으면 대화창 · 목록에 없는 탭 주소는 404 — 2026-11-09 "입양 전" 탭 삭제, 예전 ?tab=adopt 도 404) */
@@ -188,17 +189,17 @@ function AiChat() {
                     {/* 상담할 반려동물: 대화를 시작하기 전에만 고름 */}
                     {pets.length === 0 ? (
                         <p className="Ai-chat-pet">
-                            <span><img src="/img/icons/ai/paw.svg" alt="" /></span>
+                            <span><img src={baseUrl("/img/icons/ai/paw.svg")} alt="" /></span>
                             <Link to="/mypage">반려동물을 등록하면 그 아이 정보로 답해 드려요</Link>
                         </p>
                     ) : started ? (
                         <p className="Ai-chat-pet">
-                            <span><img src="/img/icons/ai/paw.svg" alt="" /></span>
+                            <span><img src={baseUrl("/img/icons/ai/paw.svg")} alt="" /></span>
                             {pet ? `${pet.name} · ${[pet.species, petAge(pet.birthDate), sexText(pet.sex)].filter(Boolean).join(" · ")} 정보로 상담 중` : "반려동물 정보 없이 상담 중"}
                         </p>
                     ) : (
                         <label className="Ai-chat-pet">
-                            <span><img src="/img/icons/ai/paw.svg" alt="" /></span>
+                            <span><img src={baseUrl("/img/icons/ai/paw.svg")} alt="" /></span>
                             <select value={petId ?? ""} onChange={(e) => setPetId(e.target.value ? Number(e.target.value) : null)} aria-label="상담할 반려동물">
                                 <option value="">반려동물 정보 없이</option>
                                 {pets.map((item) => <option key={item.id} value={item.id}>{item.name} 정보로 상담</option>)}
@@ -231,7 +232,7 @@ function AiChat() {
                                     {/* 진료가 필요한 답변에는 근처 병원 바로가기 카드 */}
                                     {message.hospital && (
                                         <Link to="/hospital" className="Ai-chat-hospital">
-                                            <span><img src="/img/icons/ai/hospital.svg" alt="" /></span>
+                                            <span><img src={baseUrl("/img/icons/ai/hospital.svg")} alt="" /></span>
                                             <div>
                                                 <strong>근처 동물병원 보기</strong>
                                                 <p>병원찾기{region ? ` · ${region} 기준` : ""}</p>
@@ -258,7 +259,7 @@ function AiChat() {
                         disabled={sending || loadingChat}
                     />
                     <button type="submit" aria-label="보내기" disabled={sending || !input.trim()}>
-                        <img src="/img/icons/ai/send.svg" alt="" />
+                        <img src={baseUrl("/img/icons/ai/send.svg")} alt="" />
                     </button>
                 </form>
             </section>
@@ -312,7 +313,7 @@ function AiHistory() {
                             <span>{whenText(chat.updatedAt)}</span>
                         </div>
                         <button type="button" aria-label="대화 삭제" onClick={() => remove(chat)}>
-                            <img src="/img/icons/ai/trash.svg" alt="" />
+                            <img src={baseUrl("/img/icons/ai/trash.svg")} alt="" />
                         </button>
                     </div>
                 ))

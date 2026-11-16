@@ -16,6 +16,7 @@ import LikeButton from "../../components/LikeButton"
 import MyLocationBar from "../../components/MyLocation"
 import KakaoMap from "../../components/KakaoMap"
 import type { MyArea } from "../../utils/location"
+import { baseUrl } from "../../utils/baseUrl"
 
 /* 한 번에 보여줄 보호소 수 ("보호소 더 보기"를 누르면 이만큼 더) */
 const PAGE_SIZE = 6
@@ -316,7 +317,7 @@ function Shelter() {
                         </select>
                     </label>
                     <button className="Filter-reset" onClick={resetFilter}>
-                        <img src="/img/icons/animal/reset.svg" alt="" />
+                        <img src={baseUrl("/img/icons/animal/reset.svg")} alt="" />
                         분류초기화
                     </button>
                 </div>
@@ -386,7 +387,7 @@ function Shelter() {
                                     onClick={() => setSelectedId(info.careRegNo)}
                                 >
                                     <span className="Shelter-card-icon">
-                                        <img src="/img/icons/facility/house.svg" alt="" />
+                                        <img src={baseUrl("/img/icons/facility/house.svg")} alt="" />
                                     </span>
                                     <div className="Shelter-card-text">
                                         <div className="Shelter-card-title">
@@ -453,12 +454,12 @@ function Shelter() {
 
                         <div className="Shelter-panel-buttons">
                             <a href={`tel:${selected.careTel}`} className="call">
-                                <img src="/img/icons/facility/phone.svg" alt="" />
+                                <img src={baseUrl("/img/icons/facility/phone.svg")} alt="" />
                                 전화걸기
                             </a>
                             {/* 카카오맵 길찾기 (새 창) */}
                             <a href={directionsUrl(selected, me)} target="_blank" rel="noopener noreferrer" className="route">
-                                <img src="/img/icons/facility/navigation.svg" alt="" />
+                                <img src={baseUrl("/img/icons/facility/navigation.svg")} alt="" />
                                 길찾기
                             </a>
                         </div>

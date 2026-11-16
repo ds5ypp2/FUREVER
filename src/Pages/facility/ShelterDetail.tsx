@@ -13,6 +13,7 @@ import { getMyLocation, type MyLocation } from "../../utils/location"
 import { fetchHospitals } from "../../api/hospital"
 import { distanceText } from "../../utils/shelter"
 import { hospitalDirectionsUrl, hospitalDistance, hospitalLike, type Hospital } from "../../utils/hospital"
+import { baseUrl } from "../../utils/baseUrl"
 
 /* 한 페이지에 보여줄 동물 수 (4열 × 2줄) */
 const PAGE_SIZE = 8
@@ -207,12 +208,12 @@ function ShelterDetail() {
                     </dl>
                     <div className="ShelterDetail-buttons">
                         <a href={`tel:${info.careTel}`} className="ShelterDetail-call">
-                            <img src="/img/icons/facility/phone.svg" alt="" />
+                            <img src={baseUrl("/img/icons/facility/phone.svg")} alt="" />
                             전화걸기
                         </a>
                         {/* 카카오맵 길찾기 (새 창) */}
                         <a href={directionsUrl(info, me)} target="_blank" rel="noopener noreferrer" className="ShelterDetail-route">
-                            <img src="/img/icons/facility/navigation.svg" alt="" />
+                            <img src={baseUrl("/img/icons/facility/navigation.svg")} alt="" />
                             길찾기
                         </a>
                     </div>
@@ -250,7 +251,7 @@ function ShelterDetail() {
                             <article className="ShelterDetail-hospital" key={hospital.id}>
                                 <div className="ShelterDetail-hospital-title">
                                     <span className="ShelterDetail-hospital-icon">
-                                        <img src="/img/icons/facility/plus.svg" alt="" />
+                                        <img src={baseUrl("/img/icons/facility/plus.svg")} alt="" />
                                     </span>
                                     <div>
                                         <strong>{hospital.name}</strong>
@@ -307,7 +308,7 @@ function ShelterDetail() {
                             </select>
                         </label>
                         <button className="ShelterDetail-reset" onClick={resetFilter}>
-                            <img src="/img/icons/facility/reset.svg" alt="" />
+                            <img src={baseUrl("/img/icons/facility/reset.svg")} alt="" />
                             분류 초기화
                         </button>
                     </div>

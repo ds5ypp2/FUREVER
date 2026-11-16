@@ -1,3 +1,4 @@
+import { baseUrl } from "../utils/baseUrl"
 import { ApiError, send } from "./auth"
 
 /* AI상담 API (서버 server/routes/ai.js, 로그인 필요)
@@ -39,7 +40,7 @@ export async function askAi(
 ): Promise<{ chatId: number, text: string, hospital: boolean }> {
     let res: Response
     try {
-        res = await fetch("/api/ai/chat", {
+        res = await fetch(baseUrl("/api/ai/chat"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(question),

@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router"
 import "./css/componeent/Header.css"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useAuth } from "./context/authContext"
+import { baseUrl } from "./utils/baseUrl"
 
 const menus = [
     {title: "마이페이지",
@@ -68,7 +69,7 @@ function Header() {
             <div className="header-inner">
                 {/* 로고: Furever (사용자 디자인 2026-11-06, 예전 Pawsy 임시 로고 대신) */}
                 <Link to="/" className="header-logo">
-                    <img src="/img/furever-logo.png" alt="Furever" />
+                    <img src={baseUrl("/img/furever-logo.png")} alt="Furever" />
                 </Link>
                 <nav ref={navRef}>
                     <ul className="header-menu">
@@ -86,7 +87,7 @@ function Header() {
                                 >
                                     {menu.title}
                                     <img
-                                        src={openMenu === menu.title ? "/img/icons/chevron-down-active.svg" : "/img/icons/chevron-down.svg"}
+                                        src={openMenu === menu.title ? baseUrl("/img/icons/chevron-down-active.svg") : baseUrl("/img/icons/chevron-down.svg")}
                                         alt=""
                                     />
                                 </button>
@@ -107,10 +108,10 @@ function Header() {
                 </nav>
                 {/* AI 검색창: 보내면(Enter 또는 버튼) AI상담으로 가서 바로 물어봄 (/ai?q=질문) */}
                 <form className="header-search" onSubmit={askAi}>
-                    <img src="/img/icons/sparkle.svg" alt="" />
+                    <img src={baseUrl("/img/icons/sparkle.svg")} alt="" />
                     <input type="text" placeholder="AI에게 물어보세요 · 예) 첫날 준비물" aria-label="AI에게 물어보기" value={question} onChange={(e) => setQuestion(e.target.value)} />
                     <button type="submit" aria-label="AI에게 질문 보내기">
-                        <img src="/img/icons/arrow-up.svg" alt="" />
+                        <img src={baseUrl("/img/icons/arrow-up.svg")} alt="" />
                     </button>
                 </form>
                 {/* 로그인했으면 검색창 오른쪽에 "[닉네임]님"(글자만, 누르지 않음) + 로그아웃 버튼 (A안, 사용자 결정)
@@ -119,7 +120,7 @@ function Header() {
                 {!loading && user && (
                     <div className="header-user">
                         <span className="header-user-avatar">
-                            <img src="/img/icons/mypage/profile-paw.svg" alt="" />
+                            <img src={baseUrl("/img/icons/mypage/profile-paw.svg")} alt="" />
                         </span>
                         {/* 닉네임을 누르면 마이페이지 (사용자 요청 2026-11-06) */}
                         <Link to="/mypage" className="header-user-name">{user.nickname}님</Link>

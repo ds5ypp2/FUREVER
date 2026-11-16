@@ -7,6 +7,7 @@ import { addressToLatLng, kakaoRouteUrl, type LatLng } from "../../utils/kakaoMa
 import { getMyLocation } from "../../utils/location"
 import { findAnimal, findAnimalAnywhere, neighborAnimals } from "../../api/animal"
 import type { AnimalItem } from "../../utils/animal"
+import { baseUrl } from "../../utils/baseUrl"
 import {
     ageText, breedText, dateText, ddayOf, ddayText, isUrgent, neuterText, noticeProgress,
     sexText, speciesText, statusText, weightText,
@@ -140,7 +141,7 @@ function AnimalDetail() {
                             <LikeButton kind="animal" id={animal.desertionNo} data={animal} className="like" />
                             {/* TODO: 공유 기능 (링크 복사 등) */}
                             <button aria-label="공유">
-                                <img src="/img/icons/animal/share.svg" alt="" />
+                                <img src={baseUrl("/img/icons/animal/share.svg")} alt="" />
                             </button>
                         </div>
                     </div>
@@ -158,7 +159,7 @@ function AnimalDetail() {
                         <p>{animal.specialMark || "등록된 특징이 없어요"}</p>
                     </div>
                     <div className="AnimalDetail-guide">
-                        <img src="/img/icons/animal/notice.svg" alt="" />
+                        <img src={baseUrl("/img/icons/animal/notice.svg")} alt="" />
                         <p>입양은 보호소에 직접 문의해요. 전화할 때 <b>공고번호</b>를 알려주면 빨라요.</p>
                     </div>
                 </section>
@@ -170,7 +171,7 @@ function AnimalDetail() {
                     <h2>구조된 곳</h2>
                     <div className="AnimalDetail-rescue-place">
                         <span>
-                            <img src="/img/icons/animal/rescue-pin.svg" alt="" />
+                            <img src={baseUrl("/img/icons/animal/rescue-pin.svg")} alt="" />
                         </span>
                         <div>
                             <b>{animal.happenPlace}</b>
@@ -204,7 +205,7 @@ function AnimalDetail() {
                         </div>
                         <div className="AnimalDetail-shelter-buttons">
                             <a href={`tel:${animal.careTel}`} className="call">
-                                <img src="/img/icons/animal/phone.svg" alt="" />
+                                <img src={baseUrl("/img/icons/animal/phone.svg")} alt="" />
                                 전화걸기
                             </a>
                             <a href={routeUrl} target="_blank" rel="noopener noreferrer">길찾기</a>

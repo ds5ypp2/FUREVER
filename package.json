@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --base=/FUREVER/",
+    "watch": "vite build --watch --base=/FUREVER/",
     "lint": "oxlint",
     "preview": "vite preview",
     "export": "node scripts/export-html.mjs"

@@ -1,6 +1,9 @@
 // ===== FUREVER API 서버 (시작 파일) =====
 // 설정 → 로그인 상태(세션) → 기능별 routes 연결 → 오류 처리 순서
-// 실행: server 폴더에서 npm run dev (화면은 FUREVER 폴더에서 따로 npm run dev, Vite proxy가 /api 를 이 서버로 넘김)
+// 실행 방법 두 가지
+//   ① 개발: server 폴더에서 npm run dev + FUREVER 폴더에서 npm run dev → 브라우저 5173 (Vite proxy가 /api 를 이 서버로 넘김)
+//   ② 배포(KANU · goin 방식): 이 server 폴더 = NAS 에서 npm start (포트 4001)
+//      화면(dist)은 웹 서버의 /FUREVER/ 폴더 → 그 안의 proxy.php 가 /FUREVER/api/... 를 이 서버로 넘김 (docs/배포_서버에 올리는 순서.md)
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');                  // 로그인 상태 유지
@@ -8,10 +11,14 @@ const MySQLStore = require('express-mysql-session')(session);  // 로그인 정�
 const db = require('./db');
 const { readPhoto, multer } = require('./middleware');
 
-const PORT = Number(process.env.PORT) || 4000;   // 예전 kanu 서버(3000)와 겹치지 않게
+const PORT = Number(process.env.PORT) || 4000;   // 개발 4000 (Vite proxy 와 같게) · NAS 배포는 .env 에서 4001 (4000 = goin, 3000 = KANU)
 
 const app = express();
 app.use(express.json());            // 요청 본문(JSON)을 읽기 위해
+
+// 공공데이터포털 API 대신 부르기: /api/animal · /api/shelter · /api/hospital (개발 때는 Vite proxy가 먼저 처리해서 여기까지 안 옴)
+// 로그인과 상관없으므로 세션보다 먼저
+app.use('/api', require('./routes/publicData'));
 
 // 로그인 정보(세션)를 서버 메모리 대신 DB(sessions 표)에 저장 → 서버를 다시 켜도 로그인 유지
 const sessionStore = new MySQLStore({

@@ -16,6 +16,7 @@ import { fetchHospitals } from "./api/hospital"
 import { hospitalDistance, type Hospital } from "./utils/hospital"
 import { distanceText } from "./utils/shelter"
 import { getMyArea, getMyLocation, type MyLocation } from "./utils/location"
+import { baseUrl } from "./utils/baseUrl"
 import "./css/componeent/Home.css"
 
 /* 추천에 보여줄 동물 수 (4열 1줄) */
@@ -36,9 +37,9 @@ const NEAR_HOSPITALS = 3
 const AI_SUMMARY_EXAMPLE = "최근 기록상 체중이 안정적이에요. 지난 병원 방문 후 특이사항은 없어요. 산책량을 조금 늘려 보면 좋아요."
 
 const speciesList = [
-    { name: "강아지", icon: "/img/icons/species-dog.svg", color: "pink", desc: "사람을 잘 따르고 산책이 필요해요" },
-    { name: "고양이", icon: "/img/icons/species-cat.svg", color: "green", desc: "독립적이고 실내 생활에 잘 맞아요" },
-    { name: "기타", icon: "/img/icons/species-etc.svg", color: "gray", desc: "토끼, 기니피그 등 소동물" },
+    { name: "강아지", icon: baseUrl("/img/icons/species-dog.svg"), color: "pink", desc: "사람을 잘 따르고 산책이 필요해요" },
+    { name: "고양이", icon: baseUrl("/img/icons/species-cat.svg"), color: "green", desc: "독립적이고 실내 생활에 잘 맞아요" },
+    { name: "기타", icon: baseUrl("/img/icons/species-etc.svg"), color: "gray", desc: "토끼, 기니피그 등 소동물" },
 ]
 
 function Home() {
@@ -215,7 +216,7 @@ function Home() {
                             </div>
                             {/* 아이콘은 발바닥 (하트는 사이트에서 "찜"이라 헷갈리지 않게, 사용자 결정 2026-11-06) */}
                             <Link to="/animal">
-                                <img src="/img/icons/mypage/profile-paw.svg" alt="" />
+                                <img src={baseUrl("/img/icons/mypage/profile-paw.svg")} alt="" />
                                 동물 찾아보기
                             </Link>
                         </div>
@@ -237,7 +238,7 @@ function Home() {
                                         <img className="Home-mypet-img" src={pet.photo} alt={`${pet.name} 사진`} />
                                     ) : (
                                         <>
-                                            <img src="/img/icons/paw-dog.svg" alt="" />
+                                            <img src={baseUrl("/img/icons/paw-dog.svg")} alt="" />
                                             <p>{!pets ? "불러오는 중…" : pet ? "[반려동물 사진]" : "+ 반려동물 등록하기"}</p>
                                         </>
                                     )}
@@ -272,7 +273,7 @@ function Home() {
                             <div className="Home-member-card">
                                 <div className="Home-card-head">
                                     <h3>
-                                        <img src="/img/icons/sparkle.svg" alt="" />
+                                        <img src={baseUrl("/img/icons/sparkle.svg")} alt="" />
                                         {petName}의 AI 건강 요약
                                     </h3>
                                     <span>{health.latestDate ? `${dateDot(health.latestDate)} 기록 기준` : "기록이 없어요"}</span>
@@ -327,20 +328,20 @@ function Home() {
                     <section className="Home-hero">
                         <div className="Home-hero-text">
                             <p>입양을 기다리는 아이들</p>
-                            <h1>사랑스러운 <br/> <span>가족을 기다려요 <img src="/img/icons/heart-title.svg" alt="" /></span></h1>
+                            <h1>사랑스러운 <br/> <span>가족을 기다려요 <img src={baseUrl("/img/icons/heart-title.svg")} alt="" /></span></h1>
                             <p>
                                 전국 보호소의 아이들을 한곳에서 찾고, <br/> 입양 후 궁금한 건 AI에게 물어보세요.
                                 {/* 공고 데이터의 전체 마릿수 (불러온 뒤에 보임) */}
                                 {list && <><br/> 지금 <b>{list.totalCount.toLocaleString()}마리</b>가 가족을 기다리고 있어요.</>}
                             </p>
                             <Link to="/animal">
-                                <img src="/img/icons/paw-button.svg" alt="" />
+                                <img src={baseUrl("/img/icons/paw-button.svg")} alt="" />
                                 동물 찾아보기
                             </Link>
                         </div>
                         {/* 대표 사진: 강아지와 고양이 (사용자 사진 main-photo, 2026-11-09 · 원본 9.6MB → 900px webp 61KB) */}
                         <div className="Home-hero-photo">
-                            <img src="/img/main-photo.webp" alt="흰 강아지와 아기 고양이가 나란히 있는 모습" />
+                            <img src={baseUrl("/img/main-photo.webp")} alt="흰 강아지와 아기 고양이가 나란히 있는 모습" />
                         </div>
                     </section>
                     {/* 로그인 상자 (form 이라 Enter 키로 로그인·브라우저 비밀번호 저장이 됨, 성공하면 이 화면이 02 로그인 화면으로 바뀜) */}

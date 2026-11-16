@@ -1,4 +1,5 @@
 import { send } from "./auth"
+import { baseUrl } from "../utils/baseUrl"
 
 /* 반려동물 · 기록 API (서버 server/routes/pets.js, 모두 로그인 필요) */
 
@@ -48,10 +49,13 @@ function toFormData(form: PetForm, photo?: File | null, removePhoto = false) {
     return data
 }
 
-export const getPets = () => send<Pet[]>("/api/pets")
-export const addPet = (form: PetForm, photo?: File | null) => send<Pet>("/api/pets", "POST", toFormData(form, photo))
+/* 서버가 주는 사진 주소(/api/uploads/…) 앞에 배포 폴더를 붙임 (배포 후 /FUREVER/api/uploads/…) */
+const withPhoto = (pet: Pet): Pet => ({ ...pet, photo: pet.photo && baseUrl(pet.photo) })
+
+export const getPets = () => send<Pet[]>("/api/pets").then((pets) => pets.map(withPhoto))
+export const addPet = (form: PetForm, photo?: File | null) => send<Pet>("/api/pets", "POST", toFormData(form, photo)).then(withPhoto)
 export const updatePet = (id: number, form: PetForm, photo?: File | null, removePhoto = false) =>
-    send<Pet>(`/api/pets/${id}`, "PUT", toFormData(form, photo, removePhoto))
+    send<Pet>(`/api/pets/${id}`, "PUT", toFormData(form, photo, removePhoto)).then(withPhoto)
 export const updatePetStatus = (id: number, status: PetStatus) => send<{ ok: true }>(`/api/pets/${id}/status`, "PATCH", { status })
 export const deletePet = (id: number) => send<{ ok: true }>(`/api/pets/${id}`, "DELETE")
 

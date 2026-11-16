@@ -1,3 +1,4 @@
+import { baseUrl } from "../utils/baseUrl"
 /* 우리 API 서버(FUREVER/server, 4000번) 부르기 — 회원가입 · 로그인 · 로그아웃
    /api/... 는 vite.config.ts 의 proxy가 4000번 서버로 넘김 (로그인 쿠키 furever.sid 는 브라우저가 알아서 같이 보냄)
    API 약속은 server/API.md */
@@ -29,7 +30,7 @@ export async function send<T>(path: string, method = "GET", body?: unknown): Pro
     try {
         /* 사진이 있는 양식(FormData)은 그대로 보냄 (브라우저가 형식을 정함), 나머지는 JSON */
         const isForm = body instanceof FormData
-        res = await fetch(path, {
+        res = await fetch(baseUrl(path), {
             method,
             headers: body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
             body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),

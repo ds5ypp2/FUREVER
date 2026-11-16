@@ -1,3 +1,4 @@
+import { baseUrl } from "../utils/baseUrl"
 /* 공공데이터포털 API를 부르는 공통 함수
    - base: vite.config.ts 의 proxy 이름 (/api/animal = 구조동물 조회, /api/shelter = 동물보호센터 정보, /api/hospital = 동물병원)
    - name: 기능 이름 (예: abandonmentPublic_v2, sido_v2)
@@ -14,7 +15,7 @@ export async function requestApi<T>(base: string, name: string, params: Record<s
         if (value !== undefined && value !== "") query.set(key, String(value))
     })
 
-    const res = await fetch(`${base}/${name}?${query}`)
+    const res = await fetch(baseUrl(`${base}/${name}?${query}`))
     // 키 오류 등은 JSON이 아닌 XML로 오기 때문에 글자로 받은 뒤 확인함
     const text = await res.text()
     let data

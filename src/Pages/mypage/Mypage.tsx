@@ -7,6 +7,7 @@ import { getLostPosts, lostCardProps, type LostPost } from "../../api/lost"
 import { MypageEdit, MypageLeave } from "./MypageAccount"
 import MypageLikes from "./MypageLikes"
 import MypagePets from "./MypagePets"
+import { baseUrl } from "../../utils/baseUrl"
 import "../../css/Pages/mypage/Mypage.css"
 
 /* 왼쪽 메뉴 (위에서부터 반려동물 · 선호 · 회원정보수정, 회원탈퇴는 따로 맨 아래 — 사용자 요청 2026-11-06)
@@ -60,7 +61,7 @@ function Mypage() {
             <aside className="Mypage-side">
                 <div className="Mypage-profile">
                     <span className="Mypage-profile-icon">
-                        <img src="/img/icons/mypage/profile-paw.svg" alt="" />
+                        <img src={baseUrl("/img/icons/mypage/profile-paw.svg")} alt="" />
                     </span>
                     {/* 로그인한 사람의 닉네임(없으면 아이디)·저장한 지역 */}
                     <b>{user?.nickname}님</b>

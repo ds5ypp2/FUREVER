@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
+import { baseUrl } from "../utils/baseUrl"
 import "../css/componeent/LostCard.css"
 
 /* 실종 카드 (공통 컴포넌트)
@@ -54,7 +55,7 @@ function LostCard({ species, title, info, place, placeDetail, date, feature, pho
                         {date && <b>실종일 {date}</b>}
                     </div>
                     <p className="LostCard-place">
-                        <img src="/img/icons/mypage/lost-pin.svg" alt="" />
+                        <img src={baseUrl("/img/icons/mypage/lost-pin.svg")} alt="" />
                         {place}
                     </p>
                     {placeDetail && <p className="LostCard-place-detail">{placeDetail}</p>}

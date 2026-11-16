@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react"
 import type { FavoriteData, FavoriteKind } from "../api/favorites"
 import { useFavorites } from "../context/favoritesContext"
+import { baseUrl } from "../utils/baseUrl"
 
 /* 찜(선호) 하트 버튼 (공통 컴포넌트)
    사용하는 곳: AnimalCard, AnimalDetail, Animal(보호소별 탭), Shelter(카드·패널), ShelterDetail, Hospital(카드·패널), Mypage(선호 탭)
@@ -32,7 +33,7 @@ function LikeButton<K extends FavoriteKind>({ kind, id, data, className }: LikeB
             aria-pressed={liked}
             onClick={click}
         >
-            <img src={liked ? "/img/icons/facility/heart-filled.svg" : "/img/icons/heart-outline.svg"} alt="" />
+            <img src={liked ? baseUrl("/img/icons/facility/heart-filled.svg") : baseUrl("/img/icons/heart-outline.svg")} alt="" />
         </button>
     )
 }
